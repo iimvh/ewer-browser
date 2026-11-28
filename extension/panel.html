@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernel Chat</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header>
+  <div class="brandmark" aria-hidden="true"><svg viewBox="0 0 20 20" class="icon"><path d="m4 6 4 4-4 4m6 0h6"/></svg></div>
+  <div class="title">
+    <h1>Kernel Chat</h1>
+    <p id="status"><span id="light"></span><span id="status-text">Đang kiểm tra…</span></p>
+  </div>
+  <button id="new" class="ghost" title="Cuộc trò chuyện mới">Mới</button>
+</header>
+<div id="settings">
+  <label>Agent <select id="agent"></select></label>
+  <label>Model <select id="model"></select></label>
+  <label id="effort-field">Thinking <select id="effort"></select></label>
+</div>
+<section id="workspace" aria-labelledby="workspace-label">
+  <div id="workspace-label" class="field-label">Workspace</div>
+  <div class="workspace-controls">
+    <button id="workspace-toggle" type="button" aria-expanded="false" aria-controls="workspace-list">
+      <svg viewBox="0 0 20 20" class="icon" aria-hidden="true"><path d="M2.5 5.5h5l1.5 2h8.5v8h-15zm0 3h15"/></svg>
+      <span id="workspace-name">Chưa chọn workspace</span>
+      <svg viewBox="0 0 20 20" class="icon caret" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+    </button>
+    <button id="workspace-add" class="ghost" type="button">
+      <svg viewBox="0 0 20 20" class="icon" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+      Thêm thư mục
+    </button>
+  </div>
+  <div id="workspace-status" hidden></div>
+  <p id="workspace-issue" role="status" hidden></p>
+  <button id="workspace-retry" class="ghost" type="button" hidden>Kiểm tra lại Codex</button>
+  <section id="workspace-list" aria-labelledby="workspace-list-title" hidden>
+    <div class="menu-header">
+      <h2 id="workspace-list-title">Thư mục đã lưu</h2>
+      <button id="workspace-close" class="ghost" type="button">Đóng</button>
+    </div>
+    <ul id="workspace-items"></ul>
+    <div class="menu-actions">
+      <button id="workspace-replace" class="ghost" type="button" hidden>Chọn lại thư mục</button>
+      <button id="workspace-browser" class="ghost" type="button" hidden>Chat trình duyệt</button>
+    </div>
+  </section>
+</section>
+<dialog id="workspace-confirm" aria-labelledby="workspace-confirm-title" aria-describedby="workspace-confirm-text">
+  <h2 id="workspace-confirm-title">Mở chat mới</h2>
+  <p id="workspace-confirm-text"></p>
+  <div class="dialog-actions">
+    <button id="workspace-cancel" class="ghost" type="button" autofocus>Hủy</button>
+    <button id="workspace-accept" class="primary" type="button">Mở chat mới</button>
+  </div>
+</dialog>
+<div id="offline" hidden>
+  <span>Profile này chưa kết nối với Browser Kernel.</span>
+  <button id="connect">Kết nối</button>
+</div>
+<main id="log" aria-live="polite">
+  <section id="empty">
+    <p id="empty-description">Nhờ agent làm việc trên trình duyệt. Bạn sẽ thấy từng thao tác ngay trên trang.</p>
+    <button class="chip">Mở github.com/trending và tóm tắt 5 repo đứng đầu</button>
+    <button class="chip">Tìm crate “tokio” trên docs.rs và cho biết phiên bản mới nhất</button>
+    <button class="chip">Mở vi.wikipedia.org và đọc phần “Bài viết chọn lọc” hôm nay</button>
+  </section>
+</main>
+<div id="target-tab" aria-live="polite"><span>Tab đích</span><span id="target-url"></span><span id="target-status">Đang kiểm tra…</span></div>
+<form id="composer">
+  <textarea id="input" rows="1" placeholder="Bạn muốn agent làm gì?" aria-label="Tin nhắn" disabled></textarea>
+  <button id="send" class="primary" type="submit" title="Gửi (Enter)" aria-label="Gửi" disabled>
+    <svg viewBox="0 0 20 20" class="icon" aria-hidden="true"><path d="M10 16V4m-5 5 5-5 5 5"/></svg>
+  </button>
+  <button id="stop" type="button" title="Dừng" aria-label="Dừng" hidden>
+    <svg viewBox="0 0 20 20" class="icon" aria-hidden="true"><rect x="6" y="6" width="8" height="8" rx="1" fill="currentColor"/></svg>
+  </button>
+</form>
+<script src="panel.js"></script>
+</body>
+</html>

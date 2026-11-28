@@ -1,0 +1,25 @@
+body {width: 330px; max-width: 100%}
+header {display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line)}
+h1 {font-size: 18px; letter-spacing: -.4px; margin: 0}
+main {padding: 16px 18px 18px}
+
+section {padding: 12px 13px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--soft)}
+h2 {display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px}
+#light {flex: none; width: 8px; height: 8px; border-radius: 50%; background: #a78e9b}
+.connected #light {background: var(--ok); box-shadow: 0 0 0 3px var(--ok-ring)}
+p {margin: 5px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere}
+p:empty {display: none}
+
+button {width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: var(--radius); font-weight: 600}
+#chat {margin-bottom: 8px}
+#toggle {background: var(--surface); color: var(--accent); border-color: var(--line)}
+#toggle:enabled:hover {background: var(--soft); border-color: var(--line-hover)}
+#toggle:disabled {background: var(--soft); color: var(--muted)}
+
+ul {padding: 0; margin: 0; list-style: none}
+li {display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0;
+  border-bottom: 1px solid var(--line); overflow-wrap: anywhere}
+li:last-child {margin-bottom: 14px}
+small {color: var(--muted); text-align: right}
+#chat-error {margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--bad-line); border-radius: 9px;
+  background: var(--bad-soft); color: var(--bad)}

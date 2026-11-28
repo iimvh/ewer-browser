@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "browser-kernel": {
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "& (Join-Path $env:LOCALAPPDATA 'BrowserKernel/app/browser-kernel.exe') mcp; exit $LASTEXITCODE"
+      ]
+    }
+  }
+}

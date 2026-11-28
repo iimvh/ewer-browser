@@ -1,0 +1,636 @@
+import {drawPointer, cursorPosition, mutationAge, showControlIndicator, removeOverlays} from './cursor.js';
+
+const attached = new Map();
+const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
+const message = text => ({content:[{type:'text',text}]});
+const indicatorExpression = lifetime => '('+showControlIndicator.toString()+')('+lifetime+')';
+// About 5.5k tokens. Pages above this are trimmed around the viewport.
+const BUDGET = 20000;
+
+function command(tabId,method,params={}) {
+  const state=attached.get(tabId);
+  if (!state || state.signal?.aborted) throw Error('Browser control stopped.');
+  return chrome.debugger.sendCommand({tabId},method,params);
+}
+
+export function forget(tabId) {
+  attached.delete(tabId);
+}
+export async function release(tabId) {
+  const state=attached.get(tabId);
+  if (!state) return;
+  forget(tabId);
+  if (state.world) {
+    await chrome.debugger.sendCommand({tabId},'Runtime.evaluate',{
+      contextId:state.world, expression:'('+removeOverlays.toString()+')()',
+    }).catch(()=>{});
+  }
+  try { await chrome.debugger.detach({tabId}); } catch { /* Tab closed or already detached. */ }
+}
+
+function newDocument(state) {
+  state.world=null;
+  state.nodes.clear();
+  state.names.clear();
+  state.last=null;
+  state.outline=null;
+  state.page=null;
+  state.committed++;
+}
+// Navigation and request tracking lets an action wait exactly as long as the page needs.
+chrome.debugger.onEvent.addListener(({tabId},method,params) => {
+  const state=attached.get(tabId);
+  if (!state) return;
+  const main = params?.frameId===state.mainFrame;
+  switch (method) {
+    case 'Page.frameRequestedNavigation':
+      if (main && params.disposition==='currentTab') state.pending=Date.now();
+      break;
+    case 'Page.frameStartedLoading':
+      if (main) state.pending=Date.now();
+      break;
+    case 'Page.frameStoppedLoading':
+      if (main) state.pending=false;
+      break;
+    case 'Page.frameNavigated':
+      if (!params.frame.parentId) {
+        state.mainFrame=params.frame.id;
+        state.pending=false;
+        newDocument(state);
+      }
+      break;
+    case 'Page.domContentEventFired':
+      state.refreshIndicator?.();
+      break;
+    case 'Network.requestWillBeSent':
+      if (['XHR','Fetch','Document'].includes(params.type)) state.inflight.set(params.requestId,Date.now());
+      break;
+    case 'Network.loadingFinished': case 'Network.loadingFailed':
+      state.inflight.delete(params.requestId);
+      break;
+  }
+});
+
+async function attach(tabId,signal) {
+  if (signal?.aborted) throw Error('Browser control stopped.');
+  if (attached.has(tabId)) return attached.get(tabId);
+  await chrome.debugger.attach({tabId},'1.3');
+  if (signal?.aborted) {
+    await chrome.debugger.detach({tabId}).catch(()=>{});
+    throw Error('Browser control stopped.');
+  }
+  const state = {nodes:new Set(), names:new Map(), world:null, last:null, committed:0, pending:false,
+    inflight:new Map(), mainFrame:null, signal};
+  attached.set(tabId,state);
+  try {
+    await command(tabId,'Page.enable');
+    await command(tabId,'Network.enable',{maxPostDataSize:0});
+    state.mainFrame=(await command(tabId,'Page.getFrameTree')).frameTree.frame.id;
+  } catch (e) { await release(tabId); throw e; }
+  return state;
+}
+function httpUrl(input) {
+  if (typeof input !== 'string' || input.length>8192) throw Error('Expected an HTTP(S) URL.');
+  const url = new URL(input);
+  if (!['http:','https:'].includes(url.protocol) || url.username || url.password) throw Error('Expected an HTTP(S) URL without credentials.');
+  return url.href;
+}
+async function currentFrame(tabId,loader) {
+  const deadline = Date.now()+15000;
+  while (Date.now()<deadline) {
+    const {frameTree:{frame}} = await command(tabId,'Page.getFrameTree');
+    if (frame.unreachableUrl) throw Error('Chrome could not load the page.');
+    if (frame.url && frame.url!==':' && frame.url!=='about:blank' && (!loader || frame.loaderId===loader)) {
+      httpUrl(frame.url);
+      return frame;
+    }
+    await wait(60);
+  }
+  throw Error('Timed out waiting for the page to commit. Inspect the tab, then retry.');
+}
+
+function unpack(reply) {
+  if (reply.exceptionDetails) throw Error(reply.exceptionDetails.exception?.description?.split('\n')[0] || reply.exceptionDetails.text);
+  return reply.result.value;
+}
+// One isolated world per document: the overlay and mutation observer live in it,
+// and page scripts cannot see or tamper with it.
+async function world(tabId,state) {
+  if (state.world) return state.world;
+  const documentVersion=state.committed;
+  const {frameTree:{frame}} = await command(tabId,'Page.getFrameTree');
+  const {executionContextId} = await command(tabId,'Page.createIsolatedWorld',{frameId:frame.id,worldName:'Browser Kernel'});
+  if (state.committed===documentVersion) state.world=executionContextId;
+  return executionContextId;
+}
+async function evaluate(tabId,state,fn,...args) {
+  const expression = '('+fn.toString()+')('+args.map(arg=>JSON.stringify(arg)).join(',')+')';
+  for (let attempt=0; ; attempt++) {
+    const contextId=await world(tabId,state);
+    let reply;
+    try { reply=await command(tabId,'Runtime.evaluate',{contextId,expression,returnByValue:true,awaitPromise:true}); }
+    catch (e) {
+      // The document was replaced since the world was created.
+      if (attempt<3 && /context/i.test(e.message)) {
+        if (state.world===contextId) state.world=null;
+        await wait(50);
+        continue;
+      }
+      throw e;
+    }
+    return unpack(reply);
+  }
+}
+async function ready(tabId,state) {
+  const deadline = Date.now()+10000;
+  while (Date.now()<deadline) {
+    try { if (await evaluate(tabId,state,()=>document.readyState!=='loading')) return; }
+    catch (e) { if (state.signal?.aborted) throw e; }
+    await wait(60);
+  }
+  throw Error('Page is still loading. Take another snapshot.');
+}
+
+// Wait until the page stops changing: navigation committed and parsed, no new
+// fetch/XHR in flight, and no DOM mutation for a short quiet period.
+async function settle(tabId,state,since) {
+  const hardStop=Date.now()+12000;
+  let quietStop=Date.now()+2500, seen=state.committed;
+  await wait(40);
+  while (Date.now()<hardStop) {
+    if (state.signal?.aborted) throw Error('Browser control stopped.');
+    // A navigation that has not committed within 8s is reported rather than awaited.
+    if (state.pending && Date.now()-state.pending>8000) state.pending=false;
+    if (state.pending) { await wait(50); continue; }
+    if (state.committed!==seen) { seen=state.committed; quietStop=Date.now()+2500; }
+    let page;
+    try { page=await evaluate(tabId,state,()=>({ready:document.readyState!=='loading',age:globalThis.__kernelMutations?performance.now()-globalThis.__kernelMutations.last:-1})); }
+    catch { await wait(60); continue; }
+    if (page.age<0) await evaluate(tabId,state,mutationAge).catch(()=>{});
+    const busy=[...state.inflight.values()].some(started=>started>=since && Date.now()-started<5000);
+    if (page.ready && page.age>=180 && !busy && !state.pending) return;
+    if (page.ready && Date.now()>quietStop) return;
+    await wait(60);
+  }
+}
+
+const INTERACTIVE = new Set(['button','link','textbox','searchbox','combobox','checkbox','radio','switch','slider',
+  'spinbutton','tab','menuitem','menuitemcheckbox','menuitemradio','option','listbox','treeitem','MenuListOption',
+  'DisclosureTriangle','ColorWell','Date','DateTime','InputTime','PopUpButton','ToggleButton']);
+const LANDMARK = new Set(['main','navigation','banner','contentinfo','complementary','form','search','dialog',
+  'alertdialog','alert','tablist','menu','menubar','tree','grid','toolbar']);
+const NAMED_ONLY = new Set(['region','group','table','article','figure','image','img','radiogroup','list','status']);
+const SHOWN_PROPS = ['checked','pressed','expanded','selected','disabled','required','invalid','focused','level'];
+const clean = (s,max) => { s=String(s??'').replace(/\s+/g,' ').trim(); return s.length>max ? s.slice(0,max-1)+'…' : s; };
+
+// Containers whose text reads as prose: their links are inlined as [name](uid).
+const PROSE = new Set(['paragraph','blockquote','definition','caption','Abbr','emphasis','strong','superscript','subscript','mark','code','time']);
+function hasInteractiveChild(node,byId,depth=0) {
+  if (depth>6) return true;
+  return (node.childIds||[]).some(id=>{ const c=byId.get(id); return c && (INTERACTIVE.has(c.role?.value) || hasInteractiveChild(c,byId,depth+1)); });
+}
+
+// Depth-first over childIds gives document order; nameless generic wrappers are flattened.
+function outline(nodes,state) {
+  const byId=new Map(nodes.map(n=>[n.nodeId,n]));
+  const root=nodes.find(n=>!n.parentId) || nodes[0];
+  const lines=[];
+  let run=null;
+  const emit=(line)=>{ run=null; lines.push(line); return lines.length-1; };
+  const register=(node,name,role)=>{
+    const uid='e'+node.backendDOMNodeId;
+    state.nodes.add(uid);
+    state.names.set(uid,name||role);
+    return uid;
+  };
+  const append=(depth,parent,piece,kind,id)=>{
+    if (run && run.depth===depth && run.parent===parent && run.s.length<900) {
+      run.s+=(/^[,.;:!?)\]]/.test(piece)?'':' ')+piece;
+      if (kind==='mixed') run.kind='mixed';
+    } else lines.push(run={depth,parent,kind,s:piece,id});
+  };
+  // inside: an ancestor is already an interactive or clickable line.
+  const visit=(node,depth,parent,context,prose,inside) => {
+    if (!node) return;
+    let role=node.role?.value || '';
+    let name=clean(node.name?.value,160);
+    const props=Object.fromEntries((node.properties||[]).map(p=>[p.name,p.value?.value]));
+    let interactive=INTERACTIVE.has(role) || (props.focusable && name && !['RootWebArea','WebArea','paragraph','Iframe','IframePresentational'].includes(role));
+    const structural=role==='heading' || LANDMARK.has(role) || (NAMED_ONLY.has(role) && name) || role==='Iframe';
+    // Plain divs with cursor:pointer are controls in web apps, even when AX ignores them.
+    const pointer=interactive || structural || inside ? undefined : state.page.pointers.get(node.backendDOMNodeId);
+    // A nameless one tells the agent nothing it could act on, so it stays out.
+    if (pointer!==undefined && (name || pointer)) { role='clickable'; name=name||pointer; interactive=true; }
+    else if (node.ignored) {
+      for (const id of node.childIds||[]) visit(byId.get(id),depth,parent,context,prose,inside);
+      return;
+    }
+    if (role==='InlineTextBox' || role==='LineBreak') return;
+    if (role==='StaticText') {
+      if (name && !context.includes(name.toLowerCase())) append(depth,parent,name,'text',node.backendDOMNodeId);
+      return;
+    }
+    const inRun=run && run.depth===depth && run.parent===parent;
+    if (role==='link' && name && node.backendDOMNodeId && (prose || inRun) && !hasInteractiveChild(node,byId)) {
+      append(depth,parent,'['+name+']('+register(node,name,role)+')','mixed',node.backendDOMNodeId);
+      return;
+    }
+    if (!interactive && !structural) {
+      const flows=prose || PROSE.has(role);
+      for (const id of node.childIds||[]) visit(byId.get(id),depth,parent,context,flows,inside);
+      if (role==='paragraph' || role==='listitem' || role==='row') run=null;
+      return;
+    }
+    const shown=SHOWN_PROPS.filter(p=>props[p]!==undefined && props[p]!==false && props[p]!=='false').map(p=>p==='level'?'h'+props[p]:props[p]===true||props[p]==='true'?p:p+'='+props[p]);
+    const value=node.value?.value;
+    if (value!=null && value!=='' && String(value)!==name) shown.push('value='+JSON.stringify(clean(value,200)));
+    let s=(role==='Iframe'?'iframe (contents not readable)':role)+(name?' '+JSON.stringify(name):'')+(shown.length?' '+shown.join(' '):'');
+    if (interactive && node.backendDOMNodeId) s='['+register(node,name,role)+'] '+s;
+    const index=emit({depth,parent,kind:interactive?'act':'struct',s,id:node.backendDOMNodeId});
+    for (const id of node.childIds||[]) visit(byId.get(id),depth+1,index,(name+' '+(value??'')).toLowerCase(),false,inside||interactive);
+    run=null;
+  };
+  for (const id of root?.childIds||[]) visit(byId.get(id),0,-1,clean(root?.name?.value,160).toLowerCase(),false,false);
+  return lines;
+}
+
+async function pageInfo(tabId,state) {
+  return evaluate(tabId,state,()=>{
+    if (!globalThis.__kernelMutations) {
+      const watch=globalThis.__kernelMutations={last:performance.now()};
+      new MutationObserver(records=>{
+        const ours=n=>n.matches?.('[data-browser-kernel-cursor], [data-browser-kernel-control]');
+        if (records.some(r=>!(ours(r.target) || r.type==='childList' && [...r.addedNodes,...r.removedNodes].every(ours)))) watch.last=performance.now();
+      }).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
+    }
+    return {url:location.href,title:document.title,y:Math.round(scrollY),vh:innerHeight,
+      height:Math.round(document.documentElement.scrollHeight),stamp:globalThis.__kernelMutations.last};
+  });
+}
+function render(lines,keep) {
+  const out=[];
+  let skipped=false;
+  lines.forEach((line,i)=>{
+    if (keep && !keep.has(i)) { skipped=true; return; }
+    if (skipped) { out.push('  '.repeat(line.depth)+'…'); skipped=false; }
+    out.push('  '.repeat(line.depth)+line.s);
+  });
+  if (skipped) out.push('…');
+  return out;
+}
+const cost=line=>line.s.length+line.depth*2+1;
+// When the outline is over budget, keep everything near the viewport, then interactive
+// elements and landmarks by distance, then text, always with their ancestors.
+async function fitBudget(tabId,state,lines,info) {
+  for (const line of lines) if (line.kind==='text' && line.s.length>160) line.s=line.s.slice(0,159)+'…';
+  if (lines.reduce((n,l)=>n+cost(l),0)<=BUDGET) return null;
+  const {top}=state.page;
+  let y=0;
+  const from=info.y-info.vh*.5, to=info.y+info.vh*1.5, center=info.y+info.vh/2;
+  const ranked=lines.map((line,i)=>{
+    if (top.has(line.id)) y=top.get(line.id);
+    const near=y>=from && y<=to;
+    return {i,rank:near?0:line.kind==='text'?2:1,distance:Math.abs(y-center)};
+  }).sort((a,b)=>a.rank-b.rank || a.distance-b.distance);
+  const keep=new Set();
+  let used=0;
+  for (const {i} of ranked) {
+    const chain=[];
+    for (let j=i; j>=0 && !keep.has(j); j=lines[j].parent) chain.push(j);
+    // Each kept run after a gap also pays for one "…" marker.
+    const price=chain.reduce((n,j)=>n+cost(lines[j]),0)+chain.length*2;
+    if (used+price>BUDGET) { if (used>BUDGET*.97) break; continue; }
+    used+=price;
+    for (const j of chain) keep.add(j);
+  }
+  return keep;
+}
+// One DOM snapshot per outline build: element tops for fitBudget, and pointer roots
+// (cursor:pointer under a parent without it) mapped to a label for outline.
+async function pageLayout(tabId) {
+  const {documents:[doc],strings}=await command(tabId,'DOMSnapshot.captureSnapshot',{computedStyles:['cursor','background-color']});
+  const {nodes,layout}=doc, str=i=>i>=0?strings[i]:'';
+  const top=new Map(), box=new Map();
+  layout.nodeIndex.forEach((node,i)=>{
+    const b=layout.bounds[i];
+    if (b[3]>0 || b[2]>0) top.set(nodes.backendNodeId[node],b[1]);
+    box.set(node,i);
+  });
+  const pointer=node=>box.has(node) && str(layout.styles[box.get(node)][0])==='pointer';
+  // Nodes come in document order, so a parent's owning root is known before its children.
+  const owner=[], text=new Map();
+  nodes.parentIndex.forEach((parent,node)=>{
+    if (nodes.nodeType[node]===1 && pointer(node) && !pointer(parent)) { owner[node]=node; text.set(node,''); }
+    else owner[node]=owner[parent];
+    if (nodes.nodeType[node]===3 && text.has(owner[node]) && box.has(node)) text.set(owner[node],text.get(owner[node])+' '+str(nodes.nodeValue[node]));
+  });
+  const pointers=new Map();
+  for (const [node,content] of text) {
+    const attrs=nodes.attributes[node], attr=n=>{ for (let i=0; i<attrs.length; i+=2) if (str(attrs[i])===n) return clean(str(attrs[i+1]),160); return ''; };
+    const rgb=str(layout.styles[box.get(node)][1]).match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+    const colour=rgb && +(rgb[4]??1)>0 ? '#'+rgb.slice(1,4).map(n=>(+n).toString(16).padStart(2,'0')).join('') : '';
+    pointers.set(nodes.backendNodeId[node],['aria-label','title','data-tooltip','alt'].map(attr).find(Boolean) || clean(content,160) || colour);
+  }
+  return {top,pointers};
+}
+// The outline is reused while the DOM has not changed since it was built.
+async function outlineFor(tabId,state,info) {
+  if (state.outline && state.outline.world===state.world && state.outline.stamp===info.stamp) return state.outline.lines;
+  const [{nodes},page]=await Promise.all([command(tabId,'Accessibility.getFullAXTree'),pageLayout(tabId)]);
+  state.page=page;
+  const lines=outline(nodes,state);
+  state.outline={world:state.world,stamp:info.stamp,lines};
+  return lines;
+}
+async function snapshot(tabId,state,find) {
+  await ready(tabId,state);
+  const info=await pageInfo(tabId,state);
+  httpUrl(info.url);
+  const lines=await outlineFor(tabId,state,info);
+  const header=['Page: '+clean(info.title,200),'URL: '+info.url,
+    'Viewport: '+info.y+'-'+(info.y+info.vh)+' of '+info.height+'px'];
+  if (find) {
+    const query=find.toLowerCase(), keep=new Set();
+    let matches=0;
+    lines.forEach((line,i)=>{
+      if (matches>=60 || !line.s.toLowerCase().includes(query)) return;
+      matches++;
+      for (let j=i; j>=0 && !keep.has(j); j=lines[j].parent) keep.add(j);
+    });
+    return {header,lines:null,text:header.join('\n')+'\n'+(matches?matches+(matches>=60?'+':'')+' matches for '+JSON.stringify(find)+':\n'+render(lines,keep).join('\n'):'No element contains '+JSON.stringify(find)+'.')};
+  }
+  const keep=await fitBudget(tabId,state,lines,info);
+  const rendered=render(lines,keep);
+  const note=keep?['(Trimmed to the area around the viewport; … marks omitted lines. Scroll or use snapshot with find for the rest.)']:[];
+  return {header:[...header,...note],url:info.url,lines:rendered,text:[...header,...note,...rendered].join('\n')};
+}
+// Report an action's effect: the whole outline on a new URL, otherwise only what changed.
+async function report(tabId,state,headline,whole=false) {
+  const snap=await snapshot(tabId,state);
+  const previous=state.last;
+  state.last={url:snap.url,lines:snap.lines};
+  const lead=headline?headline+'\n':'';
+  if (whole || !previous || previous.url!==snap.url) return message(lead+snap.text);
+  const counts=new Map();
+  for (const line of previous.lines) counts.set(line,(counts.get(line)||0)+1);
+  const added=[];
+  snap.lines.forEach((line,i)=>{
+    const n=counts.get(line);
+    if (n) counts.set(line,n-1); else if (!line.trimStart().startsWith('…')) added.push(i);
+  });
+  const removed=[...counts.values()].reduce((a,b)=>a+b,0);
+  if (!added.length && !removed) return message(lead+snap.header.join('\n')+'\nNo change in the page outline.');
+  if (added.length+removed > Math.max(12,snap.lines.length*.5)) return message(lead+snap.text);
+  return message(lead+snap.header.join('\n')+'\nChanged: '+added.length+' lines added, '+removed+' removed. New or changed lines:\n'+added.map(i=>snap.lines[i]).join('\n'));
+}
+
+// Called on a node resolved in the isolated world. Check what would receive
+// the pointer before dispatching a real click (including shadow controls).
+function visiblePoint() {
+  const element=this.nodeType===Node.TEXT_NODE?this.parentElement:this;
+  if (!element?.isConnected) throw Error('Element disappeared. Take another snapshot.');
+  const root=element.getRootNode();
+  const labels=[...(element.labels||[])];
+  const accepts=hit=>hit && (hit===element || element.contains(hit) || labels.some(l=>l===hit || l.contains(hit)));
+  // Styled checkboxes often hide the input and show its <label>; aim at the label then.
+  const visible=[element,...labels].find(e=>{ const r=e.getBoundingClientRect(); return r.width>=4 && r.height>=4; }) || element;
+  const whole=visible.getBoundingClientRect();
+  for (const rect of visible.getClientRects()) {
+    const left=Math.max(0,rect.left), top=Math.max(0,rect.top);
+    const right=Math.min(innerWidth,rect.right), bottom=Math.min(innerHeight,rect.bottom);
+    if (right<=left || bottom<=top) continue;
+    for (const [fx,fy] of [[.5,.5],[.2,.5],[.8,.5],[.5,.25],[.5,.75]]) {
+      const x=left+(right-left)*fx, y=top+(bottom-top)*fy;
+      const hit=root.elementFromPoint(x,y);
+      if (accepts(hit)) return {x,y};
+    }
+  }
+  const hit=whole.width && whole.height ? root.elementFromPoint(whole.left+whole.width/2,whole.top+whole.height/2) : null;
+  if (hit) throw Error('Element is covered by another element ('+(hit.getAttribute('aria-label')||hit.tagName.toLowerCase())+'). Close the overlay or take another snapshot.');
+  throw Error('Element is hidden or outside the viewport. Take another snapshot.');
+}
+function prepareText() {
+  const active=this.getRootNode().activeElement;
+  if (this!==active && !this.contains(active)) throw Error('Input did not receive focus.');
+  if (this instanceof HTMLTextAreaElement || this instanceof HTMLInputElement) {
+    if (this.disabled || this.readOnly) throw Error('Field is disabled or read-only.');
+    if (this instanceof HTMLTextAreaElement || ['text','password','search','email','url','tel',''].includes(this.type)) { this.select(); return 'type'; }
+    if (['number','date','time','datetime-local','month','week','color','range'].includes(this.type)) return 'set';
+    throw Error('This input type cannot be filled as text. Use click for checkboxes, radios and buttons.');
+  }
+  if (!this.isContentEditable) throw Error('Element is not an editable text field.');
+  const selection=window.getSelection(), range=document.createRange();
+  range.selectNodeContents(this); selection.removeAllRanges(); selection.addRange(range);
+  return 'type';
+}
+function setValue(value) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(this,value);
+  if (this.value!==value) throw Error('The field rejected the value '+JSON.stringify(value)+'.');
+  this.dispatchEvent(new Event('input',{bubbles:true}));
+  this.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function chooseOption(wanted) {
+  const select=this instanceof HTMLSelectElement?this:this.closest?.('select');
+  if (!select) throw Error('Element is not a native <select>. Click it, then click the option.');
+  if (select.disabled) throw Error('The select is disabled.');
+  const norm=s=>s.replace(/\s+/g,' ').trim().toLowerCase(), want=norm(wanted), options=[...select.options];
+  const option=options.find(o=>o.value===wanted) || options.find(o=>norm(o.label)===want) || options.find(o=>norm(o.label).includes(want));
+  if (!option) throw Error('No option matches. Options: '+options.slice(0,40).map(o=>o.label.trim()).join(' | '));
+  if (option.disabled) throw Error('That option is disabled.');
+  if (select.multiple) option.selected=true; else select.value=option.value;
+  select.dispatchEvent(new Event('input',{bubbles:true}));
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  return option.label.trim();
+}
+const verbs={click:'Bấm',hover:'Trỏ',fill:'Nhập',select_option:'Chọn'};
+async function typeVisibly(tabId,value) {
+  if (value.length>300) return command(tabId,'Input.insertText',{text:value});
+  const chars=[...value], steps=Math.min(chars.length,24), size=Math.ceil(chars.length/steps);
+  for (let i=0; i<chars.length; i+=size) {
+    await command(tabId,'Input.insertText',{text:chars.slice(i,i+size).join('')});
+    if (i+size<chars.length) await wait(14);
+  }
+}
+async function elementAction(tabId,state,name,args) {
+  if (!state.nodes.has(args.uid)) throw Error('Unknown uid '+args.uid+' for the current page. Take a snapshot.');
+  const backendNodeId=Number(args.uid.slice(1));
+  const label=clean(state.names.get(args.uid),40);
+  const contextId=await world(tabId,state);
+  let object;
+  try { ({object}=await command(tabId,'DOM.resolveNode',{backendNodeId,executionContextId:contextId})); }
+  catch { throw Error('Element '+args.uid+' no longer exists. Take a snapshot.'); }
+  const onNode=async (fn,...values)=>unpack(await command(tabId,'Runtime.callFunctionOn',{objectId:object.objectId,functionDeclaration:fn.toString(),
+    arguments:values.map(value=>({value})),returnByValue:true}));
+  const since=Date.now();
+  let detail='';
+  try {
+    await command(tabId,'DOM.scrollIntoViewIfNeeded',{backendNodeId}).catch(()=>{});
+    let {x,y}=await onNode(visiblePoint);
+    const caption=verbs[name]+' “'+label+'”';
+    for (let attempt=1; ; attempt++) {
+      const duration=await evaluate(tabId,state,drawPointer,x,y,{pulse:name!=='hover',caption});
+      await wait(duration);
+      const checked=await onNode(visiblePoint);
+      if (Math.abs(checked.x-x)<=2 && Math.abs(checked.y-y)<=2) break;
+      if (attempt===3) throw Error('Target is still moving. Take another snapshot.');
+      ({x,y}=checked);
+    }
+    const mouse=(type,options={})=>command(tabId,'Input.dispatchMouseEvent',{type,x,y,...options});
+    await mouse('mouseMoved');
+    if (name==='click') {
+      await mouse('mousePressed',{button:'left',buttons:1,clickCount:1});
+      await mouse('mouseReleased',{button:'left',buttons:0,clickCount:1});
+    } else if (name==='fill') {
+      await command(tabId,'DOM.focus',{backendNodeId});
+      const mode=await onNode(prepareText);
+      if (mode==='set') await onNode(setValue,args.value);
+      else if (args.value==='') await pressKey(tabId,'Backspace');
+      else await typeVisibly(tabId,args.value);
+      if (args.submit) await pressKey(tabId,'Enter');
+    } else if (name==='select_option') {
+      detail=' "'+await onNode(chooseOption,args.value)+'"';
+    }
+  } finally { await command(tabId,'Runtime.releaseObject',{objectId:object.objectId}).catch(()=>{}); }
+  await settle(tabId,state,since);
+  return report(tabId,state,name+' '+JSON.stringify(label)+' ('+args.uid+')'+detail+' done.');
+}
+
+const specialKeys={
+  Enter:13,Tab:9,Backspace:8,Escape:27,Delete:46,Insert:45,ArrowLeft:37,ArrowUp:38,
+  ArrowRight:39,ArrowDown:40,Home:36,End:35,PageUp:33,PageDown:34,Space:32,
+  F1:112,F2:113,F3:114,F4:115,F5:116,F6:117,F7:118,F8:119,F9:120,F10:121,F11:122,F12:123
+};
+const modifiers={Alt:1,Control:2,Ctrl:2,Meta:4,Shift:8};
+const punctuation={' ':['Space',32],'/':['Slash',191],'?':['Slash',191,1],'.':['Period',190],'>':['Period',190,1],
+  ',':['Comma',188],'<':['Comma',188,1],'-':['Minus',189],'_':['Minus',189,1],'=':['Equal',187],'+':['Equal',187,1],
+  ';':['Semicolon',186],':':['Semicolon',186,1],"'":['Quote',222],'"':['Quote',222,1],'[':['BracketLeft',219],
+  '{':['BracketLeft',219,1],']':['BracketRight',221],'}':['BracketRight',221,1],'\\':['Backslash',220],
+  '|':['Backslash',220,1],'`':['Backquote',192],'~':['Backquote',192,1]};
+async function pressKey(tabId,input) {
+  if (typeof input!=='string' || input.length>40) throw Error('Invalid key.');
+  const parts=input==='+'?['+']:input.endsWith('++')?[...input.slice(0,-2).split('+'),'+']:input.split('+'), key=parts.pop();
+  if (parts.some(p=>!Object.hasOwn(modifiers,p))) throw Error('Unknown key modifier.');
+  let mask=parts.reduce((sum,p)=>sum|modifiers[p],0);
+  const alnum=/^[a-zA-Z0-9]$/.test(key);
+  const symbol=Object.hasOwn(punctuation,key)?punctuation[key]:null;
+  const named=Object.keys(specialKeys).find(k=>k.toLowerCase()===key.toLowerCase());
+  if (!alnum && !symbol && !named) throw Error('Unsupported key '+key+'. Use fill to type text.');
+  if (symbol?.[2]) mask|=8;
+  const code=symbol?.[0] ?? (alnum ? (/\d/.test(key)?'Digit':'Key')+key.toUpperCase() : named);
+  const keyValue=named==='Space'?' ':named || (alnum && (mask&8)?key.toUpperCase():key);
+  const virtual=symbol?.[1] ?? (alnum?key.toUpperCase().charCodeAt(0):specialKeys[named]);
+  const params={key:keyValue,code,windowsVirtualKeyCode:virtual,modifiers:mask};
+  const text=named==='Enter'?'\r':keyValue.length===1?keyValue:'';
+  await command(tabId,'Input.dispatchKeyEvent',{type:text && !(mask&7)?'keyDown':'rawKeyDown',...params,...(text && !(mask&7)?{text}:{})});
+  await command(tabId,'Input.dispatchKeyEvent',{type:'keyUp',...params});
+}
+async function caption(tabId,state,text) {
+  try {
+    const {x,y}=await evaluate(tabId,state,cursorPosition);
+    await evaluate(tabId,state,drawPointer,x,y,{caption:text});
+  } catch { /* The overlay is cosmetic; never fail an action because of it. */ }
+}
+async function history(tabId,direction) {
+  const {currentIndex,entries}=await command(tabId,'Page.getNavigationHistory');
+  const entry=entries[currentIndex+(direction==='back'?-1:1)];
+  if (!entry) throw Error('No page to go '+direction+' to.');
+  httpUrl(entry.url);
+  await command(tabId,'Page.navigateToHistoryEntry',{entryId:entry.id});
+}
+
+export async function act(tabId,name,args,signal) {
+  const state=await attach(tabId,signal);
+  let refreshing;
+  const refresh=async () => {
+    const version=state.committed;
+    if (refreshing===version || attached.get(tabId)!==state || state.signal?.aborted) return;
+    refreshing=version;
+    try {
+      const contextId=await world(tabId,state);
+      if (attached.get(tabId)===state && state.refreshIndicator===refresh && state.committed===version) {
+        await command(tabId,'Runtime.evaluate',{contextId,expression:indicatorExpression(3500)});
+      }
+    } catch { /* Navigation can replace the context before the indicator is drawn. */ }
+    finally { if (refreshing===version) refreshing=undefined; }
+  };
+  state.refreshIndicator=refresh;
+  const heartbeat=setInterval(refresh,600);
+  try {
+    await refresh();
+    return await runAction(tabId,state,name,args);
+  } finally {
+    clearInterval(heartbeat);
+    state.refreshIndicator=null;
+    if (attached.get(tabId)===state && state.world && !signal?.aborted) {
+      // Leave short actions visible long enough to notice.
+      command(tabId,'Runtime.evaluate',{contextId:state.world,expression:indicatorExpression(1200)}).catch(()=>{});
+    }
+  }
+}
+
+async function runAction(tabId,state,name,args) {
+  // Values typed into fields and focus changes do not mutate the DOM, so writes always re-read.
+  if (!['snapshot','scroll','screenshot'].includes(name)) state.outline=null;
+  if (name==='opened') {
+    await currentFrame(tabId);
+    await settle(tabId,state,0);
+    return report(tabId,state,'');
+  }
+  await currentFrame(tabId);
+  if (name==='navigate') {
+    state.last=null;
+    const since=Date.now();
+    if (args.url==='back' || args.url==='forward') await history(tabId,args.url);
+    else {
+      const result=await command(tabId,'Page.navigate',{url:httpUrl(args.url)});
+      if (result.errorText || result.isDownload) throw Error(result.errorText || 'Destination started a download.');
+      await currentFrame(tabId,result.loaderId);
+    }
+    await settle(tabId,state,since);
+    return report(tabId,state,'Navigated.');
+  }
+  if (name==='snapshot') {
+    await caption(tabId,state,'Đọc trang');
+    const snap=await snapshot(tabId,state,args.find);
+    if (!args.find) state.last={url:snap.url,lines:snap.lines};
+    return message(snap.text);
+  }
+  if (['click','hover','fill','select_option'].includes(name)) return elementAction(tabId,state,name,args);
+  if (name==='press_key') {
+    await caption(tabId,state,'Phím '+args.key);
+    const since=Date.now();
+    await pressKey(tabId,args.key);
+    await settle(tabId,state,since);
+    return report(tabId,state,'Pressed '+args.key+'.');
+  }
+  if (name==='scroll') {
+    const since=Date.now();
+    if (args.uid) {
+      if (!state.nodes.has(args.uid)) throw Error('Unknown uid '+args.uid+' for the current page. Take a snapshot.');
+      await command(tabId,'DOM.scrollIntoViewIfNeeded',{backendNodeId:Number(args.uid.slice(1))});
+      await caption(tabId,state,'Cuộn tới “'+clean(state.names.get(args.uid),40)+'”');
+    } else {
+      if (!Number.isInteger(args.pixels) || Math.abs(args.pixels)>5000) throw Error('Invalid scroll distance.');
+      const {x,y}=await evaluate(tabId,state,cursorPosition);
+      const duration=await evaluate(tabId,state,drawPointer,x,y,{caption:args.pixels>0?'Cuộn xuống':'Cuộn lên'});
+      await wait(duration);
+      await command(tabId,'Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY:args.pixels});
+    }
+    // Smooth scrolling animates; wait for the position to stop moving.
+    let last=-1;
+    for (let i=0; i<20; i++) {
+      await wait(60);
+      const now=await evaluate(tabId,state,()=>scrollY);
+      if (now===last) break;
+      last=now;
+    }
+    await settle(tabId,state,since);
+    return report(tabId,state,'Scrolled.',true);
+  }
+  if (name==='screenshot') {
+    const {data}=await command(tabId,'Page.captureScreenshot',{format:'jpeg',quality:80,captureBeyondViewport:false});
+    if (data.length>7*1024*1024) throw Error('Screenshot exceeds the transport limit.');
+    return {content:[{type:'image',mimeType:'image/jpeg',data}]};
+  }
+  throw Error('Unknown tab action.');
+}

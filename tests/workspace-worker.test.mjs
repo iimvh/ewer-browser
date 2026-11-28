@@ -1,0 +1,367 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {setTimeout as wait} from 'node:timers/promises';
+
+const codex = {name: 'codex', models: [{id: 'gpt-6-luna', efforts: ['low']}], available: true};
+const claude = {name: 'claude', models: [{id: 'haiku', efforts: ['low']}], available: true};
+const savedChat = {id: 'legacy', agent: 'claude', model: 'haiku', effort: null, session: null, messages: []};
+const storefront = {path: 'D:\\projects\\storefront', identity: 'file:storefront'};
+const event = () => {
+  const listeners = [];
+  return {addListener: fn => listeners.push(fn), emit: (...args) => listeners.map(fn => fn(...args))};
+};
+const deferred = () => {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+  return {promise, resolve, reject};
+};
+async function until(fn, label = 'condition') {
+  for (let i = 0; i < 150; i++) {
+    const value = fn();
+    if (value) return value;
+    await wait(10);
+  }
+  assert.fail('Timed out waiting for ' + label);
+}
+function chromeFixture(stored = {}, {failReads = 0} = {}) {
+  const runtime = {id: 'kernel', onConnect: event(), getURL: path => 'chrome-extension://kernel/' + path};
+  const writes = [];
+  let nextWrite;
+  const storage = {
+    get: async () => {
+      if (failReads > 0) { failReads--; throw Error('storage busy'); }
+      return structuredClone(stored);
+    },
+    set: async data => {
+      const snapshot = structuredClone(data);
+      writes.push(snapshot);
+      const gate = nextWrite;
+      nextWrite = null;
+      if (gate) await gate.promise;
+      Object.assign(stored, snapshot);
+    }
+  };
+  globalThis.chrome = {runtime, storage: {local: storage}};
+  function panel() {
+    const messages = [];
+    const port = {name: 'chat', sender: {id: runtime.id, url: runtime.getURL('panel.html')},
+      onMessage: event(), onDisconnect: event(), postMessage: message => messages.push(structuredClone(message))};
+    runtime.onConnect.emit(port);
+    return {
+      emit: packet => port.onMessage.emit(packet), close: () => port.onDisconnect.emit(),
+      state: () => messages.findLast(m => m.type === 'state'),
+      confirm: () => messages.findLast(m => m.type === 'workspace_confirmation'),
+      target: () => messages.findLast(m => m.type === 'target')?.target,
+    };
+  }
+  return {runtime, panel, writes, stored, holdWrite() { nextWrite = deferred(); return nextWrite; }};
+}
+
+let serial = 0;
+async function chatFixture(stored, {capabilities = {workspace: 1}, context = async () => 'tabs'} = {}) {
+  const fixture = chromeFixture(stored);
+  const chat = await import('../extension/chat.js?state=' + ++serial);
+  const packets = [], ended = [];
+  let connected = true;
+  chat.setupChat({connected: () => connected, context, post: packet => (packets.push(packet), true),
+    end: async id => { ended.push(id); }, connect: () => {}});
+  const panel = fixture.panel();
+  await until(panel.state, 'initial state');
+  const connect = async (available = true) => {
+    connected = available;
+    await chat.chatStatus(available, capabilities);
+    if (available) {
+      await until(() => packets.some(p => p.action === 'agents'), 'agents request');
+      chat.chatEvent(panel.state().chat.id, {type: 'agents', agents: [claude, codex]});
+    }
+  };
+  await connect();
+  const latest = action => packets.findLast(p => p.action === action);
+  const reply = (request, directory) => chat.workspaceResult({
+    requestId: request.requestId, status: directory ? 'selected' : 'cancelled', directory
+  });
+  async function pick(directory, replaceId) {
+    const old = latest('pick');
+    panel.emit({action: 'workspace.pick', replaceId});
+    const request = await until(() => latest('pick') !== old && latest('pick'), 'picker request');
+    await reply(request, directory);
+    await until(() => [null, 'confirm'].includes(panel.state().workspacePending), 'picker result');
+  }
+  return {...fixture, chat, main: panel, connect, packets, ended, latest, reply, pick};
+}
+
+test('workspace state migrates a legacy chat and sends through an old host', async () => {
+  const f = await chatFixture({chat: {...savedChat}}, {capabilities: {}});
+  assert.equal(f.main.state().chat.workspaceId, null);
+  assert.equal(f.main.state().workspaceSupported, false);
+  f.main.emit({action: 'send', text: 'Look at this tab'});
+  const turn = await until(() => f.latest('send'), 'legacy send');
+  assert.equal(turn.agent, 'claude');
+  assert.equal(turn.workspace, undefined);
+  f.chat.chatEvent(savedChat.id, {type: 'end'});
+});
+
+test('workspace state preserves the saved profile when the first storage reads fail', async () => {
+  const history = [{role: 'user', text: 'Keep this conversation'}];
+  const savedWorkspace = {id: 'saved', name: 'storefront', ...storefront};
+  const stored = {chat: {...savedChat, agent: 'codex', workspaceId: savedWorkspace.id, messages: history}, workspaces: [savedWorkspace]};
+  const f = chromeFixture(stored, {failReads: 2});
+  const chat = await import('../extension/chat.js?state=' + ++serial);
+  const packets = [];
+  chat.setupChat({connected: () => true, context: async () => '', post: p => (packets.push(p), true),
+    end: async () => {}, connect: () => {}});
+  const panel = f.panel();
+  await until(panel.state, 'storage error state');
+  await chat.chatStatus(true, {workspace: 1});
+  chat.chatEvent('', {type: 'agents', agents: [claude, codex]});
+  await wait(450);
+  assert.deepEqual(f.writes, []);
+  assert.deepEqual(stored.chat.messages, history);
+  assert.equal(panel.state().workspaceIssue.code, 'storage');
+  panel.emit({action: 'connect'});
+  await until(() => panel.state().chat.workspaceId === savedWorkspace.id, 'storage recovery');
+  assert.deepEqual(panel.state().chat.messages, history);
+  assert.deepEqual(panel.state().workspaces, [savedWorkspace]);
+  assert(packets.some(p => p.action === 'validate'));
+});
+
+test('workspace state revokes the old browser turn after New commits while Stop is pending', async () => {
+  const f = await chatFixture({});
+  f.main.emit({action: 'send', text: 'Read the browser'});
+  const old = await until(() => f.latest('send'), 'old turn');
+  assert.equal(f.chat.isActiveTurn(old.chat, old.turnId), true);
+  f.main.emit({action: 'new'});
+  await until(() => f.main.state().chat.id !== old.chat && !f.main.state().workspacePending, 'new chat');
+  assert.equal(f.latest('stop').turnId, old.turnId);
+  assert.equal(f.chat.isActiveTurn(old.chat, old.turnId), false);
+});
+
+test('workspace state shares picker and deduplicates identities while preserving same-name projects', async () => {
+  const f = await chatFixture({});
+  const panelB = f.panel();
+  f.main.emit({action: 'workspace.pick'});
+  panelB.emit({action: 'workspace.pick'});
+  const pick = await until(() => f.latest('pick'), 'picker');
+  assert.equal(f.packets.filter(p => p.action === 'pick').length, 1);
+  const before = f.main.state().workspaces;
+  await f.reply(pick);
+  await until(() => f.main.state().workspacePending === null, 'cancelled picker');
+  assert.deepEqual(f.main.state().workspaces, before);
+  await f.pick(storefront);
+  const active = f.main.state().chat.workspaceId;
+  await f.pick({path: 'D:\\alias\\storefront', identity: storefront.identity}, active);
+  assert.equal(f.main.state().workspaces.length, 1);
+  assert.equal(f.main.state().chat.workspaceId, active);
+  assert.equal(f.main.state().workspaces[0].path, 'D:\\alias\\storefront');
+  await f.pick({path: 'E:\\apps\\storefront', identity: 'file:other'});
+  assert.equal(panelB.state().workspaces.filter(w => w.name === 'storefront').length, 2);
+});
+
+test('workspace state confirms switches and removals and keeps workspace on new chat', async () => {
+  const f = await chatFixture({chat: {...savedChat, session: 'older', messages: [{role: 'user', text: 'previous'}]}});
+  const before = f.main.state();
+  await f.pick(storefront);
+  const firstPrompt = f.main.confirm();
+  assert.equal(f.main.state().workspacePending, 'confirm');
+  f.main.emit({action: 'workspace.confirm', token: firstPrompt.token, accept: false});
+  await until(() => f.main.state().workspacePending === null, 'decline');
+  assert.equal(f.main.state().chat.id, before.chat.id);
+  assert.equal(f.main.state().workspaces.length, before.workspaces.length + 1);
+  const id = f.main.state().workspaces[0].id;
+  f.main.emit({action: 'workspace.select', id});
+  const validation = await until(() => f.latest('validate'), 'select validation');
+  await f.reply(validation, storefront);
+  const nextPrompt = f.main.confirm();
+  f.main.emit({action: 'workspace.confirm', token: nextPrompt.token, accept: true});
+  await until(() => f.main.state().chat.workspaceId === id && !f.main.state().workspacePending, 'switch');
+  const switched = f.main.state().chat;
+  assert.notEqual(switched.id, before.chat.id);
+  assert.equal(switched.session, null);
+  assert.deepEqual(f.ended, [before.chat.id]);
+  f.main.emit({action: 'new'});
+  await until(() => f.main.state().chat.id !== switched.id && !f.main.state().workspacePending, 'new chat');
+  assert.equal(f.main.state().chat.workspaceId, id);
+  f.main.emit({action: 'send', text: 'One message', windowId: 1});
+  const turn = await until(() => f.latest('send'), 'send in workspace');
+  f.chat.chatEvent(turn.chat, {type: 'session', id: 's1'}, turn.turnId);
+  f.chat.chatEvent(turn.chat, {type: 'end'}, turn.turnId);
+  await f.pick({...storefront, path: 'D:\\alias'}, id);
+  assert.equal(f.main.state().chat.session, 's1');
+  await f.pick({path: 'E:\\storefront', identity: 'replacement'}, id);
+  assert.equal(f.main.state().workspacePending, 'confirm');
+  f.main.emit({action: 'workspace.confirm', token: f.main.confirm().token, accept: false});
+  await until(() => f.main.state().workspacePending === null, 'decline replacement');
+  assert.equal(f.main.state().workspaces.length, 2);
+  f.main.emit({action: 'workspace.remove', id});
+  const removal = await until(() => f.main.confirm()?.action === 'remove' && f.main.confirm(), 'removal prompt');
+  f.main.emit({action: 'workspace.confirm', token: removal.token, accept: true});
+  await until(() => f.main.state().chat.workspaceId === null && f.main.state().workspacePending === null, 'removed');
+  assert.equal(f.main.state().workspaces.length, 1);
+});
+
+test('workspace state preserves the active workspace after a failed write and queued chat save', async () => {
+  const savedWorkspace = {id: 'saved', name: 'storefront', ...storefront};
+  const stored = {chat: {...savedChat, workspaceId: savedWorkspace.id, agent: 'codex'}, workspaces: [savedWorkspace]};
+  const f = await chatFixture(stored);
+  const panelB = f.panel();
+  const check = await until(() => f.latest('validate'), 'reconnect validation');
+  await f.reply(check, storefront);
+  await until(() => f.main.state().workspacePending === null, 'validated');
+  const gate = f.holdWrite();
+  f.main.emit({action: 'workspace.pick'});
+  const request = await until(() => f.latest('pick'), 'pick');
+  const result = f.reply(request, {path: 'D:\\second', identity: 'another'});
+  await until(() => f.writes.some(w => w.workspaces?.length === 2), 'queued mutation');
+  await wait(450); // The chat debounce queues behind the blocked single storage write.
+  gate.reject(Error('disk full'));
+  await result;
+  await until(() => f.main.state().workspaceIssue?.code === 'storage', 'storage issue');
+  assert.equal(f.main.state().chat.workspaceId, savedWorkspace.id);
+  assert.equal(panelB.state().chat.workspaceId, savedWorkspace.id);
+  await until(() => f.writes.length >= 2, 'queued chat save');
+  assert.equal(stored.chat.workspaceId, savedWorkspace.id);
+  const reload = await chatFixture(stored);
+  assert.equal(reload.main.state().chat.workspaceId, savedWorkspace.id);
+});
+
+test('workspace state reserves one turn, ignores stale end, and finalizes on disconnect', async () => {
+  const context = deferred();
+  const f = await chatFixture({}, {context: () => context.promise});
+  await f.pick(storefront);
+  const panelB = f.panel();
+  f.main.emit({action: 'send', text: 'A', windowId: 1});
+  panelB.emit({action: 'send', text: 'B', windowId: 2});
+  await until(() => f.main.state().chat.running, 'reserved turn');
+  context.resolve('fixed target');
+  const first = await until(() => f.latest('send'), 'first send');
+  assert.equal(f.packets.filter(p => p.action === 'send').length, 1);
+  f.main.emit({action: 'stop'});
+  assert.equal((await until(() => f.latest('stop'), 'stop')).turnId, first.turnId);
+  f.chat.chatEvent(first.chat, {type: 'end'}, first.turnId);
+  f.main.emit({action: 'send', text: 'Next', windowId: 1});
+  const next = await until(() => f.latest('send') !== first && f.latest('send'), 'second send');
+  f.chat.chatEvent(first.chat, {type: 'end'}, first.turnId);
+  assert.equal(f.main.state().chat.running, true);
+  f.chat.chatEvent(next.chat, {type: 'tool', id: 'step1', name: 'snapshot'}, next.turnId);
+  await f.connect(false);
+  await until(() => !f.main.state().chat.running, 'disconnect');
+  assert.equal(f.main.state().workspacePending, null);
+  assert.equal(f.main.state().chat.messages.find(m => m.id === 'step1').state, 'error');
+  await f.connect();
+  assert.equal(f.main.state().workspacePending, 'validate');
+  await f.connect(false);
+  await until(() => f.main.state().workspacePending === null, 'disconnect clears pending validation');
+});
+
+test('workspace target pins the sending window, handles closed tabs and rejects stale MCP calls', async () => {
+  const workspace = {id: 'ws', name: 'storefront', ...storefront};
+  const f = chromeFixture({chat: {...savedChat, workspaceId: workspace.id, agent: 'codex'}, workspaces: [workspace]});
+  const url = 'http://localhost:3000/login';
+  const tab = (id, windowId, active = true, tabUrl = url) => ({id, windowId, active, url: tabUrl, title: 'Storefront', groupId: -1});
+  const tabs = new Map([[11, tab(11, 1)], [22, tab(22, 2)], [23, tab(23, 2, false)], [33, tab(33, 3, true, 'chrome://settings/')]]);
+  const packets = [], actions = [];
+  const native = {onMessage: event(), onDisconnect: event(), disconnect() {},
+    postMessage: packet => packets.push(structuredClone(packet))};
+  const gates = new Map();
+  Object.assign(chrome.runtime, {connectNative: () => native, onStartup: event(), onMessage: event()});
+  Object.assign(chrome, {
+    action: {setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {}},
+    windows: {onRemoved: event()},
+    debugger: {onDetach: event(), onEvent: event(), attach: async () => { actions.push('attach'); }},
+    tabs: {
+      onRemoved: event(), onUpdated: event(), onCreated: event(), onActivated: event(), onAttached: event(), onDetached: event(),
+      query: async filter => [...tabs.values()].filter(item =>
+        (!filter.active || item.active) && (filter.windowId == null || item.windowId === filter.windowId)),
+      get: async id => {
+        const gate = gates.get(id);
+        if (gate) { gate.started = true; await gate.promise; }
+        if (!tabs.has(id)) throw Error('No tab with id ' + id);
+        return {...tabs.get(id)};
+      },
+      update: async () => { actions.push('update'); },
+      remove: async () => { actions.push('remove'); },
+    },
+  });
+  const workspacePacket = action => packets.findLast(p => p.type === 'workspace' && p.action === action);
+  const sends = () => packets.filter(p => p.type === 'chat' && p.action === 'send');
+  const emit = packet => native.onMessage.emit(packet);
+  const chatEvent = (turn, event) => emit({type: 'chat_event', chat: turn.chat, turnId: turn.turnId, event});
+  const activate = (id, windowId) => {
+    for (const item of tabs.values()) if (item.windowId === windowId) item.active = item.id === id;
+    chrome.tabs.onActivated.emit({tabId: id, windowId});
+  };
+  await import('../extension/worker.js');
+  const a = f.panel(), b = f.panel(), c = f.panel();
+  a.emit({action: 'connect'});
+  await until(() => f.stored.enabled, 'native connection');
+  emit({type: 'ready', capabilities: {workspace: 1}});
+  await until(() => workspacePacket('validate'), 'workspace validation');
+  emit({type: 'workspace_result', requestId: workspacePacket('validate').requestId, status: 'selected', directory: storefront});
+  emit({type: 'chat_event', event: {type: 'agents', agents: [claude, codex]}});
+  a.emit({action: 'target.watch', windowId: 1});
+  b.emit({action: 'target.watch', windowId: 2});
+  c.emit({action: 'target.watch', windowId: 3});
+  assert.equal((await until(a.target, 'target A')).tabId, 11);
+  assert.equal((await until(b.target, 'target B')).tabId, 22);
+  assert.equal((await until(c.target, 'target C')).status, 'unsupported');
+
+  const firstGet = deferred();
+  gates.set(22, firstGet);
+  b.emit({action: 'send', text: 'Read this login page', windowId: 2});
+  await until(() => firstGet.started, 'pinned tab lookup');
+  activate(23, 2);
+  await until(() => b.target()?.tabId === 23, 'updated preview');
+  firstGet.resolve();
+  gates.delete(22);
+  const first = await until(() => sends()[0], 'first native send');
+  assert.equal(a.state().chat.turnTarget.tabId, 22);
+  const handle = /- tab "([^"]+)".*the user's current tab/.exec(first.context)?.[1];
+  assert.ok(handle);
+  assert.match(first.context, /localhost:3000\/login/);
+
+  // Hold one tool in the queue while another old tool waits for admission.
+  const toolGate = deferred();
+  gates.set(22, toolGate);
+  const base = {session: 'chat-' + first.chat, turnId: first.turnId, name: 'list_tabs', args: {}};
+  emit({...base, id: 100});
+  await until(() => toolGate.started, 'first MCP call queued');
+  emit({...base, id: 101, name: 'close_tab', args: {tab: handle}});
+  chatEvent(first, {type: 'end'});
+  const closedGet = deferred();
+  gates.set(23, closedGet);
+  b.emit({action: 'send', text: 'Run tests anyway', windowId: 2});
+  await until(() => closedGet.started, 'second pinned lookup');
+  tabs.delete(23);
+  chrome.tabs.onRemoved.emit(23);
+  activate(22, 2);
+  gates.delete(22);
+  toolGate.resolve();
+  closedGet.resolve();
+  gates.delete(23);
+  const second = await until(() => sends()[1], 'send with a closed target');
+  assert.equal(sends().length, 2);
+  assert.equal(b.state().chat.turnTarget.status, 'closed');
+  assert.equal(b.state().chat.turnTarget.tabId, 23);
+  assert.doesNotMatch(second.context, /the user's current tab/);
+  assert.equal((await until(() => packets.find(p => p.id === 101), 'stale queue reply')).result.isError, true);
+  emit({...base, id: 102, name: 'close_tab', args: {tab: handle}});
+  assert.equal((await until(() => packets.find(p => p.id === 102), 'stale direct reply')).result.isError, true);
+  assert.equal(actions.length, 0);
+  chatEvent(first, {type: 'end'});
+  assert.equal(a.state().chat.running, true);
+  chatEvent(second, {type: 'end'});
+
+  // A different MCP session can open a tab it owns, even while the panels watch it.
+  tabs.set(44, tab(44, 4, true, 'about:blank'));
+  chrome.tabs.create = async () => tabs.get(44);
+  chrome.tabs.group = async () => 4;
+  chrome.tabs.update = async (id, options) => Object.assign(tabs.get(id), options);
+  const opening = deferred();
+  chrome.debugger.attach = () => opening.promise;
+  chrome.tabGroups = {update: async () => {}};
+  emit({id: 103, session: 'external', name: 'open_tab', args: {url}});
+  a.emit({action: 'target.watch', windowId: 4});
+  assert.equal((await until(() => a.target()?.status === 'owned' && a.target(), 'owned target')).status, 'owned');
+  opening.reject(Error('End the fixture browser operation'));
+  await until(() => packets.find(p => p.id === 103), 'fixture operation finished');
+});

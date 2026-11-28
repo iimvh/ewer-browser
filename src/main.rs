@@ -1,0 +1,237 @@
+mod agents;
+mod auth;
+mod bridge;
+mod chat;
+mod tools;
+mod wire;
+#[cfg(windows)]
+mod workspace;
+
+use bridge::{tool_error, Chrome, ChromeComponent};
+use browser_kernel::Kernel;
+use serde_json::{json, Value};
+use std::{
+    env,
+    io::{self, BufReader},
+    net::{Ipv4Addr, SocketAddrV4, TcpListener, TcpStream},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    },
+    thread,
+    time::Duration,
+};
+use wire::{read_line, write_line, Result, MAX_REQUEST, MAX_RESPONSE};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const TIMEOUT: Duration = Duration::from_secs(5);
+fn address() -> Result<SocketAddrV4> {
+    let port = match env::var("BROWSER_KERNEL_PORT") {
+        Ok(port) => port.parse::<u16>()?,
+        Err(env::VarError::NotPresent) => 47831,
+        Err(e) => return Err(e.into()),
+    };
+    if port == 0 {
+        return Err("Invalid Browser Kernel port".into());
+    }
+    Ok(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))
+}
+
+fn dispatch(request: Value, chrome: &Chrome, session: &str, turn_id: Option<&str>) -> Option<Value> {
+    let id = request.get("id");
+    let error = |code: i32, message: &str| json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}});
+    let Some(method) = request["method"].as_str() else {
+        return Some(error(-32600, "Invalid Request"));
+    };
+    if request["jsonrpc"] != "2.0" {
+        return Some(error(-32600, "Expected JSON-RPC 2.0"));
+    }
+    let id = id?;
+    if !id.is_string() && !id.is_number() {
+        return Some(error(-32600, "Invalid request id"));
+    }
+    let result = match method {
+        "initialize" => {
+            let supported = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
+            let version = request["params"]["protocolVersion"]
+                .as_str()
+                .filter(|v| supported.contains(v))
+                .unwrap_or("2025-11-25");
+            json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"browser-kernel","version":VERSION},"instructions":tools::INSTRUCTIONS})
+        }
+        "ping" => json!({}),
+        "tools/list" => tools::list(),
+        "tools/call" => {
+            let Some(name) = request["params"]["name"].as_str() else {
+                return Some(error(-32602, "Missing tool name"));
+            };
+            let empty = json!({});
+            let args = request["params"].get("arguments").unwrap_or(&empty);
+            let Some(obj) = args.as_object() else {
+                return Some(error(-32602, "Expected arguments object"));
+            };
+            if let Err(e) = tools::arguments(name, obj) {
+                return Some(error(-32602, &e.to_string()));
+            }
+            chrome.call_for_turn(session, turn_id, name, args).unwrap_or_else(tool_error)
+        }
+        _ => return Some(error(-32601, "Method not found")),
+    };
+    Some(json!({"jsonrpc":"2.0","id":id,"result":result}))
+}
+
+fn client(mut stream: TcpStream, key: &str, chrome: &Chrome) -> Result<()> {
+    stream.set_read_timeout(Some(TIMEOUT))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    let mut input = BufReader::new(stream.try_clone()?);
+    auth::accept(&mut input, &mut stream, key)?;
+    // On Windows a cloned socket keeps its own timeout, so set it on the handle that reads.
+    // An agent may think for minutes between calls.
+    input.get_ref().set_read_timeout(None)?;
+    let mut session = auth::nonce()?;
+    // A client started for a panel chat joins that chat's browser session, which outlives
+    // the client so tabs and handles carry over to the next turn.
+    let mut chat = false;
+    let mut turn_id = None;
+    let result = (|| -> Result<()> {
+        let mut first = true;
+        while let Some(request) = read_line(&mut input, MAX_REQUEST)? {
+            if std::mem::take(&mut first) && request["method"] == "kernel/chat" {
+                let id = request["params"]["chat"].as_str().filter(|s| {
+                    !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric())
+                });
+                let id = id.ok_or("Invalid browser chat id")?;
+                turn_id = match request["params"].get("turnId") {
+                    None => None,
+                    Some(value) => Some(crate::chat::valid_id(value, 64).ok_or("Invalid browser turn id")?.to_owned()),
+                };
+                session = format!("chat-{id}");
+                chat = true;
+                continue;
+            }
+            if let Some(response) = dispatch(request, chrome, &session, turn_id.as_deref()) {
+                write_line(&mut stream, &response)?;
+            }
+        }
+        Ok(())
+    })();
+    if !chat {
+        let _ = chrome.call(&session, "disconnect", &json!({}));
+    }
+    result
+}
+
+fn host() -> Result<()> {
+    let key = Arc::new(auth::token()?);
+    let addr = address()?;
+    let listener = TcpListener::bind(addr).map_err(|e| {
+        format!("Cannot bind {addr}. Another Chrome profile may already be connected. {e}")
+    })?;
+    let mut kernel = Kernel::new();
+    kernel.install(ChromeComponent)?;
+    kernel.install(chat::ChatComponent)?;
+    let chrome = kernel
+        .get::<Chrome>("browser")
+        .ok_or("Chrome bridge failed to initialize")?;
+    let chats = kernel
+        .get::<chat::Chats>("chat")
+        .ok_or("Chat service failed to initialize")?;
+    let mut ready = json!({"type":"ready","version":VERSION});
+    #[cfg(windows)]
+    let workspaces = {
+        ready["capabilities"] = json!({"workspace":1});
+        workspace::WorkspaceRequests::new(Arc::clone(&chrome))
+    };
+    wire::write_native(&mut io::stdout().lock(), &ready)?;
+    let server = Arc::clone(&chrome);
+    thread::spawn(move || {
+        let clients = Arc::new(AtomicUsize::new(0));
+        for stream in listener.incoming() {
+            let Ok(stream) = stream else {
+                break;
+            };
+            if clients.load(Ordering::Relaxed) >= 64 {
+                continue;
+            }
+            clients.fetch_add(1, Ordering::Relaxed);
+            let (clients, chrome, key) =
+                (Arc::clone(&clients), Arc::clone(&server), Arc::clone(&key));
+            thread::spawn(move || {
+                if let Err(e) = client(stream, &key, &chrome) {
+                    eprintln!("Local client disconnected: {e}");
+                }
+                clients.fetch_sub(1, Ordering::Relaxed);
+            });
+        }
+    });
+    let mut input = io::stdin().lock();
+    let result = (|| -> Result<()> {
+        while let Some(message) = wire::read_native(&mut input)? {
+            #[cfg(windows)]
+            if message["type"] == "workspace" {
+                workspaces.handle(&message);
+                continue;
+            }
+            if message["type"] == "chat" {
+                chats.handle(&message);
+            } else {
+                chrome.deliver(message)?;
+            }
+        }
+        Ok(())
+    })();
+    // Agents started from the panel must not outlive the Chrome connection.
+    chats.stop_all();
+    result
+}
+
+fn mcp() -> Result<()> {
+    let addr = address()?;
+    let key = auth::token()?;
+    let mut stream = TcpStream::connect_timeout(&addr.into(), TIMEOUT).map_err(|e| {
+        format!("Open the Browser Kernel extension in your Chrome profile and connect it. {e}")
+    })?;
+    stream.set_read_timeout(Some(TIMEOUT))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    let mut input = BufReader::new(stream.try_clone()?);
+    auth::connect(&mut input, &mut stream, &key)?;
+    if let Ok(chat) = env::var("BROWSER_KERNEL_CHAT") {
+        let mut params = json!({"chat":chat});
+        if let Ok(turn) = env::var("BROWSER_KERNEL_TURN") {
+            params["turnId"] = json!(turn);
+        }
+        write_line(&mut stream, &json!({"jsonrpc":"2.0","method":"kernel/chat","params":params}))?;
+    }
+    // Longer than the host's 45 s Chrome deadline, set on the cloned handle that reads.
+    input.get_ref().set_read_timeout(Some(Duration::from_secs(55)))?;
+    let mut stdin = io::stdin().lock();
+    let mut stdout = io::stdout().lock();
+    while let Some(request) = read_line(&mut stdin, MAX_REQUEST)? {
+        if request.get("id").is_none() {
+            continue;
+        }
+        write_line(&mut stream, &request)?;
+        let response = read_line(&mut input, MAX_RESPONSE + MAX_REQUEST)?
+            .ok_or("Chrome session disconnected")?;
+        write_line(&mut stdout, &response)?;
+    }
+    Ok(())
+}
+
+fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let result = match args.first().map(String::as_str) {
+        Some("mcp") if args.len() == 1 => mcp(),
+        Some("--version") if args.len() == 1 => {
+            println!("Browser Kernel {VERSION}");
+            Ok(())
+        }
+        Some("native") | None => host(),
+        Some(origin) if origin.starts_with("chrome-extension://") => host(),
+        _ => Err("Usage: browser-kernel mcp | --version. Chrome launches the native host.".into()),
+    };
+    if let Err(e) = result {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
+}

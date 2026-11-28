@@ -1,0 +1,48 @@
+:root {
+  color-scheme: light;
+  font: 14px/1.5 system-ui, sans-serif;
+  color: #30232b;
+  background: #fff;
+  --surface: #fff;
+  --soft: #fff7fa;
+  --tint: #fcebf2;
+  --line: #efdee6;
+  --line-hover: #d79ab5;
+  --muted: #6d5562;
+  --accent: #a42560;
+  --accent-hover: #891a4e;
+  --focus: #b53270;
+  --ok: #287557;
+  --ok-ring: #e8f5ee;
+  --bad: #a42d41;
+  --bad-soft: #fff3f4;
+  --bad-line: #f0cdd3;
+  --radius: 12px;
+}
+
+* {box-sizing: border-box}
+body {margin: 0}
+button {font: inherit; color: inherit; cursor: pointer}
+button:disabled {cursor: default}
+:where(button, select, summary, a):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.brandmark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.primary {background: var(--accent); color: #fff}
+.primary:enabled:hover {background: var(--accent-hover)}
