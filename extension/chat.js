@@ -8,9 +8,11 @@ let saving = null;
 let loading, stateReady = false, writes = Promise.resolve();
 let workspaces = [], operation = null, activeTurn = null;
 let workspaceSupported = false, workspaceError = null, workspaceIssue = null;
+let workspaceAgents = [];
 let needsValidation = false, needsAgentList = false;
 const directoryErrors = new Set(['not_found', 'not_directory', 'access_denied', 'unavailable', 'workspace_error', 'identity_changed']);
-const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible']);
+const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible',
+  'claude_missing', 'claude_not_ready', 'claude_incompatible']);
 const issue = (code, message) => ({code, message});
 const disconnected = () => issue('disconnected', 'Mất kết nối với Browser Kernel.');
 const changed = () => issue('identity_changed', 'Thư mục đã thay đổi. Hãy chọn lại workspace.');
@@ -19,8 +21,8 @@ const selected = () => workspaces.find(w => w.id === chat.workspaceId);
 const fresh = (previous, workspaceId = previous?.workspaceId ?? null) => ({
   id: crypto.randomUUID().replaceAll('-', ''),
   workspaceId,
-  agent: workspaceId ? 'codex' : previous?.workspaceId ? 'claude' : previous?.agent || 'claude',
-  model: !workspaceId && previous?.workspaceId ? 'haiku' : previous?.model || 'haiku',
+  agent: previous?.agent || 'claude',
+  model: previous?.model || 'haiku',
   effort: previous?.effort ?? null,
   agents: previous?.agents || [],
   session: null,
@@ -53,8 +55,8 @@ function load() {
 // Keep the chosen agent, model and thinking level to ones the host offers. The host checks
 // them again, so this only keeps the panel honest. Null effort means the CLI's default.
 function choose(agentName, model, effort, current = chat) {
-  const agent = current.workspaceId ? current.agents.find(a => a.name === 'codex')
-    : current.agents.find(a => a.name === agentName) || current.agents.find(a => a.name === current.agent) || current.agents[0];
+  const offered = current.workspaceId ? current.agents.filter(a => workspaceAgents.includes(a.name)) : current.agents;
+  const agent = offered.find(a => a.name === agentName) || offered.find(a => a.name === current.agent) || offered[0];
   if (!agent) return;
   // Another CLI cannot resume this CLI's conversation.
   if (agent.name !== current.agent) current.session = null;
@@ -86,7 +88,7 @@ function broadcast(message) {
 }
 const publish = () => {
   if (chat) broadcast({type: 'state', chat, connected: host.connected(), workspaces,
-    stateReady, workspaceSupported, workspaceError, workspaceIssue, workspacePending: operation?.phase ?? null});
+    stateReady, workspaceSupported, workspaceAgents, workspaceError, workspaceIssue, workspacePending: operation?.phase ?? null});
 };
 function push(message) {
   chat.messages.push(message);
@@ -122,6 +124,8 @@ function finishTurn(message) {
 
 export function chatStatus(connected, capabilities = {}, detail = '') {
   workspaceSupported = connected && capabilities.workspace === 1;
+  workspaceAgents = workspaceSupported
+    ? (Array.isArray(capabilities.workspaceAgents) ? capabilities.workspaceAgents : ['codex']) : [];
   needsValidation = workspaceSupported;
   needsAgentList = connected;
   if (!connected && chat) {
@@ -350,8 +354,9 @@ async function sendTurn(request) {
   }
   const item = selected();
   if (chat.workspaceId) {
-    const codex = chat.agents.find(a => a.name === 'codex');
-    if (!item || !workspaceSupported || workspaceError || !codex?.available || !codex.models.length
+    const agent = chat.agents.find(a => a.name === chat.agent);
+    if (!item || !workspaceSupported || workspaceError || !workspaceAgents.includes(chat.agent)
+        || !agent?.available || !agent.models.length
         || cliErrors.has(workspaceIssue?.code) || !Number.isInteger(request.windowId) || request.windowId < 0) return;
   }
   const turn = {id: crypto.randomUUID(), chatId: chat.id, tagged: workspaceSupported, posted: false};
@@ -405,7 +410,7 @@ async function act(request, port) {
     case 'send': return sendTurn(request);
     case 'stop': return stopTurn();
     case 'connect':
-      if (host.connected()) return chatStatus(true, {workspace: workspaceSupported ? 1 : 0});
+      if (host.connected()) return chatStatus(true, {workspace: workspaceSupported ? 1 : 0, workspaceAgents});
       return host.connect();
     case 'workspace.confirm': {
       if (operation?.phase !== 'confirm' || operation.port !== port || operation.token !== request.token) return;
@@ -422,7 +427,9 @@ async function act(request, port) {
   }
   if (chat.running) return;
   if (request.action === 'settings') {
+    const previous = chat.agent;
     choose(request.agent, request.model, request.effort);
+    if (previous !== chat.agent && cliErrors.has(workspaceIssue?.code)) workspaceIssue = null;
     publish();
     save();
   } else if (request.action === 'workspace.pick' && workspaceSupported) {

@@ -28,9 +28,11 @@ Khi chưa chọn workspace, host chạy CLI tại `%LOCALAPPDATA%\BrowserKernel\
 
 ### Coding trong workspace
 
-Trên Windows, bấm **Thêm thư mục** để chọn dự án. Panel dùng Codex cho workspace đã chọn và hiển thị **Toàn quyền CLI · Không hỏi duyệt**. Codex chạy trong thư mục đã xác thực với các quyền của tài khoản Windows đang chạy host. Các quyền đó có thể bao gồm đọc hoặc ghi ngoài workspace. Cấu hình MCP vẫn nằm trong thư mục Browser Kernel. Filesystem phải cung cấp mã nhận dạng thư mục ổn định để host cho phép chạy coding.
+Trên Windows, bấm **Thêm thư mục** để chọn dự án, rồi chọn **Codex** hoặc **Claude Code** trong ô **Agent**. Cả hai có thể đọc, sửa file, chạy lệnh và thao tác tab Chrome. Panel hiển thị **Toàn quyền CLI · Không hỏi duyệt**. CLI chạy trong thư mục đã xác thực với các quyền của tài khoản Windows đang chạy host. Các quyền đó có thể bao gồm đọc hoặc ghi ngoài workspace. Cấu hình MCP vẫn nằm trong thư mục Browser Kernel. Filesystem phải cung cấp mã nhận dạng thư mục ổn định để host cho phép chạy coding.
 
-Panel lưu danh sách thư mục và một chat theo profile. Khi chuyển workspace sau khi đã có tin nhắn, chọn **Mở chat mới** để bắt đầu phiên Codex riêng. **Chọn lại thư mục** phục hồi đường dẫn dự án, còn **Bỏ khỏi danh sách** chỉ gỡ mục đã lưu. **Tab đích** hiển thị tab đang mở trong cửa sổ gửi và giữ đúng tab đó trong lượt. Mở từng bước trong nhật ký để xem file sửa, lệnh, output, mã thoát và kết quả thao tác trình duyệt.
+Với đường dẫn mạng UNC, dùng launcher `claude.exe`. Nếu Claude Code chạy qua `claude.cmd`, chọn workspace qua ổ mạng đã ánh xạ.
+
+Panel lưu danh sách thư mục và một chat theo profile. Bạn có thể đổi agent giữa các lượt. Panel giữ workspace và lịch sử hiển thị, còn agent mới bắt đầu một phiên CLI riêng. Khi chuyển workspace sau khi đã có tin nhắn, chọn **Mở chat mới** để bắt đầu chat trong thư mục mới. **Chọn lại thư mục** phục hồi đường dẫn dự án. **Bỏ khỏi danh sách** chỉ gỡ mục đã lưu. **Tab đích** hiển thị tab đang mở trong cửa sổ gửi và giữ đúng tab đó trong lượt. Mở từng bước trong nhật ký để xem file sửa, lệnh, output, mã thoát và kết quả thao tác trình duyệt.
 
 ### Nghiệm thu Windows
 

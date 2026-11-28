@@ -216,7 +216,7 @@ async function verifyWorkspacePanel(open, evaluate) {
     {id: 'first', name: 'storefront', path: 'D:\\workspace\\storefront', identity: 'one'},
     {id: 'second', name: 'storefront', path: 'E:\\Projects\\' + 'very-long-directory-'.repeat(8) + '\\storefront', identity: 'two'},
   ];
-  const initial = {type: 'state', connected: true, workspaces, workspaceSupported: true,
+  const initial = {type: 'state', connected: true, workspaces, workspaceSupported: true, workspaceAgents: ['claude', 'codex'],
     workspaceError: null, workspaceIssue: null, workspacePending: null,
     chat: {id: 'fixture', workspaceId: null, agent: 'claude', model: 'haiku', effort: null,
       agents, session: null, running: false, messages: []}};
@@ -237,6 +237,7 @@ async function verifyWorkspacePanel(open, evaluate) {
     ]}};
   await sendFixture(running);
   assert.equal(await evalPanel('document.querySelector("#workspace-status").textContent'), 'Toàn quyền CLI · Không hỏi duyệt');
+  assert.equal(await evalPanel('document.querySelector("#agent").disabled'), true);
   assert.equal(await evalPanel('document.querySelector("#new").disabled'), true);
   assert.equal(await evalPanel('document.querySelector("#stop").hidden'), false);
   assert.match(await evalPanel('document.querySelector("#target-tab").innerText'), /localhost:3000\/login/);
@@ -252,6 +253,8 @@ async function verifyWorkspacePanel(open, evaluate) {
 
   await sendFixture({...running, chat: {...running.chat, running: false, turnTarget: null},
     workspaceError: {code: 'identity_changed', message: 'Thư mục đã thay đổi. Hãy chọn lại workspace.'}});
+  assert.equal(await evalPanel('document.querySelector("#agent").disabled'), false);
+  assert.deepEqual(await evalPanel('[...document.querySelector("#agent").options].map(o => o.value)'), ['claude', 'codex']);
   assert.equal(await evalPanel('document.querySelector("#input").disabled'), true);
   assert.match(await evalPanel('document.querySelector("#target-tab").innerText'), /localhost:3000\/preview/);
   await size(320);

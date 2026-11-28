@@ -139,7 +139,7 @@ fn host() -> Result<()> {
     let mut ready = json!({"type":"ready","version":VERSION});
     #[cfg(windows)]
     let workspaces = {
-        ready["capabilities"] = json!({"workspace":1});
+        ready["capabilities"] = json!({"workspace":1,"workspaceAgents":["claude","codex"]});
         workspace::WorkspaceRequests::new(Arc::clone(&chrome))
     };
     wire::write_native(&mut io::stdout().lock(), &ready)?;

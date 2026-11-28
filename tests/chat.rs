@@ -70,6 +70,114 @@ fn codex_send(input: &mut ChildStdin, prompt: &str, session: Value, workspace: &
         "agent":"codex","model":"gpt-6-luna","workspace":workspace,"session":session}));
 }
 
+fn send_claude_workspace(input: &mut ChildStdin, workspace: &Value, session: Option<&str>) {
+    send(input, &json!({"type":"chat","action":"send","chat":"c1","turnId":"claude-turn","text":"edit ui",
+        "agent":"claude","model":"haiku","workspace":workspace,"session":session}));
+}
+
+fn test_claude_workspace_launcher(batch: bool) {
+    let name = if batch { "claude-workspace-cmd" } else { "claude-workspace-exe" };
+    let (host, mut input, rx) = host(name, STREAM);
+    let ready = rx.recv_timeout(Duration::from_secs(6)).unwrap();
+    let project = host.1.join("Dự án có dấu");
+    fs::create_dir(&project).unwrap();
+    let source = host.1.join("claude_fixture.rs");
+    fs::write(&source, r###"
+use std::{env, fs, io::{self, Read}};
+fn main() {
+    let args: Vec<_> = env::args().skip(1).collect();
+    let mut prompt = String::new();
+    io::stdin().read_to_string(&mut prompt).unwrap();
+    fs::write("launch.txt", env::current_dir().unwrap().to_str().unwrap()).unwrap();
+    fs::write("args.txt", args.join("\n")).unwrap();
+    fs::write("browser-session.txt", format!("{} {}", env::var("BROWSER_KERNEL_CHAT").unwrap(),
+        env::var("BROWSER_KERNEL_TURN").unwrap())).unwrap();
+    println!(r#"{{"type":"system","subtype":"init","session_id":"claude-session","model":"haiku"}}"#);
+    println!(r#"{{"type":"assistant","message":{{"content":[{{"type":"tool_use","id":"cmd","name":"Bash","input":{{"command":"npm test"}}}},{{"type":"tool_use","id":"edit","name":"Edit","input":{{"file_path":"src/login.js","old_string":"old","new_string":"new"}}}},{{"type":"tool_use","id":"browser","name":"mcp__browser-kernel__snapshot","input":{{"tab":"t1"}}}}]}}}}"#);
+    println!(r#"{{"type":"user","message":{{"content":[{{"type":"tool_result","tool_use_id":"cmd","content":"ok"}},{{"type":"tool_result","tool_use_id":"edit","content":"edited"}},{{"type":"tool_result","tool_use_id":"browser","content":"snapshot"}}]}}}}"#);
+    println!(r#"{{"type":"result","subtype":"success","session_id":"claude-session"}}"#);
+}
+"###).unwrap();
+    let binary = host.1.join(if batch { "fixture.exe" } else { "claude.exe" });
+    let compiled = Command::new("rustc").arg(&source).arg("-o").arg(binary).output().unwrap();
+    assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
+    if batch {
+        fs::write(host.1.join("claude.cmd"), "@echo off\r\n@\"%~dp0fixture.exe\" %*\r\n").unwrap();
+    }
+    let workspace = validate_workspace(&mut input, &rx, &project);
+    send_claude_workspace(&mut input, &workspace, None);
+    let events = turn(&rx);
+    assert_eq!(events[0]["agent"], "claude", "{events:?}");
+    assert_eq!(ready["capabilities"]["workspaceAgents"], json!(["claude","codex"]));
+    assert_eq!(PathBuf::from(fs::read_to_string(project.join("launch.txt")).unwrap()), project);
+    assert_eq!(fs::read_to_string(project.join("browser-session.txt")).unwrap(), "c1 claude-turn");
+    let args = fs::read_to_string(project.join("args.txt")).unwrap();
+    let args: Vec<_> = args.split('\n').collect();
+    assert!(args.windows(2).any(|args| args == ["--permission-mode", "bypassPermissions"]));
+    assert!(args.windows(2).any(|args| args[0] == "--tools"
+        && ["Bash", "Read", "Edit", "Write"].into_iter().all(|name| args[1].split(',').any(|tool| tool == name))));
+    assert!(args.contains(&"--strict-mcp-config"));
+    assert!(args.contains(&"--no-chrome"));
+    let steps: Vec<_> = events.iter().filter(|event| event["type"] == "tool").collect();
+    assert_eq!(steps[0]["name"], "command_execution");
+    assert_eq!(steps[0]["input"]["command"], "npm test");
+    assert_eq!(steps[1]["name"], "file_change");
+    assert_eq!(steps[1]["input"]["changes"][0]["path"], "src/login.js");
+    assert_eq!(steps[2]["name"], "snapshot");
+    send_claude_workspace(&mut input, &workspace, Some("claude-session"));
+    assert_eq!(turn(&rx)[0]["agent"], "claude");
+    assert!(fs::read_to_string(project.join("args.txt")).unwrap().contains("--resume\nclaude-session"));
+    fs::rename(&project, host.1.join("old")).unwrap();
+    fs::create_dir(&project).unwrap();
+    send_claude_workspace(&mut input, &workspace, None);
+    assert_eq!(turn(&rx)[0]["code"], "identity_changed");
+    assert!(!project.join("launch.txt").exists());
+}
+
+#[test]
+fn claude_can_code_in_the_same_workspace_with_the_browser_bridge() {
+    test_claude_workspace_launcher(false);
+}
+
+#[test]
+fn claude_workspace_supports_a_local_cmd_launcher() {
+    test_claude_workspace_launcher(true);
+}
+
+#[test]
+fn a_missing_claude_workspace_cli_is_reported_without_falling_back_to_codex() {
+    let (host, mut input, rx) = host("missing-claude", STREAM);
+    rx.recv_timeout(Duration::from_secs(6)).unwrap();
+    fs::remove_file(host.1.join("claude.cmd")).unwrap();
+    codex_fixture(&host.1, false);
+    let workspace = validate_workspace(&mut input, &rx, &host.1);
+    send_claude_workspace(&mut input, &workspace, None);
+    assert_eq!(turn(&rx)[0]["code"], "claude_missing");
+    assert!(!host.1.join("cwd.txt").exists());
+}
+
+#[test]
+fn claude_workspace_reports_authentication_and_launcher_errors() {
+    let (host, mut input, rx) = host("claude-errors", STREAM);
+    rx.recv_timeout(Duration::from_secs(6)).unwrap();
+    let workspace = validate_workspace(&mut input, &rx, &host.1);
+    for (script, expected) in [
+        (
+            "@echo {\"type\":\"result\",\"subtype\":\"error_during_execution\",\"is_error\":true,\"errors\":[\"Not logged in\"]}\r\n@exit /b 1\r\n",
+            "claude_not_ready",
+        ),
+        (
+            "@echo error: unknown option '--permission-mode' 1>&2\r\n@exit /b 1\r\n",
+            "claude_incompatible",
+        ),
+    ] {
+        fs::write(host.1.join("claude.cmd"), script).unwrap();
+        send_claude_workspace(&mut input, &workspace, None);
+        let events = turn(&rx);
+        assert_eq!(events.iter().find(|event| event["type"] == "error").unwrap()["code"], expected);
+    }
+}
+
 const CODEX_FIXTURE: &str = r###"
 use std::{env, fs, io::{self, Read}, process::Command, thread, time::Duration};
 fn main() {

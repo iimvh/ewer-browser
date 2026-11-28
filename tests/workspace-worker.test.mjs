@@ -101,6 +101,45 @@ test('workspace state migrates a legacy chat and sends through an old host', asy
   f.chat.chatEvent(savedChat.id, {type: 'end'});
 });
 
+test('workspace agent choice switches CLIs without changing the workspace or resuming the other CLI', async () => {
+  const capabilities = {workspace: 1, workspaceAgents: ['claude', 'codex']};
+  const f = await chatFixture({}, {capabilities});
+  f.main.emit({action: 'settings', agent: 'codex', model: 'gpt-6-luna', effort: 'low'});
+  await until(() => f.main.state().chat.agent === 'codex', 'chosen agent');
+  await f.pick(storefront);
+  const before = f.main.state().chat;
+  f.main.emit({action: 'send', text: 'Check the workspace', windowId: 1});
+  const first = await until(() => f.latest('send'), 'Codex turn');
+  f.chat.chatEvent(first.chat, {type: 'session', id: 'codex-session'}, first.turnId);
+  f.chat.chatEvent(first.chat, {type: 'error', code: 'codex_not_ready', message: 'Sign in'}, first.turnId);
+  f.chat.chatEvent(first.chat, {type: 'end'}, first.turnId);
+
+  f.main.emit({action: 'settings', agent: 'claude', model: 'haiku'});
+  const changed = await until(() => f.main.state().chat.agent === 'claude' && f.main.state(), 'switch to Claude');
+  assert.equal(changed.chat.id, before.id);
+  assert.equal(changed.chat.workspaceId, before.workspaceId);
+  assert.equal(changed.chat.session, null);
+  assert.equal(changed.workspaceIssue, null);
+  assert.equal(changed.chat.messages[0].text, 'Check the workspace');
+  f.main.emit({action: 'send', text: 'Run with Claude', windowId: 1});
+  const second = await until(() => f.latest('send') !== first && f.latest('send'), 'Claude turn');
+  assert.equal(second.agent, 'claude');
+  assert.equal(second.model, 'haiku');
+  assert.equal(second.session, null);
+  assert.deepEqual(second.workspace, storefront);
+  f.main.emit({action: 'settings', agent: 'codex'});
+  assert.equal(f.main.state().chat.agent, 'claude');
+  f.chat.chatEvent(second.chat, {type: 'end'}, second.turnId);
+});
+
+test('workspace agent choice keeps Codex as the supported option on a previous host', async () => {
+  const f = await chatFixture({}, {capabilities: {workspace: 1}});
+  await f.pick(storefront);
+  assert.equal(f.main.state().chat.agent, 'codex');
+  f.main.emit({action: 'settings', agent: 'claude', model: 'haiku'});
+  assert.equal(f.main.state().chat.agent, 'codex');
+});
+
 test('workspace state preserves the saved profile when the first storage reads fail', async () => {
   const history = [{role: 'user', text: 'Keep this conversation'}];
   const savedWorkspace = {id: 'saved', name: 'storefront', ...storefront};

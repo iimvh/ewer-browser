@@ -83,7 +83,17 @@ impl Adapter for Claude {
             .join(",");
         let mut command = Command::new(program);
         command.args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]);
-        command.args(["--model", turn.model, "--tools", "", "--strict-mcp-config"]);
+        command.args(["--model", turn.model, "--strict-mcp-config"]);
+        if turn.workspace.is_some() {
+            command.args([
+                "--tools", "Bash,PowerShell,Read,Edit,Write,Glob,Grep",
+                "--permission-mode", "bypassPermissions",
+                "--setting-sources", "",
+                "--no-chrome",
+            ]);
+        } else {
+            command.args(["--tools", ""]);
+        }
         command.arg("--mcp-config").arg(turn.mcp_config);
         command.args(["--allowedTools", &allowed, "--append-system-prompt", turn.instructions]);
         if let Some(effort) = turn.effort {
@@ -117,9 +127,7 @@ impl Adapter for Claude {
                             events.push(json!({"type":"text","text":block["text"]}));
                         }
                         Some("tool_use") => {
-                            let name = block["name"].as_str().unwrap_or("");
-                            let short = name.strip_prefix(&format!("mcp__{SERVER}__")).unwrap_or(name);
-                            events.push(json!({"type":"tool","id":block["id"],"name":short,"input":clip_value(&block["input"])}));
+                            events.push(claude_tool_use(block));
                         }
                         _ => {}
                     }
@@ -145,7 +153,9 @@ impl Adapter for Claude {
             Some("result") => {
                 let ok = message["is_error"] != true && message["subtype"] == "success";
                 if !ok {
-                    let reason = message["result"].as_str().or(message["subtype"].as_str()).unwrap_or("Agent failed");
+                    let reason = message["result"].as_str()
+                        .or_else(|| message["errors"].as_array()?.iter().find_map(Value::as_str))
+                        .or(message["subtype"].as_str()).unwrap_or("Agent failed");
                     events.push(json!({"type":"error","message":clip(reason, 2000)}));
                 }
                 events.push(json!({"type":"done","ok":ok,"cost":message["total_cost_usd"],"ms":message["duration_ms"],"session":message["session_id"]}));
@@ -154,6 +164,26 @@ impl Adapter for Claude {
         }
         events
     }
+}
+
+fn claude_tool_use(block: &Value) -> Value {
+    let name = block["name"].as_str().unwrap_or("");
+    let input = &block["input"];
+    let (name, input) = match name {
+        "Bash" | "PowerShell" => ("command_execution",
+            json!({"command":clip_activity(input["command"].as_str().unwrap_or(""), 300)})),
+        "Edit" | "Write" | "MultiEdit" if input["file_path"].is_string() => (
+            "file_change", json!({"changes":[{
+                "path":clip_activity(input["file_path"].as_str().unwrap(), 300),
+                "kind":"update"
+            }]}),
+        ),
+        _ => {
+            let prefix = format!("mcp__{SERVER}__");
+            (name.strip_prefix(&prefix).unwrap_or(name), clip_value(input))
+        }
+    };
+    json!({"type":"tool","id":block["id"],"name":name,"input":input})
 }
 
 struct Codex;

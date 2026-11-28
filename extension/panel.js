@@ -243,9 +243,11 @@ function fill(select, values, current) {
   select.replaceChildren(...values.map(([value, label]) => new Option(label, value, false, value === current)));
 }
 
-const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible']);
+const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible',
+  'claude_missing', 'claude_not_ready', 'claude_incompatible']);
 const activeWorkspace = () => panelState?.workspaces?.find(item => item.id === chat?.workspaceId);
 const workspaceBusy = () => Boolean(chat?.running || panelState?.workspacePending || panelState?.stateReady === false);
+const selectedAgent = () => chat?.agents.find(agent => agent.name === chat.agent);
 
 function renderWorkspace(state) {
   const {workspaces = [], workspaceSupported, workspaceIssue, workspaceError, workspacePending} = state;
@@ -260,13 +262,13 @@ function renderWorkspace(state) {
   $('#workspace-browser').hidden = $('#workspace-replace').hidden = !active;
   $('#workspace-replace').disabled = !canPick;
   $('#workspace-browser').disabled = locked;
-  const codex = chat.agents.find(agent => agent.name === 'codex');
+  const agent = selectedAgent();
   const pending = {pick: 'Đang mở hộp thoại chọn thư mục…', validate: 'Đang xác thực thư mục…',
     switch: 'Đang mở chat mới…', confirm: 'Đang chờ xác nhận…'};
-  const cliIssue = active && connected && workspaceSupported && codex &&
-    (!codex.available ? 'Chưa cài Codex CLI. Cài đặt và đăng nhập để làm việc trong workspace.'
-      : !codex.models.length ? 'Codex CLI chưa sẵn sàng. Đăng nhập và tải danh sách model.' : '');
-  const cliIncompatible = workspaceIssue?.code === 'codex_incompatible' ? 'Codex CLI chưa tương thích. ' : '';
+  const cliIssue = active && connected && workspaceSupported && agent &&
+    (!agent.available ? 'Chưa cài ' + agent.label + '. Cài đặt và đăng nhập để làm việc trong workspace.'
+      : !agent.models.length ? agent.label + ' chưa sẵn sàng. Đăng nhập và tải danh sách model.' : '');
+  const cliIncompatible = workspaceIssue?.code?.endsWith('_incompatible') && agent ? agent.label + ' chưa tương thích. ' : '';
   const notes = [workspaceError?.message, workspaceIssue?.message && cliIncompatible + workspaceIssue.message,
     !connected ? null : !workspaceSupported ? 'Cập nhật Browser Kernel để dùng workspace.' : cliIssue,
     pending[workspacePending]].filter(Boolean);
@@ -276,7 +278,7 @@ function renderWorkspace(state) {
   notice.hidden = !notes.length;
   const needsStorage = state.stateReady === false;
   const retry = $('#workspace-retry');
-  retry.textContent = needsStorage ? 'Tải lại trạng thái' : 'Kiểm tra lại Codex';
+  retry.textContent = needsStorage ? 'Tải lại trạng thái' : 'Kiểm tra lại CLI';
   retry.hidden = !needsStorage && (!connected || !workspaceSupported || !active || !(cliIssue || cliErrors.has(workspaceIssue?.code)));
   retry.disabled = !needsStorage && locked;
 
@@ -367,10 +369,11 @@ function renderTarget(target) {
 }
 
 function sendBlocked() {
-  const codex = chat?.agents.find(agent => agent.name === 'codex');
+  const agent = selectedAgent();
   return !chat || !connected || workspaceBusy() ||
     Boolean(chat.workspaceId && (!activeWorkspace() || !panelState?.workspaceSupported || panelState.workspaceError ||
-      cliErrors.has(panelState.workspaceIssue?.code) || !codex?.available || !codex.models.length || !Number.isInteger(windowId)));
+      !panelState.workspaceAgents?.includes(chat.agent) || cliErrors.has(panelState.workspaceIssue?.code) ||
+      !agent?.available || !agent.models.length || !Number.isInteger(windowId)));
 }
 
 function renderControls() {
@@ -381,7 +384,8 @@ function renderControls() {
   status.textContent = chat.running ? 'Agent đang làm việc…' : connected ? 'Đã kết nối' : 'Chưa kết nối';
   status.classList.toggle('shimmer', chat.running);
   $('#offline').hidden = connected;
-  const agents = chat.agents.length ? chat.agents : [{name: chat.agent, label: chat.agent, models: [{id: chat.model, efforts: []}], available: true}];
+  const offered = chat.workspaceId ? chat.agents.filter(agent => panelState.workspaceAgents?.includes(agent.name)) : chat.agents;
+  const agents = offered.length ? offered : [{name: chat.agent, label: chat.agent, models: [{id: chat.model, efforts: []}], available: true}];
   fill($('#agent'), agents.map(a => [a.name, a.label + (a.available ? '' : ' (chưa cài)')]), chat.agent);
   const agent = agents.find(a => a.name === chat.agent) || agents[0];
   // Claude's aliases read better capitalised; Codex slugs are shown as Codex names them.
@@ -390,7 +394,7 @@ function renderControls() {
   const efforts = model?.efforts || [];
   fill($('#effort'), [['', 'Mặc định' + (model?.effort ? ' (' + model.effort + ')' : '')], ...efforts.map(e => [e, e])], chat.effort || '');
   $('#effort-field').hidden = !efforts.length;
-  $('#agent').disabled = workspaceBusy() || Boolean(chat.workspaceId);
+  $('#agent').disabled = workspaceBusy() || Boolean(chat.workspaceId && offered.length < 2);
   $('#model').disabled = $('#effort').disabled = workspaceBusy() || !agent.models.length;
   $('#new').disabled = Boolean(panelState?.stateReady === false || panelState?.workspacePending || chat.workspaceId && chat.running);
   $('#send').hidden = chat.running;
@@ -398,7 +402,7 @@ function renderControls() {
   const blocked = sendBlocked();
   input.disabled = blocked;
   $('#send').disabled = blocked || !input.value.trim();
-  $('#empty-description').textContent = chat.workspaceId ? 'Giao việc cho Codex trong workspace đang chọn.'
+  $('#empty-description').textContent = chat.workspaceId ? 'Giao việc trong workspace đang chọn.'
     : 'Nhờ agent làm việc trên trình duyệt. Bạn sẽ thấy từng thao tác ngay trên trang.';
   for (const chip of document.querySelectorAll('.chip')) {
     chip.hidden = Boolean(chat.workspaceId);
