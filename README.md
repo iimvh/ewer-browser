@@ -4,6 +4,14 @@ Ewer Browser lets MCP agents operate Chrome in a profile you choose. Each agent 
 
 The extension interface is in Vietnamese. This guide quotes each label as it appears and adds the English meaning.
 
+## Requirements
+
+- Windows 10 or 11, x64.
+- Google Chrome 125 or later.
+- An agent: any MCP client that supports stdio. The side panel chat needs the Claude Code CLI or the Codex CLI, signed in.
+
+The release ZIP needs no Rust and no Node.
+
 ## Install on Windows x64
 
 1. Extract the whole release into a folder.
