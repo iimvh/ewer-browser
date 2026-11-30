@@ -90,9 +90,15 @@ fn main() {
     io::stdin().read_to_string(&mut prompt).unwrap();
     fs::write("launch.txt", env::current_dir().unwrap().to_str().unwrap()).unwrap();
     fs::write("args.txt", args.join("\n")).unwrap();
+    fs::write("prompt.txt", &prompt).unwrap();
     fs::write("browser-session.txt", format!("{} {}", env::var("BROWSER_KERNEL_CHAT").unwrap(),
         env::var("BROWSER_KERNEL_TURN").unwrap())).unwrap();
     println!(r#"{{"type":"system","subtype":"init","session_id":"claude-session","model":"haiku"}}"#);
+    if prompt == "/compact" {
+        println!(r#"{{"type":"system","subtype":"compact_boundary"}}"#);
+        println!(r#"{{"type":"result","subtype":"success","result":"Compacted","session_id":"claude-session"}}"#);
+        return;
+    }
     println!(r#"{{"type":"assistant","message":{{"content":[{{"type":"tool_use","id":"cmd","name":"Bash","input":{{"command":"npm test"}}}},{{"type":"tool_use","id":"edit","name":"Edit","input":{{"file_path":"src/login.js","old_string":"old","new_string":"new"}}}},{{"type":"tool_use","id":"browser","name":"mcp__browser-kernel__snapshot","input":{{"tab":"t1"}}}}]}}}}"#);
     println!(r#"{{"type":"user","message":{{"content":[{{"type":"tool_result","tool_use_id":"cmd","content":"ok"}},{{"type":"tool_result","tool_use_id":"edit","content":"edited"}},{{"type":"tool_result","tool_use_id":"browser","content":"snapshot"}}]}}}}"#);
     println!(r#"{{"type":"result","subtype":"success","session_id":"claude-session"}}"#);
@@ -124,9 +130,16 @@ fn main() {
     assert_eq!(steps[1]["name"], "file_change");
     assert_eq!(steps[1]["input"]["changes"][0]["path"], "src/login.js");
     assert_eq!(steps[2]["name"], "snapshot");
-    send_claude_workspace(&mut input, &workspace, Some("claude-session"));
-    assert_eq!(turn(&rx)[0]["agent"], "claude");
-    assert!(fs::read_to_string(project.join("args.txt")).unwrap().contains("--resume\nclaude-session"));
+    send(&mut input, &json!({"type":"chat","action":"send","chat":"c1","turnId":"compact","text":"/compact",
+        "command":"compact","context":"Browser context must not precede a command","agent":"claude","model":"haiku",
+        "session":"claude-session","workspace":workspace}));
+    let compact = turn(&rx);
+    assert_eq!(compact[0]["agent"], "claude");
+    assert_eq!(compact.iter().filter(|event| event["type"] == "notice").count(), 1);
+    let args = fs::read_to_string(project.join("args.txt")).unwrap();
+    assert!(args.contains("--resume\nclaude-session"));
+    assert!(!args.contains("--mcp-config"));
+    assert_eq!(fs::read_to_string(project.join("prompt.txt")).unwrap(), "/compact");
     fs::rename(&project, host.1.join("old")).unwrap();
     fs::create_dir(&project).unwrap();
     send_claude_workspace(&mut input, &workspace, None);

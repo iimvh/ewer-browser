@@ -3,7 +3,8 @@ import test from 'node:test';
 import {setTimeout as wait} from 'node:timers/promises';
 
 const codex = {name: 'codex', models: [{id: 'gpt-6-luna', efforts: ['low']}], available: true};
-const claude = {name: 'claude', models: [{id: 'haiku', efforts: ['low']}], available: true};
+const claude = {name: 'claude', models: [{id: 'haiku', efforts: ['low']}, {id: 'sonnet', efforts: ['high']}],
+  available: true, commands: ['compact']};
 const savedChat = {id: 'legacy', agent: 'claude', model: 'haiku', effort: null, session: null, messages: []};
 const storefront = {path: 'D:\\projects\\storefront', identity: 'file:storefront'};
 const event = () => {
@@ -99,6 +100,37 @@ test('workspace state migrates a legacy chat and sends through an old host', asy
   assert.equal(turn.agent, 'claude');
   assert.equal(turn.workspace, undefined);
   f.chat.chatEvent(savedChat.id, {type: 'end'});
+});
+
+test('slash commands update Claude settings locally and compact only the current session', async () => {
+  let captures = 0;
+  const f = await chatFixture({chat: {...savedChat, session: 'claude-session'}}, {
+    context: async () => { captures++; return 'tabs'; }
+  });
+  const send = text => f.main.emit({action: 'send', text, windowId: 1});
+  send('/model sonnet');
+  await until(() => f.main.state().chat.model === 'sonnet', 'model command');
+  send('/effort high');
+  await until(() => f.main.state().chat.effort === 'high', 'effort command');
+  assert.equal(f.latest('send'), undefined);
+  send('/compact');
+  const compact = await until(() => f.latest('send'), 'compact command');
+  assert.equal(compact.command, 'compact');
+  assert.equal(compact.session, 'claude-session');
+  assert.equal(compact.agent, 'claude');
+  assert.equal(captures, 0, 'compaction must not collect browser context');
+  f.chat.chatEvent(compact.chat, {type: 'end'}, compact.turnId);
+  f.main.emit({action: 'settings', agent: 'codex', model: 'gpt-6-luna'});
+  send('/compact');
+  assert.equal(f.latest('send'), compact, 'Codex must not receive unsupported slash commands');
+  send('/status');
+  await until(() => f.stored.chat.messages.some(m => m.role === 'notice' && m.text.includes('gpt-6-luna')), 'status command');
+  send('/new');
+  await until(() => f.main.state().chat.id !== savedChat.id, 'new conversation');
+  assert.equal(f.main.state().chat.agent, 'codex');
+  send('/src/index.js');
+  const file = await until(() => f.latest('send') !== compact && f.latest('send'), 'absolute path prompt');
+  assert.equal(file.text, '/src/index.js');
 });
 
 test('workspace agent choice switches CLIs without changing the workspace or resuming the other CLI', async () => {

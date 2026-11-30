@@ -34,6 +34,7 @@ pub struct Turn<'a> {
     pub tools: &'a [&'a str],
     pub workspace: Option<&'a Path>,
     pub turn_id: Option<&'a str>,
+    pub compact: bool,
 }
 
 /// Per-turn parser state, for adapters that stream text and then repeat it in full.
@@ -42,6 +43,14 @@ pub struct Parse {
     streamed: bool,
     started: Option<Instant>,
     coding_steps: HashSet<String>,
+    compact: bool,
+    compacted: bool,
+}
+
+impl Parse {
+    pub fn new(compact: bool) -> Self {
+        Self { compact, ..Self::default() }
+    }
 }
 
 pub trait Adapter: Sync {
@@ -84,7 +93,9 @@ impl Adapter for Claude {
         let mut command = Command::new(program);
         command.args(["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages"]);
         command.args(["--model", turn.model, "--strict-mcp-config"]);
-        if turn.workspace.is_some() {
+        if turn.compact {
+            command.args(["--tools", "", "--setting-sources", "", "--no-chrome"]);
+        } else if turn.workspace.is_some() {
             command.args([
                 "--tools", "Bash,PowerShell,Read,Edit,Write,Glob,Grep",
                 "--permission-mode", "bypassPermissions",
@@ -94,8 +105,10 @@ impl Adapter for Claude {
         } else {
             command.args(["--tools", ""]);
         }
-        command.arg("--mcp-config").arg(turn.mcp_config);
-        command.args(["--allowedTools", &allowed, "--append-system-prompt", turn.instructions]);
+        if !turn.compact {
+            command.arg("--mcp-config").arg(turn.mcp_config);
+            command.args(["--allowedTools", &allowed, "--append-system-prompt", turn.instructions]);
+        }
         if let Some(effort) = turn.effort {
             command.args(["--effort", effort]);
         }
@@ -112,6 +125,10 @@ impl Adapter for Claude {
         match message["type"].as_str() {
             Some("system") if message["subtype"] == "init" => {
                 events.push(json!({"type":"session","id":message["session_id"],"model":message["model"]}));
+            }
+            Some("system") if state.compact && message["subtype"] == "compact_boundary" => {
+                state.compacted = true;
+                events.push(json!({"type":"notice","text":"Đã nén ngữ cảnh Claude."}));
             }
             Some("stream_event") => {
                 let event = &message["event"];
@@ -157,6 +174,10 @@ impl Adapter for Claude {
                         .or_else(|| message["errors"].as_array()?.iter().find_map(Value::as_str))
                         .or(message["subtype"].as_str()).unwrap_or("Agent failed");
                     events.push(json!({"type":"error","message":clip(reason, 2000)}));
+                } else if state.compact && !state.compacted {
+                    let text = message["result"].as_str().filter(|text| !text.trim().is_empty())
+                        .unwrap_or("Claude chưa báo đã nén ngữ cảnh.");
+                    events.push(json!({"type":"notice","text":clip(text, 2000)}));
                 }
                 events.push(json!({"type":"done","ok":ok,"cost":message["total_cost_usd"],"ms":message["duration_ms"],"session":message["session_id"]}));
             }
@@ -377,7 +398,8 @@ pub fn list() -> Value {
             .iter()
             .map(|a| {
                 let models: Vec<_> = a.models().iter().map(|m| json!({"id":m.id,"efforts":m.efforts,"effort":m.effort})).collect();
-                json!({"name":a.name(),"label":a.label(),"models":models,"available":locate(a.program()).is_some()})
+                let commands: &[&str] = if a.name() == "claude" { &["compact"] } else { &[] };
+                json!({"name":a.name(),"label":a.label(),"models":models,"available":locate(a.program()).is_some(),"commands":commands})
             })
             .collect(),
     )
@@ -475,6 +497,7 @@ mod tests {
     #[test]
     fn codex_resume_puts_the_session_before_the_prompt() {
         let turn = Turn {
+            compact: false,
             chat: "c1",
             model: "gpt-x",
             effort: Some("high"),

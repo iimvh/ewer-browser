@@ -442,7 +442,7 @@ function chooseOption(wanted) {
   select.dispatchEvent(new Event('change',{bubbles:true}));
   return option.label.trim();
 }
-const verbs={click:'Bấm',hover:'Trỏ',fill:'Nhập',select_option:'Chọn'};
+const verbs={click:'Bấm',hover:'Trỏ',fill:'Nhập',select_option:'Chọn',upload_file:'Tải file'};
 async function typeVisibly(tabId,value) {
   if (value.length>300) return command(tabId,'Input.insertText',{text:value});
   const chars=[...value], steps=Math.min(chars.length,24), size=Math.ceil(chars.length/steps);
@@ -477,7 +477,7 @@ async function elementAction(tabId,state,name,args) {
     }
     const mouse=(type,options={})=>command(tabId,'Input.dispatchMouseEvent',{type,x,y,...options});
     await mouse('mouseMoved');
-    if (name==='click') {
+    if (name==='click' || name==='upload_file') {
       await mouse('mousePressed',{button:'left',buttons:1,clickCount:1});
       await mouse('mouseReleased',{button:'left',buttons:0,clickCount:1});
     } else if (name==='fill') {
@@ -493,6 +493,33 @@ async function elementAction(tabId,state,name,args) {
   } finally { await command(tabId,'Runtime.releaseObject',{objectId:object.objectId}).catch(()=>{}); }
   await settle(tabId,state,since);
   return report(tabId,state,name+' '+JSON.stringify(label)+' ('+args.uid+')'+detail+' done.');
+}
+
+// Pages open the picker from script after a click. Intercepting it keeps the native dialog
+// away and names the input that asked for the file.
+async function uploadFile(tabId,state,args) {
+  let listen,timer;
+  const chooser=new Promise((resolve,reject)=>{
+    listen=({tabId:id},method,params)=>{ if (id===tabId && method==='Page.fileChooserOpened') resolve(params); };
+    timer=setTimeout(()=>reject(Error('No file picker opened. Pass the uid of the button or file input that opens it.')),5000);
+    chrome.debugger.onEvent.addListener(listen);
+  });
+  chooser.catch(()=>{});
+  await command(tabId,'Page.setInterceptFileChooserDialog',{enabled:true});
+  try {
+    await elementAction(tabId,state,'upload_file',args);
+    const {backendNodeId}=await chooser;
+    if (backendNodeId===undefined) throw Error('The picker is not tied to a file input on this page.');
+    const since=Date.now();
+    await command(tabId,'DOM.setFileInputFiles',{files:[args.path],backendNodeId});
+    await settle(tabId,state,since);
+  } finally {
+    clearTimeout(timer);
+    chrome.debugger.onEvent.removeListener(listen);
+    await command(tabId,'Page.setInterceptFileChooserDialog',{enabled:false}).catch(()=>{});
+  }
+  const file=args.path.split(/[\\/]/).pop();
+  return report(tabId,state,'Attached '+JSON.stringify(file)+' through '+JSON.stringify(clean(state.names.get(args.uid)||'',40))+' ('+args.uid+').');
 }
 
 const specialKeys={
@@ -596,6 +623,7 @@ async function runAction(tabId,state,name,args) {
     return message(snap.text);
   }
   if (['click','hover','fill','select_option'].includes(name)) return elementAction(tabId,state,name,args);
+  if (name==='upload_file') return uploadFile(tabId,state,args);
   if (name==='press_key') {
     await caption(tabId,state,'Phím '+args.key);
     const since=Date.now();

@@ -72,6 +72,12 @@ const TOOLS: &[Tool] = &[
         optional: &["pixels", "uid"],
     },
     Tool {
+        name: "upload_file",
+        description: "Attach a local file to a file picker. Pass the uid of the button or file input that opens the picker and the absolute path of the file; the native dialog never appears. Only files under the directories in BROWSER_KERNEL_UPLOAD_ROOTS can be attached. Reports what changed.",
+        required: &["tab", "uid", "path"],
+        optional: &[],
+    },
+    Tool {
         name: "screenshot",
         description: "Capture a JPEG of the visible part of the tab.",
         required: &["tab"],
@@ -99,6 +105,7 @@ fn schema(field: &str) -> Value {
         "submit" => json!({"type":"boolean"}),
         "find" => json!({"type":"string","description":"Text to search for"}),
         "key" => json!({"type":"string","description":"Key name, optionally with modifiers joined by +"}),
+        "path" => json!({"type":"string","description":"Absolute path of the local file to attach"}),
         _ => json!({"type":"string"}),
     }
 }
@@ -143,6 +150,9 @@ fn valid(tool: &str, field: &str, value: &Value) -> bool {
         "key" => value
             .as_str()
             .is_some_and(|s| !s.is_empty() && s.len() <= 40),
+        "path" => value
+            .as_str()
+            .is_some_and(|s| s.len() <= 1024 && std::path::Path::new(s).is_absolute()),
         _ => value
             .as_str()
             .is_some_and(|s| !s.is_empty() && s.len() <= 256),

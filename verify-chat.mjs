@@ -209,7 +209,7 @@ async function verifyWorkspacePanel(open, evaluate) {
   await until(() => evalPanel('typeof onMessage === "function" && !!chat'), 'Panel did not load');
   await cdp('Page.bringToFront', {}, panel);
   const agents = [
-    {name: 'claude', label: 'Claude Code CLI', models: [{id: 'haiku', efforts: ['low']}], available: true},
+    {name: 'claude', label: 'Claude Code CLI', models: [{id: 'haiku', efforts: ['low']}], available: true, commands: ['compact']},
     {name: 'codex', label: 'Codex CLI', models: [{id: 'gpt-6-luna', efforts: ['low']}], available: true},
   ];
   const workspaces = [
@@ -224,6 +224,23 @@ async function verifyWorkspacePanel(open, evaluate) {
   await size(376);
   await sendFixture(initial);
   assert.equal(await evalPanel('document.querySelector("#input").disabled'), false);
+  const typeSlash = value => evalPanel('(()=>{const input=document.querySelector("#input"); input.focus(); input.value=' +
+    JSON.stringify(value) + '; input.dispatchEvent(new Event("input"))})()');
+  const commands = () => evalPanel('[...document.querySelectorAll("#slash-menu [role=option] code")].map(el => el.textContent)');
+  await typeSlash('/');
+  assert.deepEqual(await commands(), ['/model', '/effort', '/compact', '/clear']);
+  await key('ArrowDown', 'ArrowDown', 40);
+  await key('Enter', 'Enter', 13);
+  assert.deepEqual(await commands(), ['/effort default', '/effort low']);
+  await key('Escape', 'Escape', 27);
+  assert.equal(await evalPanel('document.querySelector("#slash-menu").hidden'), true);
+  await typeSlash('/co');
+  assert.deepEqual(await commands(), ['/compact']);
+  await sendFixture({...initial, chat: {...initial.chat, agent: 'codex', model: 'gpt-6-luna'}});
+  assert.deepEqual(await commands(), []);
+  await typeSlash('/');
+  assert.deepEqual(await commands(), ['/model', '/status', '/new']);
+  await typeSlash('');
   const preview = {tabId: 11, url: 'http://localhost:3000/preview', status: 'ready'};
   await sendFixture({type: 'target', target: preview});
   const running = {...initial, chat: {...initial.chat, workspaceId: 'first', agent: 'codex', model: 'gpt-6-luna',

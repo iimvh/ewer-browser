@@ -206,9 +206,19 @@ fn mcp() -> Result<()> {
     input.get_ref().set_read_timeout(Some(Duration::from_secs(55)))?;
     let mut stdin = io::stdin().lock();
     let mut stdout = io::stdout().lock();
-    while let Some(request) = read_line(&mut stdin, MAX_REQUEST)? {
+    while let Some(mut request) = read_line(&mut stdin, MAX_REQUEST)? {
         if request.get("id").is_none() {
             continue;
+        }
+        if request["method"] == "tools/call" && request["params"]["name"] == "upload_file" {
+            match upload_path(&request["params"]["arguments"]["path"]) {
+                Ok(path) => request["params"]["arguments"]["path"] = json!(path),
+                Err(e) => {
+                    let id = request["id"].clone();
+                    write_line(&mut stdout, &json!({"jsonrpc":"2.0","id":id,"error":{"code":-32602,"message":e.to_string()}}))?;
+                    continue;
+                }
+            }
         }
         write_line(&mut stream, &request)?;
         let response = read_line(&mut input, MAX_RESPONSE + MAX_REQUEST)?
@@ -216,6 +226,30 @@ fn mcp() -> Result<()> {
         write_line(&mut stdout, &response)?;
     }
     Ok(())
+}
+
+/// The agent's own process decides which files it may hand to a web page. Chrome starts the
+/// host, so only this client sees the agent's environment. Without roots, uploads are off.
+fn upload_path(raw: &Value) -> Result<String> {
+    let roots = env::var_os("BROWSER_KERNEL_UPLOAD_ROOTS")
+        .ok_or("upload_file is off. Set BROWSER_KERNEL_UPLOAD_ROOTS in this MCP server's environment to the directories agents may upload from.")?;
+    let raw = raw.as_str().ok_or("Invalid path")?;
+    let file = std::fs::canonicalize(raw).map_err(|_| format!("No file at {raw}"))?;
+    if !file.is_file() {
+        return Err(format!("{raw} is not a file").into());
+    }
+    let allowed = env::split_paths(&roots)
+        .filter_map(|root| std::fs::canonicalize(root).ok())
+        .any(|root| file.starts_with(&root));
+    if !allowed {
+        return Err(format!("{raw} is outside BROWSER_KERNEL_UPLOAD_ROOTS").into());
+    }
+    // Chrome expects an ordinary path, not the verbatim form canonicalize returns on Windows.
+    let text = file.to_string_lossy();
+    Ok(match text.strip_prefix(r"\\?\UNC\") {
+        Some(rest) => format!(r"\\{rest}"),
+        None => text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned(),
+    })
 }
 
 fn main() {

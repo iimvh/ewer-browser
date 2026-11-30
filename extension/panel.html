@@ -71,7 +71,8 @@
 </main>
 <div id="target-tab" aria-live="polite"><span>Tab đích</span><span id="target-url"></span><span id="target-status">Đang kiểm tra…</span></div>
 <form id="composer">
-  <textarea id="input" rows="1" placeholder="Bạn muốn agent làm gì?" aria-label="Tin nhắn" disabled></textarea>
+  <div id="slash-menu" role="listbox" aria-label="Lệnh của agent" hidden></div>
+  <textarea id="input" rows="1" placeholder="Bạn muốn agent làm gì? Gõ / để xem lệnh" aria-label="Tin nhắn" aria-controls="slash-menu" aria-autocomplete="list" disabled></textarea>
   <button id="send" class="primary" type="submit" title="Gửi (Enter)" aria-label="Gửi" disabled>
     <svg viewBox="0 0 20 20" class="icon" aria-hidden="true"><path d="M10 16V4m-5 5 5-5 5 5"/></svg>
   </button>

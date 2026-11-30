@@ -260,3 +260,53 @@ fn workspace_mcp_forwards_turn_id() {
     native_in(&mut host_in, &json!({"id":call["id"],"result":{"content":[]}}));
     assert_eq!(take(&rx)["id"], 1);
 }
+
+#[test]
+fn upload_file_only_reaches_chrome_for_files_under_the_upload_roots() {
+    let base = std::env::temp_dir().join(format!("bk-upload-{}", std::process::id()));
+    let allowed = base.join("allowed");
+    let other = base.join("other");
+    std::fs::create_dir_all(&allowed).unwrap();
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::write(allowed.join("film.mp4"), b"video").unwrap();
+    std::fs::write(other.join("secret.txt"), b"secret").unwrap();
+    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut host = spawn("native", port, KEY);
+    let host_rx = native_out(host.0.stdout.take().unwrap());
+    let mut host_in = host.0.stdin.take().unwrap();
+    assert_eq!(take(&host_rx)["type"], "ready");
+    let client = |roots: Option<&std::path::Path>| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_browser-kernel"));
+        command.arg("mcp").env("BROWSER_KERNEL_TOKEN", KEY).env("BROWSER_KERNEL_PORT", port.to_string())
+            .env_remove("BROWSER_KERNEL_UPLOAD_ROOTS")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+        if let Some(roots) = roots {
+            command.env("BROWSER_KERNEL_UPLOAD_ROOTS", roots);
+        }
+        Process(command.spawn().unwrap())
+    };
+    let upload = |id: u64, path: &std::path::Path| json!({"jsonrpc":"2.0","id":id,"method":"tools/call",
+        "params":{"name":"upload_file","arguments":{"tab":"t1","uid":"e1","path":path}}});
+
+    let mut off = client(None);
+    let off_rx = mcp_out(off.0.stdout.take().unwrap());
+    mcp_in(off.0.stdin.as_mut().unwrap(), &upload(1, &allowed.join("film.mp4")));
+    assert!(take(&off_rx)["error"]["message"].as_str().unwrap().contains("upload_file is off"));
+
+    let mut on = client(Some(&allowed));
+    let on_rx = mcp_out(on.0.stdout.take().unwrap());
+    mcp_in(on.0.stdin.as_mut().unwrap(), &upload(2, &other.join("secret.txt")));
+    assert!(take(&on_rx)["error"]["message"].as_str().unwrap().contains("outside"));
+    mcp_in(on.0.stdin.as_mut().unwrap(), &upload(3, &allowed.join("..").join("other").join("secret.txt")));
+    assert!(take(&on_rx)["error"]["message"].as_str().unwrap().contains("outside"));
+    mcp_in(on.0.stdin.as_mut().unwrap(), &upload(4, &allowed.join("film.mp4")));
+    let call = take(&host_rx);
+    assert_eq!(call["name"], "upload_file");
+    let forwarded = call["args"]["path"].as_str().unwrap();
+    assert!(!forwarded.starts_with(r"\?\"), "{forwarded}");
+    assert!(forwarded.ends_with("film.mp4"), "{forwarded}");
+    native_in(&mut host_in, &json!({"id":call["id"],"result":{"content":[]}}));
+    assert_eq!(take(&on_rx)["id"], 4);
+    assert!(host_rx.try_recv().is_err(), "rejected uploads must never reach Chrome");
+    let _ = std::fs::remove_dir_all(&base);
+}

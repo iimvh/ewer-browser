@@ -1,8 +1,10 @@
 const $ = selector => document.querySelector(selector);
 const log = $('#log'), input = $('#input');
+const slashMenu = $('#slash-menu');
 let chat = null, connected = false, port = null, windowId;
 let panelState = null, targetPreview = null, confirmation = null;
 let menuSignature;
+let slashIndex = 0, slashItems = [], slashDismissed = false;
 
 // Block key -> {sig, node} for what is on screen. Expanded step groups (by block key) and
 // opened step results (by tool id) survive a block being rebuilt.
@@ -408,6 +410,74 @@ function renderControls() {
     chip.hidden = Boolean(chat.workspaceId);
     chip.disabled = blocked;
   }
+  renderSlashMenu();
+}
+
+function commandSuggestions() {
+  const agent = selectedAgent();
+  if (!agent) return [];
+  const entry = (value, description, complete = false) => ({value, description, complete});
+  const value = input.value.trimStart().toLowerCase();
+  const argument = value.match(/^\/(model|effort)[ \t]+([^\s]*)$/);
+  if (argument) {
+    const [, name, prefix] = argument;
+    const model = agent.models.find(m => m.id === chat.model);
+    const choices = name === 'model' ? agent.models.map(m => m.id)
+      : agent.name === 'claude' && model?.efforts.length ? ['default', ...model.efforts] : [];
+    return choices.filter(choice => choice.toLowerCase().startsWith(prefix)).map(choice =>
+      entry('/' + name + ' ' + choice, name === 'model' && choice === chat.model ? 'Đang dùng' : ''));
+  }
+  if (!/^\/[a-z-]*$/.test(value)) return [];
+  const offered = [];
+  if (agent.models.length) offered.push(entry('/model', 'Đổi model', true));
+  if (agent.name === 'claude') {
+    if (agent.models.find(m => m.id === chat.model)?.efforts.length) offered.push(entry('/effort', 'Đổi mức suy luận', true));
+    if (agent.available && agent.commands?.includes('compact')) offered.push(entry('/compact', 'Nén ngữ cảnh phiên Claude'));
+    offered.push(entry('/clear', 'Bắt đầu chat Claude mới'));
+  } else if (agent.name === 'codex') {
+    offered.push(entry('/status', 'Xem cấu hình phiên Codex'), entry('/new', 'Bắt đầu chat Codex mới'));
+  }
+  return offered.filter(item => item.value.startsWith(value));
+}
+
+function highlightSlash(scroll = false) {
+  for (const [index, option] of [...slashMenu.children].entries()) {
+    option.setAttribute('aria-selected', String(index === slashIndex));
+  }
+  const selected = slashMenu.children[slashIndex];
+  if (selected) {
+    input.setAttribute('aria-activedescendant', selected.id);
+    if (scroll) selected.scrollIntoView({block: 'nearest'});
+  } else input.removeAttribute('aria-activedescendant');
+}
+
+function renderSlashMenu() {
+  slashItems = sendBlocked() || slashDismissed ? [] : commandSuggestions();
+  slashIndex = Math.min(slashIndex, Math.max(0, slashItems.length - 1));
+  slashMenu.replaceChildren(...slashItems.map((item, index) => {
+    const option = document.createElement('div');
+    option.id = 'slash-option-' + index;
+    option.className = 'slash-option';
+    option.setAttribute('role', 'option');
+    const code = document.createElement('code');
+    code.textContent = item.value;
+    option.append(code, item.description);
+    option.addEventListener('mousedown', event => event.preventDefault());
+    option.addEventListener('click', () => applySuggestion(item));
+    return option;
+  }));
+  slashMenu.hidden = !slashItems.length;
+  highlightSlash();
+}
+
+function applySuggestion(item) {
+  if (item.complete) {
+    input.value = item.value + ' ';
+    updateComposer();
+    input.focus();
+  } else {
+    submit(item.value);
+  }
 }
 
 function submit(text) {
@@ -415,18 +485,44 @@ function submit(text) {
   if (!text || sendBlocked()) return;
   if (!send({action: 'send', text, windowId})) return;
   input.value = '';
-  grow();
+  updateComposer();
 }
-function grow() {
+function updateComposer() {
   input.style.height = 'auto';
   input.style.height = Math.min(input.scrollHeight, 160) + 'px';
   $('#send').disabled = sendBlocked() || !input.value.trim();
+  slashIndex = 0;
+  slashDismissed = false;
+  renderSlashMenu();
 }
 
-$('#composer').addEventListener('submit', event => { event.preventDefault(); submit(input.value); });
-input.addEventListener('input', grow);
+$('#composer').addEventListener('submit', event => {
+  event.preventDefault();
+  if (slashItems.length) applySuggestion(slashItems[slashIndex]);
+  else submit(input.value);
+});
+input.addEventListener('input', updateComposer);
+input.addEventListener('blur', event => {
+  if (!slashItems.length || $('#composer').contains(event.relatedTarget)) return;
+  slashDismissed = true;
+  renderSlashMenu();
+});
 input.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(input.value); }
+  if (event.isComposing) return;
+  if (slashItems.length && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+    event.preventDefault();
+    const direction = event.key === 'ArrowUp' ? -1 : 1;
+    slashIndex = (slashIndex + direction + slashItems.length) % slashItems.length;
+    highlightSlash(true);
+  } else if (slashItems.length && event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    slashDismissed = true;
+    renderSlashMenu();
+  } else if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    $('#composer').requestSubmit();
+  }
 });
 $('#stop').addEventListener('click', () => send({action: 'stop'}));
 $('#new').addEventListener('click', () => send({action: 'new'}));

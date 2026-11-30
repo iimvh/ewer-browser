@@ -194,6 +194,9 @@ export function chatEvent(id, event, turnId) {
     case 'text':
       push({role: 'assistant', text: event.text, closed: true});
       break;
+    case 'notice':
+      push({role: 'notice', text: event.text});
+      break;
     case 'tool':
       if (last?.role === 'assistant') last.closed = true;
       push({role: 'tool', id: event.id, name: event.name, input: event.input, state: 'running'});
@@ -345,16 +348,57 @@ function revalidate() {
   else if (chat.workspaceId) workspaceError = issue('not_found', 'Workspace đã chọn không có trong danh sách.');
 }
 
-async function sendTurn(request) {
+function runCommand(name, args, port) {
+  const agent = chat.agents.find(a => a.name === chat.agent);
+  const notice = text => push({role: 'notice', text});
+  const error = text => push({role: 'error', text});
+  if (name === 'model') {
+    const models = agent?.models ?? [];
+    if (!models.some(model => model.id === args)) {
+      return error(models.length ? 'Dùng /model với một model trong menu.' : 'Chưa có danh sách model.');
+    }
+    choose(chat.agent, args, chat.model === args ? chat.effort : null);
+    notice('Model · ' + chat.model);
+  } else if (name === 'effort' && chat.agent === 'claude') {
+    const model = agent?.models.find(m => m.id === chat.model);
+    if (!model || (args !== 'default' && !model.efforts.includes(args))) {
+      return error('Dùng /effort với một mức suy luận trong menu.');
+    }
+    choose(chat.agent, chat.model, args === 'default' ? null : args);
+    notice('Mức suy luận · ' + (chat.effort ?? 'Mặc định'));
+  } else if (!args && (name === 'new' && chat.agent === 'codex' || name === 'clear' && chat.agent === 'claude')) {
+    return begin('switch', port, op => switchChat(op, chat.workspaceId));
+  } else if (!args && name === 'status' && chat.agent === 'codex') {
+    return notice(['Codex', chat.model, chat.effort ?? 'Mức suy luận mặc định',
+      selected()?.path ?? 'Trình duyệt', chat.session ? 'Đang dùng phiên hiện tại' : 'Chưa có phiên'].join(' · '));
+  } else {
+    return error('Lệnh này chưa dùng được với agent hiện tại. Gõ / để xem các lệnh khả dụng.');
+  }
+  publish();
+}
+
+async function sendTurn(request, port) {
   const text = String(request.text || '').trim();
   if (!text || chat.running || operation) return;
   if (!host.connected()) {
     push({role: 'error', text: 'Chưa kết nối. Bấm “Kết nối” rồi gửi lại.'});
     return;
   }
+  const slash = text.match(/^\/([a-z][a-z0-9-]*)(?=\s|$)\s*([\s\S]*)$/i);
+  if (text === '/') {
+    push({role: 'notice', text: 'Gõ / rồi chọn một lệnh trong menu.'});
+    return;
+  }
+  const agent = chat.agents.find(a => a.name === chat.agent);
+  const compact = slash?.[1].toLowerCase() === 'compact' && chat.agent === 'claude' &&
+    agent?.available && agent.commands?.includes('compact') && !slash[2];
+  if (slash && !compact) return runCommand(slash[1].toLowerCase(), slash[2], port);
+  if (compact && !chat.session) {
+    push({role: 'error', text: 'Cần có phiên Claude để dùng /compact.'});
+    return;
+  }
   const item = selected();
   if (chat.workspaceId) {
-    const agent = chat.agents.find(a => a.name === chat.agent);
     if (!item || !workspaceSupported || workspaceError || !workspaceAgents.includes(chat.agent)
         || !agent?.available || !agent.models.length
         || cliErrors.has(workspaceIssue?.code) || !Number.isInteger(request.windowId) || request.windowId < 0) return;
@@ -362,14 +406,15 @@ async function sendTurn(request) {
   const turn = {id: crypto.randomUUID(), chatId: chat.id, tagged: workspaceSupported, posted: false};
   activeTurn = turn;
   chat.running = true;
-  const capture = host.target?.(turn.chatId, request.windowId);
+  const capture = !compact && host.target?.(turn.chatId, request.windowId);
   push({role: 'user', text});
   publish();
   const target = capture && await capture;
   if (activeTurn !== turn) return;
   let context = '';
   try {
-    const result = await (capture ? host.context(turn.chatId, target, turn.id) : host.context(turn.chatId, request.windowId));
+    const result = compact ? '' :
+      await (capture ? host.context(turn.chatId, target, turn.id) : host.context(turn.chatId, request.windowId));
     if (typeof result === 'string') context = result;
     else if (result && activeTurn === turn) {
       context = result.context;
@@ -382,6 +427,7 @@ async function sendTurn(request) {
   publish();
   const packet = {type: 'chat', action: 'send', chat: turn.chatId, text, context,
     agent: chat.agent, model: chat.model, effort: chat.effort, session: chat.session};
+  if (compact) packet.command = 'compact';
   if (turn.tagged) packet.turnId = turn.id;
   if (item) packet.workspace = {path: item.path, identity: item.identity};
   turn.posted = host.post(packet);
@@ -407,7 +453,7 @@ async function act(request, port) {
   switch (request.action) {
     case 'state.retry': return;
     case 'target.watch': return host.watch?.(port, chat.id, request.windowId);
-    case 'send': return sendTurn(request);
+    case 'send': return sendTurn(request, port);
     case 'stop': return stopTurn();
     case 'connect':
       if (host.connected()) return chatStatus(true, {workspace: workspaceSupported ? 1 : 0, workspaceAgents});

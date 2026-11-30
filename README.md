@@ -24,6 +24,8 @@ Mỗi lần gửi, tab bạn đang xem trong cửa sổ đó được chia sẻ 
 
 Panel dùng Claude Code CLI (`claude`) hoặc Codex CLI (`codex`) đã đăng nhập và có trên PATH. Chọn agent, model và mức Thinking ngay trong panel. Danh sách model Codex lấy từ `~/.codex/models_cache.json` hoặc từ `CODEX_HOME` nếu đã đặt. Thinking để **Mặc định** dùng mức của CLI.
 
+Gõ `/` ở đầu ô chat để xem lệnh của agent đang chọn. Dùng ↑, ↓ và Enter hoặc bấm vào lệnh. Cả hai có `/model`. Codex có `/status` và `/new`. Claude có `/effort`, `/clear` và `/compact`. Lệnh `/compact` dùng phiên Claude hiện tại. `/new` và `/clear` mở chat mới trong cùng workspace.
+
 Khi chưa chọn workspace, host chạy CLI tại `%LOCALAPPDATA%\BrowserKernel\chat` với các công cụ trình duyệt của Browser Kernel. Chế độ này tắt shell và dùng quyền đọc cho Codex. Codex dùng cấu hình MCP tường minh và `--ignore-user-config` trong cả hai chế độ. **Dừng** kết thúc cây tiến trình của lượt, kể cả CLI khởi chạy qua npm `.cmd`.
 
 ### Coding trong workspace

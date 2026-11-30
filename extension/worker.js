@@ -293,7 +293,7 @@ async function run(s, packet) {
 
 const verbs = {open_tab: 'Mở trang', snapshot: 'Đọc trang', click: 'Bấm', hover: 'Trỏ', fill: 'Nhập',
   select_option: 'Chọn', press_key: 'Nhấn phím', scroll: 'Cuộn', screenshot: 'Chụp màn hình', navigate: 'Chuyển trang',
-  close_tab: 'Đóng tab', list_tabs: 'Liệt kê tab'};
+  close_tab: 'Đóng tab', list_tabs: 'Liệt kê tab', upload_file: 'Tải file'};
 function describe({name, args}) {
   const extra = args?.key || args?.url || (args?.find && '"' + args.find + '"') || '';
   return (verbs[name] || name) + (extra ? ' ' + String(extra).slice(0, 60) : '');
