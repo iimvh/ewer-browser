@@ -116,6 +116,10 @@ A snapshot is an outline in document order, indented by structure. An actionable
 
 After each action, the tool waits for the page to settle: navigation finishes, new fetch and XHR requests stop, and the DOM stops changing. It returns the full outline if the URL changed, and only the changed lines otherwise. The agent reads this result and does not need a separate `snapshot` call. Ewer Browser trims a large page around the viewport to about 20,000 characters, roughly 5,500 tokens. Outside the viewport, it keeps actionable elements first. Use `find` or `scroll` to see the rest.
 
+When an agent's action opens a page dialog, Ewer Browser closes an `alert` and answers Cancel to a `confirm`, a `prompt` or a leave-page warning, then tells the agent. Only you can press OK: repeat that step yourself in the tab. A dialog that appears between actions stays open for you. `close_tab` discards unsaved input in a tab the agent opened. It keeps your own shared tab open if the page warns about unsaved changes.
+
+A page with tens of thousands of elements can take more than 30 seconds to read. The tool then says the page is too large. `screenshot` still works on that tab.
+
 A tab that a page opens with `target=_blank` joins the agent's group, and the action result includes its new handle. This version cannot act on elements in cross-origin iframes, in the Chrome interface, or outside the accessibility tree.
 
 Run `node bench.mjs` after installing to measure performance. It prints the time and token count of each step on Wikipedia, GitHub and docs.rs.
