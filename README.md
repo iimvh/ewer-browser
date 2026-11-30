@@ -23,7 +23,7 @@ claude -p --model haiku --effort low --strict-mcp-config --mcp-config "$env:LOCA
 This project was named Browser Kernel. The new installer uses a different install folder and native host name, so it does not replace an old installation.
 
 1. Disconnect the old extension and exit running MCP clients.
-2. Delete or move `%LOCALAPPDATA%\BrowserKernel\chat` if it exists. The old uninstaller stops when it finds extra folders.
+2. In `%LOCALAPPDATA%\BrowserKernel`, delete the `chat` folder and any folder whose name starts with `.previous-`, `.stage-` or `.uninstall-`. The old uninstaller stops when it finds them.
 3. From a folder outside the installation, run `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\BrowserKernel\app\uninstall.ps1"`.
 4. Remove **Browser Kernel** in `chrome://extensions`. Also disable the trial extension **Browser Kernel tab groups** if you have it.
 5. Install Ewer Browser with the steps above and update your MCP client configuration to the `ewer-browser` server.
@@ -115,7 +115,7 @@ You do not need to turn on remote debugging in `chrome://inspect`. The **Cancel*
 
 To update, disconnect, exit your MCP clients, run the new `install.ps1`, and click **Reload** on the extension in Chrome. The installer keeps the key.
 
-To uninstall, run `uninstall.ps1` from the extracted folder and remove the extension in Chrome. The uninstaller stops when the install folder contains files it does not manage, such as the `chat` folder. Move them first.
+To uninstall, run `uninstall.ps1` from the extracted folder and remove the extension in Chrome. The uninstaller also deletes the `chat` folder and folders left by unfinished updates. It stops when the install folder contains any other file or folder it does not manage. Move those first.
 
 ## Build and verify from source
 
