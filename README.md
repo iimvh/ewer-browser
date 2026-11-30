@@ -80,6 +80,7 @@ Install the native host and the extension from the same version. Run `codex logi
 Run these checks from the repository:
 
 - `node --test tests/workspace-worker.test.mjs` tests worker coordination.
+- `node --test tests/browser.test.mjs` runs the extension in headless Chromium against local pages.
 - `node verify-chat.mjs --workspace-ui` tests the panel in Chromium with fixture data. Set `EWER_BROWSER_TEST_EXTENSION` to the `extension` folder first.
 - `node verify-chat.mjs` runs the browser flow against the installed host and calls Claude and Codex. Set `EWER_BROWSER_TEST_CODEX_MODEL` to choose the Codex model.
 
