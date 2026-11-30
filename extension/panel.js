@@ -272,7 +272,7 @@ function renderWorkspace(state) {
       : !agent.models.length ? agent.label + ' chưa sẵn sàng. Đăng nhập và tải danh sách model.' : '');
   const cliIncompatible = workspaceIssue?.code?.endsWith('_incompatible') && agent ? agent.label + ' chưa tương thích. ' : '';
   const notes = [workspaceError?.message, workspaceIssue?.message && cliIncompatible + workspaceIssue.message,
-    !connected ? null : !workspaceSupported ? 'Cập nhật Browser Kernel để dùng workspace.' : cliIssue,
+    !connected ? null : !workspaceSupported ? 'Cập nhật Ewer Browser để dùng workspace.' : cliIssue,
     pending[workspacePending]].filter(Boolean);
   const notice = $('#workspace-issue');
   notice.textContent = [...new Set(notes)].join('\n');

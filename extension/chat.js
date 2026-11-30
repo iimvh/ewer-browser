@@ -14,7 +14,7 @@ const directoryErrors = new Set(['not_found', 'not_directory', 'access_denied', 
 const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible',
   'claude_missing', 'claude_not_ready', 'claude_incompatible']);
 const issue = (code, message) => ({code, message});
-const disconnected = () => issue('disconnected', 'Mất kết nối với Browser Kernel.');
+const disconnected = () => issue('disconnected', 'Mất kết nối với Ewer Browser.');
 const changed = () => issue('identity_changed', 'Thư mục đã thay đổi. Hãy chọn lại workspace.');
 const selected = () => workspaces.find(w => w.id === chat.workspaceId);
 
@@ -137,7 +137,7 @@ export function chatStatus(connected, capabilities = {}, detail = '') {
       }
     }
     workspaceIssue = issue('disconnected', detail || disconnected().message);
-    if (activeTurn) finishTurn({role: 'error', text: 'Mất kết nối với Browser Kernel nên lượt này đã dừng.'});
+    if (activeTurn) finishTurn({role: 'error', text: 'Mất kết nối với Ewer Browser nên lượt này đã dừng.'});
   }
   if (connected && workspaceIssue?.code === 'disconnected') workspaceIssue = null;
   return load().then(ready => {

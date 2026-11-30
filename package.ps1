@@ -10,7 +10,7 @@ try {
     if ($version -notmatch '^\d+(\.\d+){1,3}$') { throw 'Invalid extension version.' }
     & cargo "+$Toolchain" build --release --locked --target x86_64-pc-windows-gnu
     if ($LASTEXITCODE -ne 0) { throw 'Rust release build failed.' }
-    $binary = Join-Path $PSScriptRoot 'target\x86_64-pc-windows-gnu\release\browser-kernel.exe'
+    $binary = Join-Path $PSScriptRoot 'target\x86_64-pc-windows-gnu\release\ewer-browser.exe'
     $dist = Join-Path $PSScriptRoot 'target\dist'
     [IO.Directory]::CreateDirectory($dist) | Out-Null
     Assert-PlainPath $dist
@@ -23,7 +23,7 @@ try {
         $hashPath = Join-Path $stage 'SHA256SUMS.txt'
         [IO.File]::WriteAllLines($hashPath, [string[]]$hashes, $utf8)
         $id = (Get-FileHash -LiteralPath $hashPath -Algorithm SHA256).Hash.Substring(0,12).ToLowerInvariant()
-        $name = "browser-kernel-windows-x64-$version-$id"
+        $name = "ewer-browser-windows-x64-$version-$id"
         $release = Join-Path $dist $name
         if (!(Test-Path -LiteralPath $release)) { [IO.Directory]::Move($stage, $release) }
         $zip = "$release.zip"

@@ -1,7 +1,7 @@
 use crate::wire::Result;
 use serde_json::{json, Map, Value};
 
-pub const INSTRUCTIONS: &str = "Browser Kernel drives visible Chrome tabs that the user watches live. \
+pub const INSTRUCTIONS: &str = "Ewer Browser drives visible Chrome tabs that the user watches live. \
 Workflow: open_tab returns a tab handle plus a snapshot of the loaded page. Each line of a snapshot is one element; \
 interactive elements start with a uid in brackets, for example `[e42] button \"Save\"`. Pass that uid to click, hover, fill or select_option. \
 Uids stay valid until the page navigates, so do not take a new snapshot just to refresh them. \
@@ -73,7 +73,7 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "upload_file",
-        description: "Attach a local file to a file picker. Pass the uid of the button or file input that opens the picker and the absolute path of the file; the native dialog never appears. Only files under the directories in BROWSER_KERNEL_UPLOAD_ROOTS can be attached. Reports what changed.",
+        description: "Attach a local file to a file picker. Pass the uid of the button or file input that opens the picker and the absolute path of the file; the native dialog never appears. Only files under the directories in EWER_BROWSER_UPLOAD_ROOTS can be attached. Reports what changed.",
         required: &["tab", "uid", "path"],
         optional: &[],
     },

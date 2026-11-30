@@ -1,12 +1,12 @@
 {
   "mcpServers": {
-    "browser-kernel": {
+    "ewer-browser": {
       "command": "powershell.exe",
       "args": [
         "-NoProfile",
         "-NonInteractive",
         "-Command",
-        "& (Join-Path $env:LOCALAPPDATA 'BrowserKernel/app/browser-kernel.exe') mcp; exit $LASTEXITCODE"
+        "& (Join-Path $env:LOCALAPPDATA 'EwerBrowser/app/ewer-browser.exe') mcp; exit $LASTEXITCODE"
       ]
     }
   }

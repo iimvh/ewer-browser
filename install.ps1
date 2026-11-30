@@ -3,7 +3,7 @@
 param()
 . (Join-Path $PSScriptRoot 'deployment.ps1')
 
-$binary = Join-Path $PSScriptRoot 'browser-kernel.exe'
+$binary = Join-Path $PSScriptRoot 'ewer-browser.exe'
 if (!(Test-Path -LiteralPath $binary -PathType Leaf)) {
     if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Cargo.toml'))) { throw 'Extract the complete release ZIP first.' }
     Push-Location $PSScriptRoot
@@ -11,7 +11,7 @@ if (!(Test-Path -LiteralPath $binary -PathType Leaf)) {
         & cargo +stable-x86_64-pc-windows-gnu build --release --locked
         if ($LASTEXITCODE -ne 0) { throw 'Rust release build failed.' }
     } finally { Pop-Location }
-    $binary = Join-Path $PSScriptRoot 'target\release\browser-kernel.exe'
+    $binary = Join-Path $PSScriptRoot 'target\release\ewer-browser.exe'
 }
 $origin = Get-ExtensionOrigin (Join-Path $PSScriptRoot 'extension\manifest.json')
 $null = Get-HostRegistration
@@ -60,9 +60,9 @@ try {
         throw "The token ACL must grant access only to the current user: $tokenPath"
     }
     Copy-Payload $PSScriptRoot $stage $binary
-    $exe = Join-Path $appPath 'browser-kernel.exe'
+    $exe = Join-Path $appPath 'ewer-browser.exe'
     Write-JsonFile (Join-Path $stage "$nativeHostName.json") ([ordered]@{
-        name = $nativeHostName; description = 'Browser Kernel native host'; type = 'stdio'
+        name = $nativeHostName; description = 'Ewer Browser native host'; type = 'stdio'
         path = $exe; allowed_origins = @($origin)
     })
     $files = @(Get-PayloadFiles $stage | ForEach-Object { $_.FullName.Substring($stage.Length + 1) })
@@ -75,7 +75,7 @@ try {
     }
     [IO.Directory]::Move($stage, $appPath)
     $published = $true
-    Write-JsonFile $config @{mcpServers = @{'browser-kernel' = @{command = $exe; args = @('mcp')}}}
+    Write-JsonFile $config @{mcpServers = @{'ewer-browser' = @{command = $exe; args = @('mcp')}}}
     Set-HostRegistration
 } catch {
     if ($published) { Remove-DeploymentTree $installRoot $appPath }
@@ -86,6 +86,6 @@ try {
     finally { $lock.Dispose() }
 }
 if ($movedOld) { Remove-DeploymentTree $installRoot $previous }
-[Console]::Error.WriteLine("Installed Browser Kernel for this Windows user. MCP config: $config")
+[Console]::Error.WriteLine("Installed Ewer Browser for this Windows user. MCP config: $config")
 [Console]::Error.WriteLine("In the intended Chrome profile, open chrome://extensions, enable Developer mode, and Load unpacked: $(Join-Path $appPath 'extension')")
-[Console]::Error.WriteLine("If this extension is already loaded from that directory, click Reload. Open Browser Kernel and click Connect.")
+[Console]::Error.WriteLine("If this extension is already loaded from that directory, click Reload. Open Ewer Browser and click Connect.")

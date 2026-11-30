@@ -1,12 +1,12 @@
 # Shared by the release builder and the per-user installer. Supports Windows PowerShell 5.1.
 $ErrorActionPreference = 'Stop'
-$nativeHostName = 'dev.hackid.browser_kernel'
+$nativeHostName = 'dev.hackid.ewer_browser'
 $hostKey = "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$nativeHostName"
-$installRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'BrowserKernel'))
+$installRoot = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'EwerBrowser'))
 $appPath = Join-Path $installRoot 'app'
 $hostManifest = Join-Path $appPath "$nativeHostName.json"
-$ownerFile = Join-Path $installRoot '.browser-kernel-install'
-$ownerStamp = 'Browser Kernel Windows installer v1'
+$ownerFile = Join-Path $installRoot '.ewer-browser-install'
+$ownerStamp = 'Ewer Browser Windows installer v1'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 function Write-JsonFile($Path, $Value) {
@@ -31,7 +31,7 @@ function Get-PayloadFiles($Directory) {
 
 function Copy-Payload($Source, $Destination, $Binary) {
     New-Item -Path $Destination -ItemType Directory -ErrorAction Stop | Out-Null
-    Copy-Item -LiteralPath $Binary -Destination (Join-Path $Destination 'browser-kernel.exe')
+    Copy-Item -LiteralPath $Binary -Destination (Join-Path $Destination 'ewer-browser.exe')
     foreach ($file in @('README.md', 'deployment.ps1', 'install.ps1', 'uninstall.ps1', 'mcp-config.example.json')) {
         Copy-Item -LiteralPath (Join-Path $Source $file) -Destination $Destination
     }

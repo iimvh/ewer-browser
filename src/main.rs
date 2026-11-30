@@ -8,7 +8,7 @@ mod wire;
 mod workspace;
 
 use bridge::{tool_error, Chrome, ChromeComponent};
-use browser_kernel::Kernel;
+use ewer_browser::Kernel;
 use serde_json::{json, Value};
 use std::{
     env,
@@ -26,13 +26,13 @@ use wire::{read_line, write_line, Result, MAX_REQUEST, MAX_RESPONSE};
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const TIMEOUT: Duration = Duration::from_secs(5);
 fn address() -> Result<SocketAddrV4> {
-    let port = match env::var("BROWSER_KERNEL_PORT") {
+    let port = match env::var("EWER_BROWSER_PORT") {
         Ok(port) => port.parse::<u16>()?,
         Err(env::VarError::NotPresent) => 47831,
         Err(e) => return Err(e.into()),
     };
     if port == 0 {
-        return Err("Invalid Browser Kernel port".into());
+        return Err("Invalid Ewer Browser port".into());
     }
     Ok(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))
 }
@@ -57,7 +57,7 @@ fn dispatch(request: Value, chrome: &Chrome, session: &str, turn_id: Option<&str
                 .as_str()
                 .filter(|v| supported.contains(v))
                 .unwrap_or("2025-11-25");
-            json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"browser-kernel","version":VERSION},"instructions":tools::INSTRUCTIONS})
+            json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"ewer-browser","version":VERSION},"instructions":tools::INSTRUCTIONS})
         }
         "ping" => json!({}),
         "tools/list" => tools::list(),
@@ -96,7 +96,7 @@ fn client(mut stream: TcpStream, key: &str, chrome: &Chrome) -> Result<()> {
     let result = (|| -> Result<()> {
         let mut first = true;
         while let Some(request) = read_line(&mut input, MAX_REQUEST)? {
-            if std::mem::take(&mut first) && request["method"] == "kernel/chat" {
+            if std::mem::take(&mut first) && request["method"] == "ewer/chat" {
                 let id = request["params"]["chat"].as_str().filter(|s| {
                     !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric())
                 });
@@ -189,18 +189,18 @@ fn mcp() -> Result<()> {
     let addr = address()?;
     let key = auth::token()?;
     let mut stream = TcpStream::connect_timeout(&addr.into(), TIMEOUT).map_err(|e| {
-        format!("Open the Browser Kernel extension in your Chrome profile and connect it. {e}")
+        format!("Open the Ewer Browser extension in your Chrome profile and connect it. {e}")
     })?;
     stream.set_read_timeout(Some(TIMEOUT))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut input = BufReader::new(stream.try_clone()?);
     auth::connect(&mut input, &mut stream, &key)?;
-    if let Ok(chat) = env::var("BROWSER_KERNEL_CHAT") {
+    if let Ok(chat) = env::var("EWER_BROWSER_CHAT") {
         let mut params = json!({"chat":chat});
-        if let Ok(turn) = env::var("BROWSER_KERNEL_TURN") {
+        if let Ok(turn) = env::var("EWER_BROWSER_TURN") {
             params["turnId"] = json!(turn);
         }
-        write_line(&mut stream, &json!({"jsonrpc":"2.0","method":"kernel/chat","params":params}))?;
+        write_line(&mut stream, &json!({"jsonrpc":"2.0","method":"ewer/chat","params":params}))?;
     }
     // Longer than the host's 45 s Chrome deadline, set on the cloned handle that reads.
     input.get_ref().set_read_timeout(Some(Duration::from_secs(55)))?;
@@ -231,8 +231,8 @@ fn mcp() -> Result<()> {
 /// The agent's own process decides which files it may hand to a web page. Chrome starts the
 /// host, so only this client sees the agent's environment. Without roots, uploads are off.
 fn upload_path(raw: &Value) -> Result<String> {
-    let roots = env::var_os("BROWSER_KERNEL_UPLOAD_ROOTS")
-        .ok_or("upload_file is off. Set BROWSER_KERNEL_UPLOAD_ROOTS in this MCP server's environment to the directories agents may upload from.")?;
+    let roots = env::var_os("EWER_BROWSER_UPLOAD_ROOTS")
+        .ok_or("upload_file is off. Set EWER_BROWSER_UPLOAD_ROOTS in this MCP server's environment to the directories agents may upload from.")?;
     let raw = raw.as_str().ok_or("Invalid path")?;
     let file = std::fs::canonicalize(raw).map_err(|_| format!("No file at {raw}"))?;
     if !file.is_file() {
@@ -242,7 +242,7 @@ fn upload_path(raw: &Value) -> Result<String> {
         .filter_map(|root| std::fs::canonicalize(root).ok())
         .any(|root| file.starts_with(&root));
     if !allowed {
-        return Err(format!("{raw} is outside BROWSER_KERNEL_UPLOAD_ROOTS").into());
+        return Err(format!("{raw} is outside EWER_BROWSER_UPLOAD_ROOTS").into());
     }
     // Chrome expects an ordinary path, not the verbatim form canonicalize returns on Windows.
     let text = file.to_string_lossy();
@@ -257,12 +257,12 @@ fn main() {
     let result = match args.first().map(String::as_str) {
         Some("mcp") if args.len() == 1 => mcp(),
         Some("--version") if args.len() == 1 => {
-            println!("Browser Kernel {VERSION}");
+            println!("Ewer Browser {VERSION}");
             Ok(())
         }
         Some("native") | None => host(),
         Some(origin) if origin.starts_with("chrome-extension://") => host(),
-        _ => Err("Usage: browser-kernel mcp | --version. Chrome launches the native host.".into()),
+        _ => Err("Usage: ewer-browser mcp | --version. Chrome launches the native host.".into()),
     };
     if let Err(e) = result {
         eprintln!("{e}");

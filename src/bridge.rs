@@ -1,5 +1,5 @@
 use crate::wire::{write_native, Result};
-use browser_kernel::{Component, Context, Scope};
+use ewer_browser::{Component, Context, Scope};
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,

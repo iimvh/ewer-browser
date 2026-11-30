@@ -1,7 +1,7 @@
 import { act, release, forget } from './actions.js';
 import { setupChat, chatEvent, chatStatus, workspaceResult, isActiveTurn, tabClosed } from './chat.js';
 
-const HOST = 'dev.hackid.browser_kernel';
+const HOST = 'dev.hackid.ewer_browser';
 const colors = ['blue', 'purple', 'cyan', 'orange', 'green', 'pink'];
 const sessions = new Map();
 const owners = new Map();
@@ -247,7 +247,7 @@ async function open(s, args, check) {
 
 function requireTurn({session, turnId}) {
   if (turnId != null && (!session.startsWith('chat-') || !isActiveTurn(session.slice(5), turnId))) {
-    throw Error('This Browser Kernel turn has ended.');
+    throw Error('This Ewer Browser turn has ended.');
   }
 }
 

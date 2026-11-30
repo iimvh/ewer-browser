@@ -31,4 +31,4 @@ try {
 } finally { $lock.Dispose() }
 Remove-Item -LiteralPath $lockPath
 [IO.Directory]::Delete($installRoot, $false)
-[Console]::Error.WriteLine('Removed the native host, MCP config, and local token. Remove Browser Kernel in chrome://extensions for each profile where you loaded it.')
+[Console]::Error.WriteLine('Removed the native host, MCP config, and local token. Remove Ewer Browser in chrome://extensions for each profile where you loaded it.')

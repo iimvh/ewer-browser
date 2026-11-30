@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Browser Kernel",
+  "name": "Ewer Browser",
   "version": "0.2.0",
   "minimum_chrome_version": "125",
   "description": "Connect local agents to their own visible tab groups in this Chrome profile.",
@@ -15,7 +15,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Browser Kernel"
+    "default_title": "Ewer Browser"
   },
   "background": {
     "service_worker": "worker.js",

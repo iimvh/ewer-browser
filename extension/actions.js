@@ -119,7 +119,7 @@ async function world(tabId,state) {
   if (state.world) return state.world;
   const documentVersion=state.committed;
   const {frameTree:{frame}} = await command(tabId,'Page.getFrameTree');
-  const {executionContextId} = await command(tabId,'Page.createIsolatedWorld',{frameId:frame.id,worldName:'Browser Kernel'});
+  const {executionContextId} = await command(tabId,'Page.createIsolatedWorld',{frameId:frame.id,worldName:'Ewer Browser'});
   if (state.committed===documentVersion) state.world=executionContextId;
   return executionContextId;
 }
@@ -164,7 +164,7 @@ async function settle(tabId,state,since) {
     if (state.pending) { await wait(50); continue; }
     if (state.committed!==seen) { seen=state.committed; quietStop=Date.now()+2500; }
     let page;
-    try { page=await evaluate(tabId,state,()=>({ready:document.readyState!=='loading',age:globalThis.__kernelMutations?performance.now()-globalThis.__kernelMutations.last:-1})); }
+    try { page=await evaluate(tabId,state,()=>({ready:document.readyState!=='loading',age:globalThis.__ewerMutations?performance.now()-globalThis.__ewerMutations.last:-1})); }
     catch { await wait(60); continue; }
     if (page.age<0) await evaluate(tabId,state,mutationAge).catch(()=>{});
     const busy=[...state.inflight.values()].some(started=>started>=since && Date.now()-started<5000);
@@ -256,15 +256,15 @@ function outline(nodes,state) {
 
 async function pageInfo(tabId,state) {
   return evaluate(tabId,state,()=>{
-    if (!globalThis.__kernelMutations) {
-      const watch=globalThis.__kernelMutations={last:performance.now()};
+    if (!globalThis.__ewerMutations) {
+      const watch=globalThis.__ewerMutations={last:performance.now()};
       new MutationObserver(records=>{
-        const ours=n=>n.matches?.('[data-browser-kernel-cursor], [data-browser-kernel-control]');
+        const ours=n=>n.matches?.('[data-ewer-browser-cursor], [data-ewer-browser-control]');
         if (records.some(r=>!(ours(r.target) || r.type==='childList' && [...r.addedNodes,...r.removedNodes].every(ours)))) watch.last=performance.now();
       }).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
     }
     return {url:location.href,title:document.title,y:Math.round(scrollY),vh:innerHeight,
-      height:Math.round(document.documentElement.scrollHeight),stamp:globalThis.__kernelMutations.last};
+      height:Math.round(document.documentElement.scrollHeight),stamp:globalThis.__ewerMutations.last};
   });
 }
 function render(lines,keep) {

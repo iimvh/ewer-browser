@@ -1,4 +1,4 @@
-use browser_kernel::{Component, Context, Kernel, Scope};
+use ewer_browser::{Component, Context, Kernel, Scope};
 use std::sync::{Arc, Mutex};
 
 type Log = Arc<Mutex<Vec<&'static str>>>;

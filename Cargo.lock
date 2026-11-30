@@ -12,17 +12,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "browser-kernel"
-version = "0.2.0"
-dependencies = [
- "getrandom",
- "hmac",
- "serde_json",
- "sha2",
- "windows",
-]
-
-[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -56,6 +45,17 @@ dependencies = [
  "block-buffer",
  "crypto-common",
  "subtle",
+]
+
+[[package]]
+name = "ewer-browser"
+version = "0.2.0"
+dependencies = [
+ "getrandom",
+ "hmac",
+ "serde_json",
+ "sha2",
+ "windows",
 ]
 
 [[package]]

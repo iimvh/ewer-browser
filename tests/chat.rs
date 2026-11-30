@@ -29,10 +29,10 @@ fn host(name: &str, fake_cli: &str) -> (Host, ChildStdin, mpsc::Receiver<Value>)
     fs::write(dir.join("claude.cmd"), fake_cli).unwrap();
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let system = env::var("SystemRoot").unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_browser-kernel"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
         .arg("native")
-        .env("BROWSER_KERNEL_TOKEN", "0123456789abcdef0123456789abcdef")
-        .env("BROWSER_KERNEL_PORT", port.to_string())
+        .env("EWER_BROWSER_TOKEN", "0123456789abcdef0123456789abcdef")
+        .env("EWER_BROWSER_PORT", port.to_string())
         .env("PATH", format!("{};{system}\\System32", dir.display()))
         .env("LOCALAPPDATA", &dir)
         .env("CODEX_HOME", &dir)
@@ -91,15 +91,15 @@ fn main() {
     fs::write("launch.txt", env::current_dir().unwrap().to_str().unwrap()).unwrap();
     fs::write("args.txt", args.join("\n")).unwrap();
     fs::write("prompt.txt", &prompt).unwrap();
-    fs::write("browser-session.txt", format!("{} {}", env::var("BROWSER_KERNEL_CHAT").unwrap(),
-        env::var("BROWSER_KERNEL_TURN").unwrap())).unwrap();
+    fs::write("browser-session.txt", format!("{} {}", env::var("EWER_BROWSER_CHAT").unwrap(),
+        env::var("EWER_BROWSER_TURN").unwrap())).unwrap();
     println!(r#"{{"type":"system","subtype":"init","session_id":"claude-session","model":"haiku"}}"#);
     if prompt == "/compact" {
         println!(r#"{{"type":"system","subtype":"compact_boundary"}}"#);
         println!(r#"{{"type":"result","subtype":"success","result":"Compacted","session_id":"claude-session"}}"#);
         return;
     }
-    println!(r#"{{"type":"assistant","message":{{"content":[{{"type":"tool_use","id":"cmd","name":"Bash","input":{{"command":"npm test"}}}},{{"type":"tool_use","id":"edit","name":"Edit","input":{{"file_path":"src/login.js","old_string":"old","new_string":"new"}}}},{{"type":"tool_use","id":"browser","name":"mcp__browser-kernel__snapshot","input":{{"tab":"t1"}}}}]}}}}"#);
+    println!(r#"{{"type":"assistant","message":{{"content":[{{"type":"tool_use","id":"cmd","name":"Bash","input":{{"command":"npm test"}}}},{{"type":"tool_use","id":"edit","name":"Edit","input":{{"file_path":"src/login.js","old_string":"old","new_string":"new"}}}},{{"type":"tool_use","id":"browser","name":"mcp__ewer-browser__snapshot","input":{{"tab":"t1"}}}}]}}}}"#);
     println!(r#"{{"type":"user","message":{{"content":[{{"type":"tool_result","tool_use_id":"cmd","content":"ok"}},{{"type":"tool_result","tool_use_id":"edit","content":"edited"}},{{"type":"tool_result","tool_use_id":"browser","content":"snapshot"}}]}}}}"#);
     println!(r#"{{"type":"result","subtype":"success","session_id":"claude-session"}}"#);
 }
@@ -244,7 +244,7 @@ fn test_codex_workspace_launcher(batch: bool) {
     assert!(argv.lines().any(|arg| arg == "approval_policy=\"never\""), "{argv}");
     assert!(argv.lines().any(|arg| arg == "sandbox_mode=\"danger-full-access\""), "{argv}");
     assert!(!argv.contains("features.shell_tool=false"));
-    assert!(argv.contains("BROWSER_KERNEL_TURN=\"turn1\""));
+    assert!(argv.contains("EWER_BROWSER_TURN=\"turn1\""));
     let failed_command = events.iter().find(|e| e["type"] == "tool_result" && e["id"] == "cmd").unwrap();
     assert_eq!(failed_command["exitCode"], 7);
     assert_eq!(failed_command["ok"], false);
@@ -324,7 +324,7 @@ fn turn(rx: &mpsc::Receiver<Value>) -> Vec<Value> {
 const STREAM: &str = r#"@echo off
 echo {"type":"system","subtype":"init","session_id":"s-1","model":"haiku"}
 echo {"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Xin chao"}}}
-echo {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__browser-kernel__open_tab","input":{"url":"https://example.com"}}]}}
+echo {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__ewer-browser__open_tab","input":{"url":"https://example.com"}}]}}
 echo {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]}}
 echo {"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.001,"duration_ms":5,"session_id":"s-1"}
 "#;
@@ -343,8 +343,8 @@ fn a_chat_turn_streams_the_agent_events_and_ends() {
     let kinds: Vec<_> = turn(&rx).iter().map(|e| e["type"].as_str().unwrap().to_owned()).collect();
     assert_eq!(kinds, ["start", "session", "delta", "tool", "tool_result", "done", "end"]);
     // The agent is told to use this executable as its MCP server.
-    let config: Value = serde_json::from_slice(&fs::read(_host.1.join("BrowserKernel/chat/mcp.json")).unwrap()).unwrap();
-    assert_eq!(config["mcpServers"]["browser-kernel"]["args"], json!(["mcp"]));
+    let config: Value = serde_json::from_slice(&fs::read(_host.1.join("EwerBrowser/chat/mcp.json")).unwrap()).unwrap();
+    assert_eq!(config["mcpServers"]["ewer-browser"]["args"], json!(["mcp"]));
 }
 
 #[test]

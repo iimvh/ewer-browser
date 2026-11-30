@@ -11,22 +11,22 @@ use std::{
 };
 
 pub fn token() -> Result<String> {
-    let key = match env::var("BROWSER_KERNEL_TOKEN") {
+    let key = match env::var("EWER_BROWSER_TOKEN") {
         Ok(key) => key,
         Err(env::VarError::NotPresent) => {
             let path =
                 PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA unavailable")?)
-                    .join("BrowserKernel")
+                    .join("EwerBrowser")
                     .join("agent.token");
             fs::read_to_string(path).map_err(|e| {
-                format!("Cannot read Browser Kernel installation token. Run the installer. {e}")
+                format!("Cannot read Ewer Browser installation token. Run the installer. {e}")
             })?
         }
         Err(error) => return Err(error.into()),
     };
     let key = key.trim_start_matches('\u{feff}').trim();
     if !(32..=256).contains(&key.len()) {
-        return Err("Invalid Browser Kernel token length".into());
+        return Err("Invalid Ewer Browser token length".into());
     }
     Ok(key.to_owned())
 }
@@ -56,7 +56,7 @@ fn get_hex<'a>(message: &'a Value, key: &str) -> Result<&'a str> {
 fn authenticator(key: &str, role: &[u8], client: &str, host: &str) -> Hmac<Sha256> {
     let mut mac =
         Hmac::<Sha256>::new_from_slice(key.as_bytes()).expect("HMAC accepts any key length");
-    mac.update(b"browser-kernel/v1/");
+    mac.update(b"ewer-browser/v1/");
     mac.update(role);
     mac.update(client.as_bytes());
     mac.update(host.as_bytes());

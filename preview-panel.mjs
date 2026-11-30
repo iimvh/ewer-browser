@@ -12,7 +12,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const out = join(root, 'target', 'verification');
-const chromium = process.env.BROWSER_KERNEL_TEST_CHROMIUM || join(process.env.LOCALAPPDATA, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
+const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM || join(process.env.LOCALAPPDATA, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
 
 for (const file of ['extension/panel.js', 'extension/chat.js', 'preview-panel.mjs']) execFileSync(process.execPath, ['--check', join(root, file)], {stdio: 'inherit'});
 
@@ -61,7 +61,7 @@ const fixtures = {
     {role: 'assistant', text: 'Repo đầu tiên là **markitdown**'}], true)
 };
 
-const profile = await mkdtemp(join(tmpdir(), 'kernel-panel-'));
+const profile = await mkdtemp(join(tmpdir(), 'ewer-panel-'));
 const browser = spawn(chromium, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
   '--user-data-dir=' + profile, '--lang=vi', 'about:blank'], {stdio: 'ignore'});
 let socket;

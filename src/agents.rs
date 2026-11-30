@@ -63,7 +63,7 @@ pub trait Adapter: Sync {
     fn parse(&self, line: &str, state: &mut Parse) -> Vec<Value>;
 }
 
-pub const SERVER: &str = "browser-kernel";
+pub const SERVER: &str = "ewer-browser";
 
 struct Claude;
 
@@ -248,11 +248,11 @@ impl Adapter for Codex {
     }
     fn command(&self, program: &Path, turn: &Turn) -> Command {
         // Codex passes MCP servers only a few environment variables, so hand over the host's.
-        let mut vars = vec![format!("BROWSER_KERNEL_CHAT={}", toml(turn.chat))];
+        let mut vars = vec![format!("EWER_BROWSER_CHAT={}", toml(turn.chat))];
         if let Some(id) = turn.turn_id {
-            vars.push(format!("BROWSER_KERNEL_TURN={}", toml(id)));
+            vars.push(format!("EWER_BROWSER_TURN={}", toml(id)));
         }
-        for name in ["BROWSER_KERNEL_PORT", "BROWSER_KERNEL_TOKEN"] {
+        for name in ["EWER_BROWSER_PORT", "EWER_BROWSER_TOKEN"] {
             if let Ok(value) = env::var(name) {
                 vars.push(format!("{name}={}", toml(value)));
             }
@@ -447,7 +447,7 @@ mod tests {
             r#"{"type":"system","subtype":"init","session_id":"s1","model":"claude-haiku"}"#,
             r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}}"#,
             r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Hi"}]}}"#,
-            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__browser-kernel__click","input":{"tab":"x","uid":"e1"}}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__ewer-browser__click","input":{"tab":"x","uid":"e1"}}]}}"#,
             r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":[{"type":"text","text":"click e1 done."}]}]}}"#,
             r#"{"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.01,"duration_ms":900,"session_id":"s1"}"#,
             "not json",
@@ -477,7 +477,7 @@ mod tests {
             r#"{"type":"thread.started","thread_id":"t-1"}"#,
             r#"{"type":"item.completed","item":{"id":"item_0","type":"error","message":"config warning"}}"#,
             r#"{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Listing tabs."}}"#,
-            r#"{"type":"item.started","item":{"id":"item_2","type":"mcp_tool_call","server":"browser-kernel","tool":"list_tabs","arguments":{},"status":"in_progress"}}"#,
+            r#"{"type":"item.started","item":{"id":"item_2","type":"mcp_tool_call","server":"ewer-browser","tool":"list_tabs","arguments":{},"status":"in_progress"}}"#,
             r#"{"type":"item.completed","item":{"id":"item_2","type":"mcp_tool_call","tool":"list_tabs","result":{"content":[{"type":"text","text":"{\"tabs\":[]}"}]},"error":null,"status":"completed"}}"#,
             r#"{"type":"item.completed","item":{"id":"item_3","type":"mcp_tool_call","tool":"click","result":null,"error":{"message":"no such uid"},"status":"failed"}}"#,
             r#"{"type":"turn.completed","usage":{"input_tokens":10}}"#,
@@ -501,7 +501,7 @@ mod tests {
             chat: "c1",
             model: "gpt-x",
             effort: Some("high"),
-            mcp_program: Path::new(r"C:\bk\browser-kernel.exe"),
+            mcp_program: Path::new(r"C:\bk\ewer-browser.exe"),
             session: Some("t-1"),
             mcp_config: Path::new("unused"),
             instructions: "Be \"brief\".",
@@ -515,8 +515,8 @@ mod tests {
         assert_eq!(&args[args.len() - 2..], ["t-1", "-"]);
         assert!(args.contains(&r#"model_reasoning_effort="high""#.to_owned()));
         assert!(args.contains(&r#"developer_instructions="Be \"brief\".""#.to_owned()));
-        assert!(args.contains(&r#"mcp_servers.browser-kernel.command="C:\\bk\\browser-kernel.exe""#.to_owned()));
-        assert!(args.iter().any(|a| a.starts_with(r#"mcp_servers.browser-kernel.env={BROWSER_KERNEL_CHAT="c1""#)));
+        assert!(args.contains(&r#"mcp_servers.ewer-browser.command="C:\\bk\\ewer-browser.exe""#.to_owned()));
+        assert!(args.iter().any(|a| a.starts_with(r#"mcp_servers.ewer-browser.env={EWER_BROWSER_CHAT="c1""#)));
     }
 
     #[test]

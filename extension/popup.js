@@ -2,7 +2,7 @@ const toggle = document.querySelector('#toggle');
 const descriptions = {
   Connected: 'Agent có thể mở và thao tác trong nhóm tab riêng.',
   Offline: 'Kết nối để agent dùng các tab mới trong profile Chrome này.',
-  Connecting: 'Đang mở chương trình Browser Kernel trên máy…'
+  Connecting: 'Đang mở chương trình Ewer Browser trên máy…'
 };
 let status;
 let pending = false;
@@ -41,7 +41,7 @@ const chatError = text => {
 };
 document.querySelector('#chat').addEventListener('click', () => {
   if (!chrome.sidePanel?.open) {
-    chatError('Chrome chưa nạp quyền side panel. Mở chrome://extensions và bấm Reload ở Browser Kernel.');
+    chatError('Chrome chưa nạp quyền side panel. Mở chrome://extensions và bấm Reload ở Ewer Browser.');
     return;
   }
   chrome.sidePanel.open({windowId}).then(() => window.close(), e => chatError(e.message));

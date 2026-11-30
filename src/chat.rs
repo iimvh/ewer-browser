@@ -3,7 +3,7 @@
 use crate::agents::{self, clip, Parse, Turn};
 use crate::bridge::Chrome;
 use crate::tools;
-use browser_kernel::{Component, Context, Scope};
+use ewer_browser::{Component, Context, Scope};
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
@@ -20,7 +20,7 @@ use std::{
 };
 
 const INSTRUCTIONS: &str = "You are an assistant in the side panel of the user's Chrome browser. \
-Do what the user asks by using the browser-kernel tools; the user watches every action live in their browser. \
+Do what the user asks by using the ewer-browser tools; the user watches every action live in their browser. \
 Each message starts with a [Browser] block listing the tabs you control. Tab handles stay valid for the whole chat, \
 so keep working in the same tabs across messages instead of opening new ones. The tab marked as the user's current tab is the one \
 they are looking at: act in it when the request is about that page or can be done there (searching a site that is already open, \
@@ -104,7 +104,7 @@ fn emit(chrome: &Chrome, chat: &str, turn_id: Option<&str>, event: Value) {
 
 fn workspace() -> PathBuf {
     let base = env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(env::temp_dir);
-    base.join("BrowserKernel").join("chat")
+    base.join("EwerBrowser").join("chat")
 }
 
 /// An MCP config that points the agent back at this executable.
@@ -229,10 +229,10 @@ impl Chats {
         let turn = Turn { chat, model, effort, mcp_program: &exe, session, mcp_config: &config, instructions: &instructions,
             tools: &names, workspace: directory.as_deref(), turn_id, compact };
         let mut command = adapter.command(&program, &turn);
-        command.env("BROWSER_KERNEL_CHAT", chat).env_remove("BROWSER_KERNEL_TURN")
+        command.env("EWER_BROWSER_CHAT", chat).env_remove("EWER_BROWSER_TURN")
             .current_dir(directory.unwrap_or_else(workspace)).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         if let Some(id) = turn_id {
-            command.env("BROWSER_KERNEL_TURN", id);
+            command.env("EWER_BROWSER_TURN", id);
         }
         #[cfg(windows)]
         {

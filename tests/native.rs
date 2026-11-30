@@ -17,10 +17,10 @@ impl Drop for Process {
 }
 fn spawn(mode: &str, port: u16, key: &str) -> Process {
     Process(
-        Command::new(env!("CARGO_BIN_EXE_browser-kernel"))
+        Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
             .arg(mode)
-            .env("BROWSER_KERNEL_TOKEN", key)
-            .env("BROWSER_KERNEL_PORT", port.to_string())
+            .env("EWER_BROWSER_TOKEN", key)
+            .env("EWER_BROWSER_PORT", port.to_string())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -212,11 +212,11 @@ fn chat_clients_share_a_session_that_outlives_them() {
     let call = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_tabs","arguments":{}}});
     for _turn in 0..2 {
         let mut turn = Process(
-            Command::new(env!("CARGO_BIN_EXE_browser-kernel"))
+            Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
                 .arg("mcp")
-                .env("BROWSER_KERNEL_TOKEN", KEY)
-                .env("BROWSER_KERNEL_PORT", port.to_string())
-                .env("BROWSER_KERNEL_CHAT", "abc123")
+                .env("EWER_BROWSER_TOKEN", KEY)
+                .env("EWER_BROWSER_PORT", port.to_string())
+                .env("EWER_BROWSER_CHAT", "abc123")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::null())
@@ -243,12 +243,12 @@ fn workspace_mcp_forwards_turn_id() {
     let host_rx = native_out(host.0.stdout.take().unwrap());
     let mut host_in = host.0.stdin.take().unwrap();
     assert_eq!(take(&host_rx)["type"], "ready");
-    let mut mcp = Process(Command::new(env!("CARGO_BIN_EXE_browser-kernel"))
+    let mut mcp = Process(Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
         .arg("mcp")
-        .env("BROWSER_KERNEL_TOKEN", KEY)
-        .env("BROWSER_KERNEL_PORT", port.to_string())
-        .env("BROWSER_KERNEL_CHAT", "c1")
-        .env("BROWSER_KERNEL_TURN", "turn1")
+        .env("EWER_BROWSER_TOKEN", KEY)
+        .env("EWER_BROWSER_PORT", port.to_string())
+        .env("EWER_BROWSER_CHAT", "c1")
+        .env("EWER_BROWSER_TURN", "turn1")
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
         .spawn().unwrap());
     let rx = mcp_out(mcp.0.stdout.take().unwrap());
@@ -276,12 +276,12 @@ fn upload_file_only_reaches_chrome_for_files_under_the_upload_roots() {
     let mut host_in = host.0.stdin.take().unwrap();
     assert_eq!(take(&host_rx)["type"], "ready");
     let client = |roots: Option<&std::path::Path>| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_browser-kernel"));
-        command.arg("mcp").env("BROWSER_KERNEL_TOKEN", KEY).env("BROWSER_KERNEL_PORT", port.to_string())
-            .env_remove("BROWSER_KERNEL_UPLOAD_ROOTS")
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ewer-browser"));
+        command.arg("mcp").env("EWER_BROWSER_TOKEN", KEY).env("EWER_BROWSER_PORT", port.to_string())
+            .env_remove("EWER_BROWSER_UPLOAD_ROOTS")
             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         if let Some(roots) = roots {
-            command.env("BROWSER_KERNEL_UPLOAD_ROOTS", roots);
+            command.env("EWER_BROWSER_UPLOAD_ROOTS", roots);
         }
         Process(command.spawn().unwrap())
     };

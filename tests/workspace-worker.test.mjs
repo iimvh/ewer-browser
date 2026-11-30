@@ -25,7 +25,7 @@ async function until(fn, label = 'condition') {
   assert.fail('Timed out waiting for ' + label);
 }
 function chromeFixture(stored = {}, {failReads = 0} = {}) {
-  const runtime = {id: 'kernel', onConnect: event(), getURL: path => 'chrome-extension://kernel/' + path};
+  const runtime = {id: 'ewer', onConnect: event(), getURL: path => 'chrome-extension://ewer/' + path};
   const writes = [];
   let nextWrite;
   const storage = {
