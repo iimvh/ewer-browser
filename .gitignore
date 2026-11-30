@@ -1,3 +1,13 @@
 /target/
 /node_modules/
 /verify-cursor.png
+/.agents/
+/.claude/
+/.codex/
+/.code-review-graph/
+/.superpowers/
+/.mcp.json
+/decisions.tsv
+/haiku-smoke.txt
+/preflight.json
+/skills-lock.json
