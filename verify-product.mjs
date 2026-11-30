@@ -105,7 +105,8 @@ try {
   for (const c of [a,b]) assert.equal((await initialize(c)).result.serverInfo.name,'ewer-browser');
   const init=await a.rpc('initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'release-check',version:'1'}});
   assert.match(init.result.instructions,/uid/);
-  assert.equal((await a.rpc('tools/list')).result.tools.length,12);
+  assert.deepEqual((await a.rpc('tools/list')).result.tools.map(t=>t.name).sort(),
+    ['click','close_tab','fill','hover','list_tabs','navigate','open_tab','press_key','screenshot','scroll','select_option','snapshot','upload_file']);
   const repo='https://github.com/cordiverse/cordis';
   // open_tab returns the handle on its first line and the loaded page's snapshot after it.
   const launch=async(c,url)=>{
