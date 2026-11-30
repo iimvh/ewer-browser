@@ -10,13 +10,14 @@ use std::{
     env, fs,
     io::{BufRead, BufReader, Read, Write},
     path::PathBuf,
-    process::{Child, Stdio},
+    process::{Child, ExitStatus, Stdio},
     sync::{
         atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, RecvTimeoutError},
         Arc, Mutex,
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const INSTRUCTIONS: &str = "You are an assistant in the side panel of the user's Chrome browser. \
@@ -53,8 +54,70 @@ impl Run {
         }
         let _ = child.kill();
     }
+
+    fn try_wait(&self) -> Result<Option<ExitStatus>, String> {
+        match self.child.lock().unwrap().as_mut() {
+            Some(child) => child.try_wait().map_err(|e| e.to_string()),
+            None => Err("The agent process is gone.".into()),
+        }
+    }
 }
 type Runs = Arc<Mutex<HashMap<String, Arc<Run>>>>;
+
+const MAX_MESSAGE: usize = 100_000;
+const MAX_ERROR_OUTPUT: usize = 64 * 1024;
+const POLL: Duration = Duration::from_millis(20);
+/// How long output may stay silent after the agent exits before the turn ends.
+const QUIET: Duration = Duration::from_millis(500);
+/// The longest a turn keeps reading after the agent exits.
+const DRAIN_LIMIT: Duration = Duration::from_secs(5);
+
+/// Lines of the agent's output, as bytes: a localized Windows may print non-UTF-8 text.
+fn read_lines(output: impl Read + Send + 'static) -> Receiver<Vec<u8>> {
+    let (send, receive) = mpsc::sync_channel(256);
+    thread::spawn(move || {
+        let mut output = BufReader::new(output);
+        loop {
+            let mut line = Vec::new();
+            match output.read_until(b'\n', &mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) if send.send(line).is_err() => break,
+                Ok(_) => {}
+            }
+        }
+    });
+    receive
+}
+
+struct ErrorOutput {
+    bytes: Arc<Mutex<Vec<u8>>>,
+    closed: Receiver<()>,
+}
+
+impl ErrorOutput {
+    /// What arrived so far, waiting at most `wait` for the pipe to close.
+    fn text(&self, wait: Duration) -> String {
+        let _ = self.closed.recv_timeout(wait);
+        String::from_utf8_lossy(&self.bytes.lock().unwrap()).into_owned()
+    }
+}
+
+/// Drain error output in the background, keeping its beginning.
+fn collect(mut output: impl Read + Send + 'static) -> ErrorOutput {
+    let bytes = Arc::new(Mutex::new(Vec::new()));
+    let (open, closed) = mpsc::channel::<()>();
+    let kept = Arc::clone(&bytes);
+    thread::spawn(move || {
+        let _open = open;
+        let mut chunk = [0; 4096];
+        while let Ok(count @ 1..) = output.read(&mut chunk) {
+            let mut kept = kept.lock().unwrap();
+            let room = MAX_ERROR_OUTPUT.saturating_sub(kept.len());
+            kept.extend_from_slice(&chunk[..count.min(room)]);
+        }
+    });
+    ErrorOutput { bytes, closed }
+}
 
 struct TurnError {
     code: Option<&'static str>,
@@ -182,7 +245,10 @@ impl Chats {
     fn execute(chrome: &Chrome, chat: &str, message: &Value, run: &Run) -> Result<(), TurnError> {
         let turn_id = run.turn_id.as_deref();
         let coding = !message["workspace"].is_null();
-        let text = message["text"].as_str().filter(|t| !t.trim().is_empty() && t.len() <= 100_000).ok_or("Empty message")?;
+        let text = message["text"].as_str().filter(|t| !t.trim().is_empty()).ok_or("Empty message")?;
+        if text.len() > MAX_MESSAGE {
+            return Err("Tin nhắn quá dài. Giới hạn là 100.000 byte.".into());
+        }
         let agent = message["agent"].as_str().ok_or("Unknown agent")?;
         let adapter = agents::find(agent).ok_or("Unknown agent")?;
         let program = agents::locate(adapter.program())
@@ -245,7 +311,7 @@ impl Chats {
         let mut child = command.spawn().map_err(|e| format!("Cannot start {}: {e}", adapter.label()))?;
         let mut stdin = child.stdin.take().unwrap();
         let stdout = child.stdout.take().unwrap();
-        let mut stderr = child.stderr.take().unwrap();
+        let stderr = child.stderr.take().unwrap();
         *process = Some(child);
         drop(process);
         let context = message["context"].as_str().map(|c| clip(c, 4000)).unwrap_or_default();
@@ -254,36 +320,53 @@ impl Chats {
         thread::spawn(move || {
             let _ = stdin.write_all(prompt.as_bytes());
         });
-        let errors = thread::spawn(move || {
-            let mut text = String::new();
-            let _ = stderr.read_to_string(&mut text);
-            text
-        });
+        let output = read_lines(stdout);
+        let errors = collect(stderr);
         emit(chrome, chat, turn_id, json!({"type":"start","agent":adapter.name(),"model":model,"effort":effort}));
         let mut state = Parse::new(compact);
         let mut finished = false;
         let mut coded_failure = false;
-        for line in BufReader::new(stdout).lines() {
-            let Ok(line) = line else { break };
-            for mut event in adapter.parse(&line, &mut state) {
-                finished |= event["type"] == "done";
-                if coding && event["type"] == "error" {
-                    if let Some(code) = coding_failure(agent, event["message"].as_str().unwrap_or("")) {
-                        event["code"] = json!(code);
-                        coded_failure = true;
+        // A background process the agent started inherits its pipes and can hold them open for
+        // hours, so the turn follows the agent's exit instead of waiting for end of file.
+        let mut exit: Option<(ExitStatus, Instant)> = None;
+        let mut last_line = Instant::now();
+        loop {
+            match output.recv_timeout(POLL) {
+                Ok(line) => {
+                    last_line = Instant::now();
+                    for mut event in adapter.parse(String::from_utf8_lossy(&line).trim_end(), &mut state) {
+                        finished |= event["type"] == "done";
+                        if coding && event["type"] == "error" {
+                            if let Some(code) = coding_failure(agent, event["message"].as_str().unwrap_or("")) {
+                                event["code"] = json!(code);
+                                coded_failure = true;
+                            }
+                        }
+                        emit(chrome, chat, turn_id, event);
                     }
                 }
-                emit(chrome, chat, turn_id, event);
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+            if exit.is_none() {
+                exit = run.try_wait()?.map(|status| (status, Instant::now()));
+            }
+            if let Some((_, at)) = exit {
+                if at.elapsed() > DRAIN_LIMIT || (at.elapsed() > QUIET && last_line.elapsed() > QUIET) {
+                    break;
+                }
             }
         }
         let status = loop {
-            let status = run.child.lock().unwrap().as_mut().unwrap().try_wait();
-            match status {
-                Ok(None) => thread::sleep(Duration::from_millis(20)),
-                status => break status.map_err(|e| e.to_string())?.unwrap(),
+            if let Some((status, _)) = exit {
+                break status;
+            }
+            exit = run.try_wait()?.map(|status| (status, Instant::now()));
+            if exit.is_none() {
+                thread::sleep(POLL);
             }
         };
-        let errors = errors.join().unwrap_or_default();
+        let errors = errors.text(QUIET);
         if run.stopped.load(Ordering::SeqCst) && !finished {
             return Err("Stopped.".into());
         }

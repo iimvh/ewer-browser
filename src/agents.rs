@@ -134,14 +134,14 @@ impl Adapter for Claude {
                 let event = &message["event"];
                 if event["type"] == "content_block_delta" && event["delta"]["type"] == "text_delta" {
                     state.streamed = true;
-                    events.push(json!({"type":"delta","text":event["delta"]["text"]}));
+                    events.push(json!({"type":"delta","text":reply(&event["delta"]["text"])}));
                 }
             }
             Some("assistant") => {
                 for block in message["message"]["content"].as_array().into_iter().flatten() {
                     match block["type"].as_str() {
                         Some("text") if !state.streamed => {
-                            events.push(json!({"type":"text","text":block["text"]}));
+                            events.push(json!({"type":"text","text":reply(&block["text"])}));
                         }
                         Some("tool_use") => {
                             events.push(claude_tool_use(block));
@@ -356,7 +356,7 @@ impl Adapter for Codex {
                 }
             }
             (Some("item.completed"), Some("agent_message")) => {
-                events.push(json!({"type":"text","text":item["text"]}));
+                events.push(json!({"type":"text","text":reply(&item["text"])}));
             }
             (Some("turn.completed"), _) => {
                 let ms = state.started.map(|s| s.elapsed().as_millis() as u64);
@@ -386,7 +386,12 @@ pub fn find(name: &str) -> Option<&'static dyn Adapter> {
 /// Locate a CLI on PATH the way a shell would on Windows, preferring real executables.
 pub fn locate(program: &str) -> Option<PathBuf> {
     let path = env::var_os("PATH")?;
-    let names = [format!("{program}.exe"), format!("{program}.cmd"), program.to_owned()];
+    // Windows cannot start a file without an extension, such as npm's Unix shell script.
+    let names = if cfg!(windows) {
+        vec![format!("{program}.exe"), format!("{program}.cmd")]
+    } else {
+        vec![program.to_owned()]
+    };
     env::split_paths(&path)
         .flat_map(|dir| names.iter().map(move |n| dir.join(n)))
         .find(|candidate| candidate.is_file())
@@ -403,6 +408,12 @@ pub fn list() -> Value {
             })
             .collect(),
     )
+}
+
+/// Agent prose for the panel. Even when every byte needs a six-byte JSON escape, the
+/// result fits in one Chrome message.
+fn reply(text: &Value) -> String {
+    clip(text.as_str().unwrap_or(""), 128 * 1024)
 }
 
 pub fn clip(text: &str, max: usize) -> String {

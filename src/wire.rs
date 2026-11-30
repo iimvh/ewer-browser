@@ -20,13 +20,19 @@ pub fn read_native(input: &mut impl Read) -> Result<Option<Value>> {
     Ok(Some(serde_json::from_slice(&bytes)?))
 }
 
-pub fn write_native(output: &mut impl Write, message: &Value) -> Result<()> {
+/// One message framed for Chrome, which refuses frames over 1 MiB.
+pub fn native_frame(message: &Value) -> Result<Vec<u8>> {
     let bytes = serde_json::to_vec(message)?;
     if bytes.len() > MAX_REQUEST {
         return Err("Command exceeds Chrome's 1 MiB frame limit".into());
     }
-    output.write_all(&(bytes.len() as u32).to_le_bytes())?;
-    output.write_all(&bytes)?;
+    let mut frame = (bytes.len() as u32).to_le_bytes().to_vec();
+    frame.extend(bytes);
+    Ok(frame)
+}
+
+pub fn write_native(output: &mut impl Write, message: &Value) -> Result<()> {
+    output.write_all(&native_frame(message)?)?;
     output.flush()?;
     Ok(())
 }

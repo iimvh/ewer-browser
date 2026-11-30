@@ -13,9 +13,10 @@ use serde_json::{json, Value};
 use std::{
     env,
     io::{self, BufReader},
-    net::{Ipv4Addr, SocketAddrV4, TcpListener, TcpStream},
+    net::{Ipv4Addr, Shutdown, SocketAddrV4, TcpListener, TcpStream},
     sync::{
         atomic::{AtomicUsize, Ordering},
+        mpsc::{self, RecvTimeoutError},
         Arc,
     },
     thread,
@@ -84,7 +85,17 @@ fn client(mut stream: TcpStream, key: &str, chrome: &Chrome) -> Result<()> {
     stream.set_read_timeout(Some(TIMEOUT))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut input = BufReader::new(stream.try_clone()?);
+    // The read timeout restarts with every byte, so also bound the whole handshake. A client
+    // that trickles bytes must not keep one of the limited connection slots.
+    let socket = stream.try_clone()?;
+    let (authenticated, deadline) = mpsc::channel::<()>();
+    thread::spawn(move || {
+        if deadline.recv_timeout(TIMEOUT) == Err(RecvTimeoutError::Timeout) {
+            let _ = socket.shutdown(Shutdown::Both);
+        }
+    });
     auth::accept(&mut input, &mut stream, key)?;
+    drop(authenticated);
     // On Windows a cloned socket keeps its own timeout, so set it on the handle that reads.
     // An agent may think for minutes between calls.
     input.get_ref().set_read_timeout(None)?;
@@ -121,12 +132,22 @@ fn client(mut stream: TcpStream, key: &str, chrome: &Chrome) -> Result<()> {
     result
 }
 
-fn host() -> Result<()> {
-    let key = Arc::new(auth::token()?);
+fn listen() -> Result<(String, TcpListener)> {
+    let key = auth::token()?;
     let addr = address()?;
     let listener = TcpListener::bind(addr).map_err(|e| {
         format!("Cannot bind {addr}. Another Chrome profile may already be connected. {e}")
     })?;
+    Ok((key, listener))
+}
+
+fn host() -> Result<()> {
+    // Chrome discards stderr, so tell the extension why the host cannot start.
+    let (key, listener) = listen().inspect_err(|e| {
+        let failure = json!({"type":"error","message":e.to_string()});
+        let _ = wire::write_native(&mut io::stdout().lock(), &failure);
+    })?;
+    let key = Arc::new(key);
     let mut kernel = Kernel::new();
     kernel.install(ChromeComponent)?;
     kernel.install(chat::ChatComponent)?;

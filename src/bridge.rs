@@ -1,9 +1,9 @@
-use crate::wire::{write_native, Result};
+use crate::wire::{native_frame, Result};
 use ewer_browser::{Component, Context, Scope};
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
-    io,
+    io::{self, Write},
     sync::{
         atomic::{AtomicU64, Ordering},
         mpsc, Arc, Mutex,
@@ -89,7 +89,19 @@ impl Component for ChromeComponent {
                     Outbound::Call(id, _) if !replies.lock().unwrap().contains_key(&id) => continue,
                     Outbound::Call(_, message) | Outbound::Event(message) => message,
                 };
-                if let Err(error) = write_native(&mut io::stdout().lock(), &message) {
+                let frame = match native_frame(&message) {
+                    Ok(frame) => frame,
+                    // Only this message is lost. Its caller, if any, stops waiting.
+                    Err(error) => {
+                        eprintln!("Dropped a message to Chrome: {error}");
+                        if let Some(id) = message["id"].as_u64() {
+                            replies.lock().unwrap().remove(&id);
+                        }
+                        continue;
+                    }
+                };
+                let mut output = io::stdout().lock();
+                if let Err(error) = output.write_all(&frame).and_then(|()| output.flush()) {
                     eprintln!("Chrome native output failed: {error}");
                     replies.lock().unwrap().clear();
                     break;
