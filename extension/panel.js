@@ -76,7 +76,8 @@ function toolTarget(m) {
   if (m.name === 'snapshot' && i.find) return 'tìm “' + i.find + '”';
   if (m.name === 'scroll') return i.uid ? 'tới ' + i.uid : (i.pixels > 0 ? 'xuống ' : 'lên ') + Math.abs(i.pixels) + 'px';
   // Element actions report the element's name on the first line of their result.
-  const named = /^\w+ (".*?") \(e\d+\)/.exec(m.result || '');
+  // The name is a JSON string, so it can itself contain quotes and parentheses.
+  const named = /^\w+ ("(?:[^"\\]|\\.)*") \(e\d+\)/.exec(m.result || '');
   if (named && ['click', 'hover'].includes(m.name)) return '“' + JSON.parse(named[1]) + '”';
   return i.url || i.key || i.uid || '';
 }

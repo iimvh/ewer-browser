@@ -338,6 +338,7 @@ test('workspace target pins the sending window, handles closed tabs and rejects 
   Object.assign(chrome, {
     action: {setBadgeText: async () => {}, setBadgeBackgroundColor: async () => {}},
     windows: {onRemoved: event()},
+    webNavigation: {onCreatedNavigationTarget: event()},
     debugger: {onDetach: event(), onEvent: event(), attach: async () => { actions.push('attach'); }},
     tabs: {
       onRemoved: event(), onUpdated: event(), onCreated: event(), onActivated: event(), onAttached: event(), onDetached: event(),

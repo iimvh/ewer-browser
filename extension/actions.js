@@ -6,11 +6,22 @@ const message = text => ({content:[{type:'text',text}]});
 const indicatorExpression = lifetime => '('+showControlIndicator.toString()+')('+lifetime+')';
 // About 5.5k tokens. Pages above this are trimmed around the viewport.
 const BUDGET = 20000;
+// Below the host's 45 s deadline, so the agent hears why instead of timing out.
+const COMMAND_LIMIT = 30000;
+const TOO_LARGE = 'This page is too large to read in time. Use screenshot to look at it.';
+
+function within(promise,limit,reason) {
+  let timer;
+  const expired=new Promise((_,reject)=>{ timer=setTimeout(()=>reject(Error(reason)),limit); });
+  return Promise.race([promise,expired]).finally(()=>clearTimeout(timer));
+}
 
 function command(tabId,method,params={}) {
   const state=attached.get(tabId);
   if (!state || state.signal?.aborted) throw Error('Browser control stopped.');
-  return chrome.debugger.sendCommand({tabId},method,params);
+  return within(chrome.debugger.sendCommand({tabId},method,params),COMMAND_LIMIT,
+    method==='Accessibility.getFullAXTree' || method==='DOMSnapshot.captureSnapshot'
+      ? TOO_LARGE : 'Chrome did not answer. The page may be busy or showing a dialog.');
 }
 
 export function forget(tabId) {
@@ -20,10 +31,11 @@ export async function release(tabId) {
   const state=attached.get(tabId);
   if (!state) return;
   forget(tabId);
-  if (state.world) {
-    await chrome.debugger.sendCommand({tabId},'Runtime.evaluate',{
+  if (state.world && !state.dialog) {
+    // A busy page must not keep the debugger attached.
+    await within(chrome.debugger.sendCommand({tabId},'Runtime.evaluate',{
       contextId:state.world, expression:'('+removeOverlays.toString()+')()',
-    }).catch(()=>{});
+    }),1000,'Overlay removal timed out.').catch(()=>{});
   }
   try { await chrome.debugger.detach({tabId}); } catch { /* Tab closed or already detached. */ }
 }
@@ -33,16 +45,41 @@ function newDocument(state) {
   state.nodes.clear();
   state.names.clear();
   state.last=null;
-  state.outline=null;
   state.page=null;
   state.committed++;
 }
+const dialogOutcomes={
+  alert:'It was closed.',
+  confirm:'It was answered Cancel. If the user wants to proceed, ask them to do this step themselves.',
+  prompt:'It was dismissed. If it needs an answer, ask the user to do this step themselves.',
+  beforeunload:'The page stayed open because it has unsaved changes.'
+};
+// A dialog freezes the page and every command sent to it, so the running action answers it.
+// OK on a confirm or prompt could pay, send or delete, so only an alert is accepted, and a
+// leave-page warning when the action is meant to discard the page.
+function answerDialog(tabId,state) {
+  const {type,message:text}=state.dialog;
+  const accept=type==='alert' || type==='beforeunload' && state.discarding;
+  if (!accept || type==='alert') {
+    state.notes.push('The page opened a '+type+' dialog'+(text?': '+JSON.stringify(clean(text,200)):'')+'. '+dialogOutcomes[type]);
+  }
+  chrome.debugger.sendCommand({tabId},'Page.handleJavaScriptDialog',{accept}).catch(()=>{});
+}
+
 // Navigation and request tracking lets an action wait exactly as long as the page needs.
 chrome.debugger.onEvent.addListener(({tabId},method,params) => {
   const state=attached.get(tabId);
   if (!state) return;
   const main = params?.frameId===state.mainFrame;
   switch (method) {
+    case 'Page.javascriptDialogOpening':
+      state.dialog=params;
+      // A dialog that opens between actions belongs to the user.
+      if (state.running) answerDialog(tabId,state);
+      break;
+    case 'Page.javascriptDialogClosed':
+      state.dialog=null;
+      break;
     case 'Page.frameRequestedNavigation':
       if (main && params.disposition==='currentTab') state.pending=Date.now();
       break;
@@ -80,7 +117,7 @@ async function attach(tabId,signal) {
     throw Error('Browser control stopped.');
   }
   const state = {nodes:new Set(), names:new Map(), world:null, last:null, committed:0, pending:false,
-    inflight:new Map(), mainFrame:null, signal};
+    inflight:new Map(), mainFrame:null, signal, dialog:null, running:false, discarding:false, notes:[]};
   attached.set(tabId,state);
   try {
     await command(tabId,'Page.enable');
@@ -264,7 +301,7 @@ async function pageInfo(tabId,state) {
       }).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
     }
     return {url:location.href,title:document.title,y:Math.round(scrollY),vh:innerHeight,
-      height:Math.round(document.documentElement.scrollHeight),stamp:globalThis.__ewerMutations.last};
+      height:Math.round(document.documentElement.scrollHeight)};
   });
 }
 function render(lines,keep) {
@@ -333,20 +370,17 @@ async function pageLayout(tabId) {
   }
   return {top,pointers};
 }
-// The outline is reused while the DOM has not changed since it was built.
-async function outlineFor(tabId,state,info) {
-  if (state.outline && state.outline.world===state.world && state.outline.stamp===info.stamp) return state.outline.lines;
+// Built fresh every time: no DOM observer sees changes inside shadow roots.
+async function outlineFor(tabId,state) {
   const [{nodes},page]=await Promise.all([command(tabId,'Accessibility.getFullAXTree'),pageLayout(tabId)]);
   state.page=page;
-  const lines=outline(nodes,state);
-  state.outline={world:state.world,stamp:info.stamp,lines};
-  return lines;
+  return outline(nodes,state);
 }
 async function snapshot(tabId,state,find) {
   await ready(tabId,state);
   const info=await pageInfo(tabId,state);
   httpUrl(info.url);
-  const lines=await outlineFor(tabId,state,info);
+  const lines=await outlineFor(tabId,state);
   const header=['Page: '+clean(info.title,200),'URL: '+info.url,
     'Viewport: '+info.y+'-'+(info.y+info.vh)+' of '+info.height+'px'];
   if (find) {
@@ -389,6 +423,8 @@ async function report(tabId,state,headline,whole=false) {
 function visiblePoint() {
   const element=this.nodeType===Node.TEXT_NODE?this.parentElement:this;
   if (!element?.isConnected) throw Error('Element disappeared. Take another snapshot.');
+  const list=element instanceof HTMLOptionElement && element.closest('select');
+  if (list && !list.multiple && list.size<=1) throw Error('An option of a closed drop-down cannot be clicked. Call select_option with the uid of the drop-down and the option text.');
   const root=element.getRootNode();
   const labels=[...(element.labels||[])];
   const accepts=hit=>hit && (hit===element || element.contains(hit) || labels.some(l=>l===hit || l.contains(hit)));
@@ -408,6 +444,9 @@ function visiblePoint() {
   const hit=whole.width && whole.height ? root.elementFromPoint(whole.left+whole.width/2,whole.top+whole.height/2) : null;
   if (hit) throw Error('Element is covered by another element ('+(hit.getAttribute('aria-label')||hit.tagName.toLowerCase())+'). Close the overlay or take another snapshot.');
   throw Error('Element is hidden or outside the viewport. Take another snapshot.');
+}
+function centre() {
+  (this.nodeType===Node.TEXT_NODE?this.parentElement:this)?.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
 }
 function prepareText() {
   const active=this.getRootNode().activeElement;
@@ -465,7 +504,11 @@ async function elementAction(tabId,state,name,args) {
   let detail='';
   try {
     await command(tabId,'DOM.scrollIntoViewIfNeeded',{backendNodeId}).catch(()=>{});
-    let {x,y}=await onNode(visiblePoint);
+    // A sticky header or footer can cover an element left at the edge of the viewport.
+    let {x,y}=await onNode(visiblePoint).catch(async()=>{
+      await onNode(centre);
+      return onNode(visiblePoint);
+    });
     const caption=verbs[name]+' “'+label+'”';
     for (let attempt=1; ; attempt++) {
       const duration=await evaluate(tabId,state,drawPointer,x,y,{pulse:name!=='hover',caption});
@@ -560,9 +603,27 @@ async function caption(tabId,state,text) {
 async function history(tabId,direction) {
   const {currentIndex,entries}=await command(tabId,'Page.getNavigationHistory');
   const entry=entries[currentIndex+(direction==='back'?-1:1)];
-  if (!entry) throw Error('No page to go '+direction+' to.');
+  // A tab the agent opened starts on a blank page that is not worth going back to.
+  if (!entry || entry.url==='about:blank') throw Error('No page to go '+direction+' to.');
   httpUrl(entry.url);
   await command(tabId,'Page.navigateToHistoryEntry',{entryId:entry.id});
+}
+
+export async function closeTab(tabId,discarding,signal) {
+  const state=await attach(tabId,signal).catch(e=>{ if (signal?.aborted) throw e; return null; });
+  // Chrome's own pages refuse the debugger, and they have no input to protect.
+  if (!state) return chrome.tabs.remove(tabId);
+  Object.assign(state,{notes:[],running:true,discarding});
+  try {
+    // Chrome does not settle remove() while the page is asking whether to stay.
+    chrome.tabs.remove(tabId).catch(()=>{});
+    const deadline=Date.now()+5000;
+    while (Date.now()<deadline && !state.notes.length) {
+      if (!await chrome.tabs.get(tabId).catch(()=>null)) return;
+      await wait(50);
+    }
+    throw Error(['The tab stayed open.',...state.notes].join(' '));
+  } finally { Object.assign(state,{running:false,discarding:false}); }
 }
 
 export async function act(tabId,name,args,signal) {
@@ -580,12 +641,28 @@ export async function act(tabId,name,args,signal) {
     } catch { /* Navigation can replace the context before the indicator is drawn. */ }
     finally { if (refreshing===version) refreshing=undefined; }
   };
+  state.notes=[];
+  state.running=true;
+  if (state.dialog) {
+    state.running=false;
+    throw Error('A dialog is open on this page: '+JSON.stringify(clean(state.dialog.message,200))+'. Ask the user to close it, then try again.');
+  }
   state.refreshIndicator=refresh;
   const heartbeat=setInterval(refresh,600);
   try {
     await refresh();
-    return await runAction(tabId,state,name,args);
+    const result=await runAction(tabId,state,name,args);
+    const first=result.content?.[0];
+    if (state.notes.length && first?.type==='text') {
+      const [headline,...rest]=first.text.split('\n');
+      first.text=[headline,...state.notes,...rest].join('\n');
+    }
+    return result;
+  } catch (e) {
+    if (state.notes.length) throw Error(e.message+'\n'+state.notes.join('\n'));
+    throw e;
   } finally {
+    state.running=false;
     clearInterval(heartbeat);
     state.refreshIndicator=null;
     if (attached.get(tabId)===state && state.world && !signal?.aborted) {
@@ -596,12 +673,14 @@ export async function act(tabId,name,args,signal) {
 }
 
 async function runAction(tabId,state,name,args) {
-  // Values typed into fields and focus changes do not mutate the DOM, so writes always re-read.
-  if (!['snapshot','scroll','screenshot'].includes(name)) state.outline=null;
   if (name==='opened') {
-    await currentFrame(tabId);
-    await settle(tabId,state,0);
-    return report(tabId,state,'');
+    const since=Date.now();
+    const result=await command(tabId,'Page.navigate',{url:httpUrl(args.url)});
+    if (result.errorText || result.isDownload) throw Error(result.errorText || 'Destination started a download.');
+    await currentFrame(tabId,result.loaderId);
+    await settle(tabId,state,since);
+    // The page did open. Keep the tab so the agent can still look at it.
+    return report(tabId,state,'').catch(e=>{ if (e.message!==TOO_LARGE) throw e; return message(TOO_LARGE); });
   }
   await currentFrame(tabId);
   if (name==='navigate') {
@@ -639,7 +718,9 @@ async function runAction(tabId,state,name,args) {
       await caption(tabId,state,'Cuộn tới “'+clean(state.names.get(args.uid),40)+'”');
     } else {
       if (!Number.isInteger(args.pixels) || Math.abs(args.pixels)>5000) throw Error('Invalid scroll distance.');
-      const {x,y}=await evaluate(tabId,state,cursorPosition);
+      // The wheel goes to the middle of the page. Wherever the cursor last stopped may be
+      // a sidebar or another box with its own scrolling.
+      const {x,y}=await evaluate(tabId,state,()=>({x:Math.floor(innerWidth*.52),y:Math.floor(innerHeight*.54)}));
       const duration=await evaluate(tabId,state,drawPointer,x,y,{caption:args.pixels>0?'Cuộn xuống':'Cuộn lên'});
       await wait(duration);
       await command(tabId,'Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY:args.pixels});

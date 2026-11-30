@@ -1,4 +1,4 @@
-import { act, release, forget } from './actions.js';
+import { act, closeTab, release, forget } from './actions.js';
 import { setupChat, chatEvent, chatStatus, workspaceResult, isActiveTurn, tabClosed } from './chat.js';
 
 const HOST = 'dev.hackid.ewer_browser';
@@ -59,8 +59,11 @@ function start() {
   const port = chrome.runtime.connectNative(HOST);
   connection = port;
   setStatus('Connecting');
+  // The host reports why it cannot start before it exits. Chrome only says that it exited.
+  let failure;
   port.onMessage.addListener(packet => {
     if (port !== connection) return;
+    if (packet.type === 'error') { failure = packet.message; return; }
     if (packet.type === 'ready') { setStatus('Connected', '', packet.capabilities); return; }
     if (status !== 'Connected') return;
     if (packet.type === 'chat_event') { chatEvent(packet.chat, packet.event, packet.turnId); return; }
@@ -73,7 +76,7 @@ function start() {
   });
   port.onDisconnect.addListener(() => {
     const reason = chrome.runtime.lastError?.message;
-    if (port === connection) shutdown(reason || 'Host stopped.');
+    if (port === connection) shutdown(failure || reason || 'Host stopped.');
   });
 }
 
@@ -99,7 +102,8 @@ function newSession(id) {
 async function refreshGroup(s) {
   if (s.group === null) return;
   const count = (await chrome.tabs.query({groupId: s.group})).length;
-  if (count) await chrome.tabGroups.update(s.group, {title: (s.busy ? '▶ ' : '') + s.label + ' · ' + count, color: s.color});
+  // An ended session keeps the title that endSession gave its group.
+  if (count && sessions.get(s.id) === s) await chrome.tabGroups.update(s.group, {title: (s.busy ? '▶ ' : '') + s.label + ' · ' + count, color: s.color});
 }
 
 // Keep the acting tab in front so the user sees the work, but never take the
@@ -147,8 +151,9 @@ function tabTarget(chatId, tab) {
   if (!tab) return {tabId: null, url: null, status: 'unavailable'};
   const owner = owners.get(tab.id), session = sessions.get('chat-' + chatId);
   let status = 'ready';
-  if (!/^https?:/.test(tab.url || '')) status = 'unsupported';
-  else if (owner && owner.session !== session) status = 'owned';
+  // Another agent's tab is theirs even while it is still blank and loading.
+  if (owner && owner.session !== session) status = 'owned';
+  else if (!/^https?:/.test(tab.url || '')) status = 'unsupported';
   else if (!owner && session?.tabs.size >= 32) status = 'unavailable';
   return {tabId: tab.id, url: tab.url ?? null, status};
 }
@@ -234,10 +239,9 @@ async function open(s, args, check) {
     s.group = await chrome.tabs.group({tabIds: [tab.id], ...(group && {groupId: group.id})});
     await refreshGroup(s);
     check();
-    await chrome.tabs.update(tab.id, {url: destination});
-    check();
     const handle = adopt(s, tab.id);
-    const page = await act(tab.id, 'opened', {}, owners.get(tab.id).controller.signal);
+    // The debugger navigates, so it is already listening if the new page opens a dialog.
+    const page = await act(tab.id, 'opened', {url: destination}, owners.get(tab.id).controller.signal);
     return message(JSON.stringify({tab: handle, group: s.label}) + '\n' + page.content[0].text);
   } catch (e) {
     await chrome.tabs.remove(tab.id).catch(() => {});
@@ -277,13 +281,15 @@ async function run(s, packet) {
   };
   checkOwner();
   if (name === 'close_tab') {
-    await chrome.tabs.remove(id);
+    // Unsaved input is discarded in a tab the agent opened, never in the user's own tab.
+    await closeTab(id, !entry.shared, entry.controller.signal);
     removeOwned(id);
     return message('Tab closed');
   }
   if (name !== 'screenshot') await reveal(id, checkOwner).catch(() => {});
   checkOwner();
-  const result = await act(id, name, args, entry.controller.signal);
+  s.acting = id;
+  const result = await act(id, name, args, entry.controller.signal).finally(() => { s.acting = null; });
   if (s.opened.length && result.content?.[0]?.type === 'text') {
     const opened = s.opened.splice(0).map(t => 'New tab opened by the page: ' + t.handle + ' ' + t.url).join('\n');
     result.content[0].text = opened + '\n' + result.content[0].text;
@@ -332,16 +338,20 @@ chrome.tabs.onRemoved.addListener(id => {
   updateTargets();
   if (s) refreshGroup(s).catch(() => {});
 });
-// Links with target=_blank open a tab outside the group; hand it to the same agent.
-chrome.tabs.onCreated.addListener(async tab => {
-  const parent = owners.get(tab.openerTabId);
-  if (!parent || parent.session.group === null) return;
+// Links with target=_blank open a tab outside the group; hand it to the same agent. This
+// event names the tab that opened it. A new tab's openerTabId names the tab in front instead.
+chrome.webNavigation.onCreatedNavigationTarget.addListener(async ({sourceTabId, tabId, url}) => {
+  const parent = owners.get(sourceTabId);
+  if (!parent) return;
   const s = parent.session;
+  // A shared tab is the user's. A link opened from it joins the agent only while the agent
+  // is acting there; otherwise the user opened it.
+  if (parent.shared ? s.acting !== sourceTabId : s.group === null) return;
   try {
-    await chrome.tabs.group({tabIds: [tab.id], groupId: s.group});
+    s.group = await chrome.tabs.group({tabIds: [tabId], ...(s.group !== null && {groupId: s.group})});
     if (sessions.get(s.id) !== s || s.tabs.size >= 32) return;
-    const handle = adopt(s, tab.id);
-    s.opened.push({handle, url: tab.pendingUrl || tab.url || ''});
+    const handle = adopt(s, tabId);
+    s.opened.push({handle, url});
     refreshGroup(s).catch(() => {});
   } catch { /* The tab closed or the group was removed. */ }
 });
