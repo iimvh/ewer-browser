@@ -8,6 +8,24 @@ $hostManifest = Join-Path $appPath "$nativeHostName.json"
 $ownerFile = Join-Path $installRoot '.ewer-browser-install'
 $ownerStamp = 'Ewer Browser Windows installer v1'
 $utf8 = New-Object System.Text.UTF8Encoding($false)
+# Folders that an unfinished install, update or uninstall leaves in the install root.
+$leftoverName = '\A\.(stage|previous|uninstall)-[0-9a-f]{32}\z'
+
+function Test-EmptyDirectory($Path) {
+    (Test-Path -LiteralPath $Path -PathType Container) -and !(Get-ChildItem -LiteralPath $Path -Force | Select-Object -First 1)
+}
+
+# Get-Acl and Set-Acl live in a module that Windows PowerShell cannot load when it is
+# started from a PowerShell 7 window, so call .NET directly.
+function Set-ItemAccess($Item, $Acl) {
+    if ($PSVersionTable.PSEdition -eq 'Core') { [IO.FileSystemAclExtensions]::SetAccessControl($Item, $Acl) }
+    else { $Item.SetAccessControl($Acl) }
+}
+
+function Get-ItemAccess($Item) {
+    if ($PSVersionTable.PSEdition -eq 'Core') { [IO.FileSystemAclExtensions]::GetAccessControl($Item) }
+    else { $Item.GetAccessControl() }
+}
 
 function Write-JsonFile($Path, $Value) {
     [IO.File]::WriteAllText($Path, (ConvertTo-Json -InputObject $Value -Depth 6), $utf8)

@@ -120,12 +120,22 @@ You do not need to turn on remote debugging in `chrome://inspect`. The **Cancel*
 
 ## Update and uninstall
 
-To update, disconnect, exit your MCP clients, run the new `install.ps1`, and click **Reload** on the extension in Chrome. The installer keeps the key.
+To update, disconnect and exit your MCP clients. Extract the new release, run this command in its folder, then click **Reload** on the extension in Chrome. The installer keeps the key.
 
-To uninstall, run `uninstall.ps1` from the extracted folder and remove the extension in Chrome. The uninstaller also deletes the `chat` folder and folders left by unfinished updates. It stops when the install folder contains any other file or folder it does not manage. Move those first.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+To uninstall, disconnect and exit your MCP clients. Run this command in the extracted folder, then remove the extension in Chrome.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
+```
+
+The uninstaller also deletes the `chat` folder and folders left by unfinished updates. It stops when the install folder contains any other file or folder it does not manage. Move those first.
 
 ## Build and verify from source
 
-Run `powershell -NoProfile -File .\package.ps1` to build the Rust release with the GNU Windows x64 toolchain. It writes the ZIP and its SHA-256 file to `target\dist`. Run `cargo +stable-x86_64-pc-windows-gnu test --locked` to run the Rust tests. The component and service lifecycle in the Rust library follows ideas from [Cordis](https://github.com/cordiverse/cordis).
+Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1` to build the Rust release with the GNU Windows x64 toolchain. It writes the ZIP and its SHA-256 file to `target\dist`. Run `cargo +stable-x86_64-pc-windows-gnu test --locked` to run the Rust tests. `tests\installer.test.ps1` runs the installer and uninstaller under a temporary profile. It writes the native host registry key, so run it only on an account without Ewer Browser installed. The component and service lifecycle in the Rust library follows ideas from [Cordis](https://github.com/cordiverse/cordis).
 
 After you install a fresh build, run `node verify-product.mjs` from the repository. The check uses a temporary Chromium profile, GitHub and docs.rs. Set `EWER_BROWSER_TEST_CHROMIUM` if Chromium is not in the default Playwright location. Add `--haiku` to also run the Claude CLI. Only these `.mjs` scripts and tests need Node. See Chrome's documentation on [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) and [the debugger permission](https://developer.chrome.com/docs/extensions/reference/api/debugger).

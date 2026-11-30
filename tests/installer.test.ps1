@@ -1,7 +1,9 @@
-# Runs uninstall.ps1 against disposable installations under a temporary LOCALAPPDATA.
-param([string]$Repo = (Split-Path $PSScriptRoot), [string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ('ewer-uninstall-' + [Guid]::NewGuid().ToString('N'))))
+# Runs install.ps1 and uninstall.ps1 against disposable installations under a temporary
+# LOCALAPPDATA. They register the native host in HKCU, so run this on an account without
+# Ewer Browser installed. Run it with powershell.exe and with pwsh.
+param([string]$Repo = (Split-Path $PSScriptRoot), [string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ('ewer-installer-' + [Guid]::NewGuid().ToString('N'))))
 $ErrorActionPreference = 'Stop'
-# uninstall.ps1 reads HKCU. Refuse to run if a real installation registered the host.
+# The scripts write HKCU. Refuse to run if a real installation registered the host.
 if (Test-Path 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\dev.hackid.ewer_browser') {
     throw 'A real Ewer Browser registration exists. Not running the test.'
 }
@@ -87,6 +89,132 @@ try { $errorText = Invoke-Uninstall $base } finally { $handle.Dispose() }
 Check 'explains a locked leftover' ($errorText -match 'exit running MCP clients' -and (Test-Path $locked))
 $errorText = Invoke-Uninstall $base
 Check "second run removes everything ($errorText)" (!$errorText -and !(Test-Path $root))
+
+# 6. The whole lifecycle through child shells, the way a user runs it. Paths contain spaces,
+# brackets and Vietnamese, spelled with code points so Windows PowerShell 5.1 reads them.
+$hostKey = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\dev.hackid.ewer_browser'
+$viet = 'Nguy' + [char]0x1EC5 + 'n [x] ' + [char]0x0110 + [char]0x1EAF + 'k'
+$payload = Join-Path $Work "release $viet"
+New-Item -ItemType Directory -Force -Path $payload | Out-Null
+foreach ($file in 'README.md', 'deployment.ps1', 'install.ps1', 'uninstall.ps1', 'mcp-config.example.json') {
+    Copy-Item -LiteralPath (Join-Path $Repo $file) -Destination $payload
+}
+Copy-Item -LiteralPath (Join-Path $Repo 'extension') -Destination $payload -Recurse
+# A stand-in executable that can keep running, like a connected host.
+Copy-Item -LiteralPath (Join-Path $env:SystemRoot 'System32\PING.EXE') -Destination (Join-Path $payload 'ewer-browser.exe')
+$shellPath = (Get-Process -Id $PID).Path
+$base = Join-Path $Work "profile $viet"
+New-Item -ItemType Directory -Force -Path $base | Out-Null
+$root = Join-Path $base 'EwerBrowser'
+$exe = Join-Path $root 'app\ewer-browser.exe'
+$running = @()
+
+function Invoke-Script($Script, $Base, $From = $Work, [switch]$ThroughCmd) {
+    $env:LOCALAPPDATA = $Base
+    Push-Location -LiteralPath $From
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        if ($ThroughCmd) { $output = & "$env:SystemRoot\System32\cmd.exe" /d /c "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $Script 2>&1 }
+        else { $output = & $shellPath -NoProfile -ExecutionPolicy Bypass -File $Script 2>&1 }
+        # Windows PowerShell wraps error text at the console width.
+        return [pscustomobject]@{ Code = $LASTEXITCODE; Text = (($output | ForEach-Object { "$_" }) -join '') -replace '\s+', ' ' }
+    } finally {
+        $ErrorActionPreference = $previousPreference
+        Pop-Location
+        $env:LOCALAPPDATA = $realLocal
+    }
+}
+# Process.Start takes paths literally. Start-Process treats brackets as wildcards.
+function Start-Literal($File, $Arguments, $From) {
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = $File
+    $info.Arguments = $Arguments
+    $info.WorkingDirectory = $From
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    return [Diagnostics.Process]::Start($info)
+}
+function Start-Installed {
+    $process = Start-Literal $exe '-t 127.0.0.1' $Work
+    Start-Sleep -Milliseconds 700
+    if ($process.HasExited) { throw 'The stand-in program did not keep running.' }
+    return $process
+}
+function Stop-Installed {
+    foreach ($process in $script:running) { if (!$process.HasExited) { $process.Kill(); $process.WaitForExit() } }
+    $script:running = @()
+}
+
+try {
+    $install = Join-Path $payload 'install.ps1'
+    $uninstall = Join-Path $payload 'uninstall.ps1'
+    $run = Invoke-Script $install $base
+    Check "first install ($($run.Text))" ($run.Code -eq 0 -and (Test-Path -LiteralPath $exe) -and (Test-Path -LiteralPath $hostKey))
+    $token = [IO.File]::ReadAllText((Join-Path $root 'agent.token'))
+    $run = Invoke-Script $install $base
+    Check "reinstall keeps the token ($($run.Text))" ($run.Code -eq 0 -and [IO.File]::ReadAllText((Join-Path $root 'agent.token')) -eq $token)
+
+    $running += Start-Installed
+    $run = Invoke-Script $install $base
+    Check "update while the old program runs succeeds ($($run.Text))" ($run.Code -eq 0 -and $run.Text -match 'Installed Ewer Browser' -and (Test-Path -LiteralPath $exe))
+    Stop-Installed
+    $run = Invoke-Script $install $base
+    $leftovers = @(Get-ChildItem -LiteralPath $root -Force | Where-Object Name -Like '.previous-*')
+    Check "next install clears the old copy ($($run.Text))" ($run.Code -eq 0 -and $leftovers.Count -eq 0)
+
+    $running += Start-Installed
+    $run = Invoke-Script $uninstall $base
+    Check "uninstall while running explains and changes nothing ($($run.Text))" ($run.Code -ne 0 -and
+        $run.Text -match 'exit running MCP clients' -and (Test-Path -LiteralPath $exe) -and
+        (Test-Path -LiteralPath $hostKey) -and (Test-Path -LiteralPath (Join-Path $root 'mcp-config.json')))
+    Stop-Installed
+
+    $run = Invoke-Script (Join-Path $root 'app\uninstall.ps1') $base
+    Check "installed copy of the uninstaller works ($($run.Text))" ($run.Code -eq 0 -and !(Test-Path -LiteralPath $root) -and !(Test-Path -LiteralPath $hostKey))
+
+    $run = Invoke-Script $install $base
+    $env:LOCALAPPDATA = $base
+    try {
+        $inside = Start-Literal $shellPath '-NoProfile -ExecutionPolicy Bypass -File uninstall.ps1' (Join-Path $root 'app')
+        $inside.WaitForExit()
+    } finally { $env:LOCALAPPDATA = $realLocal }
+    Check "uninstall started inside the app folder works (exit $($inside.ExitCode))" ($inside.ExitCode -eq 0 -and !(Test-Path -LiteralPath $root))
+
+    # A first install can stop after creating the folder and before claiming it.
+    New-Item -ItemType Directory -Force -Path $root | Out-Null
+    Get-ChildItem -LiteralPath $root -Force | Remove-Item -Recurse -Force
+    $run = Invoke-Script $install $base
+    Check "install recovers from an empty folder ($($run.Text))" ($run.Code -eq 0 -and (Test-Path -LiteralPath $exe))
+    $null = Invoke-Script $uninstall $base
+    New-Item -ItemType Directory -Force -Path $root | Out-Null
+    Get-ChildItem -LiteralPath $root -Force | Remove-Item -Recurse -Force
+    $run = Invoke-Script $uninstall $base
+    Check "uninstall removes an empty folder ($($run.Text))" ($run.Code -eq 0 -and !(Test-Path -LiteralPath $root))
+
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        # Windows PowerShell started from a pwsh window inherits pwsh's module path.
+        $run = Invoke-Script $install $base -ThroughCmd
+        Check "Windows PowerShell started under pwsh installs ($($run.Text))" ($run.Code -eq 0 -and (Test-Path -LiteralPath $exe))
+        $run = Invoke-Script $uninstall $base -ThroughCmd
+        Check "Windows PowerShell started under pwsh uninstalls ($($run.Text))" ($run.Code -eq 0 -and !(Test-Path -LiteralPath $root))
+    }
+
+    # A source download without Rust says what to do.
+    $source = Join-Path $Work "source $viet"
+    Copy-Item -LiteralPath $payload -Destination $source -Recurse
+    Remove-Item -LiteralPath (Join-Path $source 'ewer-browser.exe')
+    [IO.File]::WriteAllText((Join-Path $source 'Cargo.toml'), '')
+    $realPath = $env:PATH
+    $env:PATH = Join-Path $env:SystemRoot 'System32'
+    try { $run = Invoke-Script (Join-Path $source 'install.ps1') $base } finally { $env:PATH = $realPath }
+    Check "source install without Rust points to the release ($($run.Text))" ($run.Code -ne 0 -and $run.Text -match 'release ZIP')
+} finally {
+    Stop-Installed
+    if (Test-Path -LiteralPath $hostKey) {
+        if ((Get-Item -LiteralPath $hostKey).GetValue('') -like "*$(Split-Path $Work -Leaf)*") { Remove-Item -LiteralPath $hostKey }
+    }
+}
 
 Remove-Item -LiteralPath $Work -Recurse -Force
 "$script:failed failed"

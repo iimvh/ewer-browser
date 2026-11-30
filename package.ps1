@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param([string]$Toolchain = 'stable-x86_64-pc-windows-gnu')
 . (Join-Path $PSScriptRoot 'deployment.ps1')
-Push-Location $PSScriptRoot
+Push-Location -LiteralPath $PSScriptRoot
 try {
     $null = Get-ExtensionOrigin (Join-Path $PSScriptRoot 'extension\manifest.json')
     $manifest = Get-Content -Raw -LiteralPath 'extension\manifest.json' | ConvertFrom-Json
@@ -17,8 +17,11 @@ try {
     $stage = Join-Path $dist ('.package-' + [Guid]::NewGuid().ToString('N'))
     try {
         Copy-Payload $PSScriptRoot $stage $binary
-        $hashes = @(Get-PayloadFiles $stage | Sort-Object FullName | ForEach-Object {
-            (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash + '  ' + $_.FullName.Substring($stage.Length + 1)
+        # Ordinal order, so both PowerShell editions give the same release the same name.
+        $names = [string[]]@(Get-PayloadFiles $stage | ForEach-Object { $_.FullName.Substring($stage.Length + 1) })
+        [Array]::Sort($names, [StringComparer]::Ordinal)
+        $hashes = @($names | ForEach-Object {
+            (Get-FileHash -LiteralPath (Join-Path $stage $_) -Algorithm SHA256).Hash + '  ' + $_
         })
         $hashPath = Join-Path $stage 'SHA256SUMS.txt'
         [IO.File]::WriteAllLines($hashPath, [string[]]$hashes, $utf8)

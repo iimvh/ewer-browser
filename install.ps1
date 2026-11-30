@@ -6,7 +6,10 @@ param()
 $binary = Join-Path $PSScriptRoot 'ewer-browser.exe'
 if (!(Test-Path -LiteralPath $binary -PathType Leaf)) {
     if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Cargo.toml'))) { throw 'Extract the complete release ZIP first.' }
-    Push-Location $PSScriptRoot
+    if (!(Get-Command cargo -ErrorAction SilentlyContinue)) {
+        throw 'This folder is the source code. Download the release ZIP, or install Rust and run install.ps1 again.'
+    }
+    Push-Location -LiteralPath $PSScriptRoot
     try {
         & cargo +stable-x86_64-pc-windows-gnu build --release --locked
         if ($LASTEXITCODE -ne 0) { throw 'Rust release build failed.' }
@@ -16,9 +19,11 @@ if (!(Test-Path -LiteralPath $binary -PathType Leaf)) {
 $origin = Get-ExtensionOrigin (Join-Path $PSScriptRoot 'extension\manifest.json')
 $null = Get-HostRegistration
 
-if (Test-Path -LiteralPath $installRoot) { Assert-InstallOwner }
+Assert-PlainPath $installRoot
+# An empty folder is what a first install leaves if it stops before claiming it.
+if ((Test-Path -LiteralPath $installRoot) -and !(Test-EmptyDirectory $installRoot)) { Assert-InstallOwner }
 else {
-    New-Item -Path $installRoot -ItemType Directory | Out-Null
+    [IO.Directory]::CreateDirectory($installRoot) | Out-Null
     # Secure the parent before creating a token. New files inherit only the user's ACE.
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
     $acl = New-Object Security.AccessControl.DirectorySecurity
@@ -26,7 +31,7 @@ else {
     $acl.SetAccessRuleProtection($true, $false)
     $ace = New-Object Security.AccessControl.FileSystemAccessRule($sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')
     $acl.AddAccessRule($ace)
-    Set-Acl -LiteralPath $installRoot -AclObject $acl
+    Set-ItemAccess (New-Object IO.DirectoryInfo($installRoot)) $acl
     [IO.File]::WriteAllText($ownerFile, $ownerStamp, $utf8)
 }
 $lockPath = Join-Path $installRoot '.install-lock'
@@ -54,7 +59,7 @@ try {
         [IO.File]::WriteAllText($tokenPath, $hex, $utf8)
     }
     $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
-    $secretAcl = Get-Acl -LiteralPath $tokenPath
+    $secretAcl = Get-ItemAccess (New-Object IO.FileInfo($tokenPath))
     $rules = $secretAcl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])
     if ($rules.Count -ne 1 -or $rules[0].IdentityReference -ne $sid -or $rules[0].AccessControlType -ne 'Allow') {
         throw "The token ACL must grant access only to the current user: $tokenPath"
@@ -77,6 +82,11 @@ try {
     $published = $true
     Write-JsonFile $config @{mcpServers = @{'ewer-browser' = @{command = $exe; args = @('mcp')}}}
     Set-HostRegistration
+    # A copy that is still running cannot be deleted. A later install or uninstall removes it.
+    foreach ($old in Get-ChildItem -LiteralPath $installRoot -Force -Directory | Where-Object Name -Match $leftoverName) {
+        try { Remove-DeploymentTree $installRoot $old.FullName }
+        catch { [Console]::Error.WriteLine("An old copy is still in use. Disconnect the extension and exit MCP clients before you rely on the update: $($old.FullName)") }
+    }
 } catch {
     if ($published) { Remove-DeploymentTree $installRoot $appPath }
     if ($movedOld) { [IO.Directory]::Move($previous, $appPath) }
@@ -85,7 +95,6 @@ try {
     try { if (Test-Path -LiteralPath $stage) { Remove-DeploymentTree $installRoot $stage } }
     finally { $lock.Dispose() }
 }
-if ($movedOld) { Remove-DeploymentTree $installRoot $previous }
 [Console]::Error.WriteLine("Installed Ewer Browser for this Windows user. MCP config: $config")
 [Console]::Error.WriteLine("In the intended Chrome profile, open chrome://extensions, enable Developer mode, and Load unpacked: $(Join-Path $appPath 'extension')")
 [Console]::Error.WriteLine("If this extension is already loaded from that directory, click Reload. Open Ewer Browser and click Connect.")
