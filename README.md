@@ -94,8 +94,15 @@ Each MCP connection gets its own group with a tab count in the label. When the c
 | `press_key` | `tab, key` | Sends a key or key combination, for example `Enter` or `Control+a` |
 | `scroll` | `tab`, `pixels` or `uid` | Scrolls by a signed pixel count or to an element, then returns a snapshot of the new area |
 | `navigate` | `tab, url` | Opens an HTTP or HTTPS URL, or goes `back` or `forward`, then returns a snapshot |
+| `upload_file` | `tab, uid, path` | Attaches a local file through a file input or the button that opens one, then reports what changed |
 | `screenshot` | `tab` | JPEG image of the visible area |
 | `close_tab` | `tab` | Closes the agent's tab |
+
+`upload_file` is off by default. To turn it on, set `EWER_BROWSER_UPLOAD_ROOTS` in the MCP server's environment to the folders agents may upload from. Separate several folders with `;`. For example, in your MCP client configuration:
+
+```json
+"env": { "EWER_BROWSER_UPLOAD_ROOTS": "C:\\Users\\you\\uploads" }
+```
 
 A snapshot is an outline in document order, indented by structure. An actionable element starts its line with a handle, for example `[e42] button "Save"`. A link inside a paragraph stays inline as `[Mozilla](e16)`. Handles stay valid until the page navigates, so an agent can reuse them without taking another snapshot.
 
