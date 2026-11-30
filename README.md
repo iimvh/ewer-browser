@@ -1,98 +1,124 @@
-# Browser Kernel cho Windows
+# Ewer Browser for Windows
 
-Browser Kernel cho phép các agent MCP thao tác trên Chrome trong profile bạn chọn. Mỗi agent có nhóm tab riêng. Bạn xem agent làm việc trực tiếp: con trỏ **Kernel** lướt tới phần tử, khung sáng bao quanh đích, nhãn ghi hành động (ví dụ `Kernel · Bấm "Issues"`), chữ hiện dần khi agent nhập, và viền xanh quanh trang khi agent đang thao tác. Tab agent đang dùng được đưa lên trước, trừ khi bạn đang ở một tab của mình. Nhóm tab có dấu ▶ khi agent đang chạy, và popup tiện ích ghi thao tác hiện tại. Bạn có thể ngắt tất cả agent từ biểu tượng tiện ích.
+Ewer Browser lets MCP agents operate Chrome in a profile you choose. Each agent gets its own tab group. You watch the agent work in the page. A cursor glides to the target element, a frame outlines it, and a tag names the action, for example `Bấm “Issues”` ("Click Issues"). Typed text appears character by character, and a teal border surrounds the page while the agent controls it. Ewer Browser brings the agent's tab to the front unless you are on one of your own tabs. The tab group shows ▶ while the agent is running, and the extension popup shows the current action. You can disconnect all agents from the extension icon.
 
-## Cài bản Windows x64
+The extension interface is in Vietnamese. This guide quotes each label as it appears and adds the English meaning.
 
-1. Giải nén toàn bộ bản phát hành vào một thư mục.
-2. Chạy `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` trong thư mục đó. Tham số ExecutionPolicy chỉ áp dụng cho lần chạy này. Bộ cài dùng tài khoản Windows hiện tại.
-3. Mở `chrome://extensions` trong profile muốn dùng. Bật **Developer mode**, chọn **Load unpacked** và chọn thư mục `%LOCALAPPDATA%\BrowserKernel\app\extension`. Nếu đang dùng bản thử mang tên **Browser Kernel tab groups**, tắt bản thử.
-4. Mở tiện ích **Browser Kernel**. Bấm **Kết nối profile này**. Khi thấy **Đã kết nối**, agent có thể bắt đầu mở tab. Chrome có thể hiện thanh báo debugger khi agent đọc hoặc thao tác trên một tab.
-5. Trong agent có hỗ trợ MCP qua stdio, dùng cấu hình ở `%LOCALAPPDATA%\BrowserKernel\mcp-config.json`. Cấu hình trỏ đến `browser-kernel.exe mcp`. Có thể chạy nhiều client cùng lúc.
+## Install on Windows x64
 
-Để thử với Claude Code từ PowerShell sau khi kết nối profile:
+1. Extract the whole release into a folder.
+2. In that folder, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1`. The `ExecutionPolicy` parameter applies to this run only. The installer installs for the current Windows account.
+3. Open `chrome://extensions` in the profile you want to use. Turn on **Developer mode**, choose **Load unpacked**, and select the folder `%LOCALAPPDATA%\EwerBrowser\app\extension`.
+4. Open the **Ewer Browser** extension and click **Kết nối profile này** (connect this profile). Agents can open tabs once it shows **Đã kết nối** (connected). Chrome may show a debugger banner while an agent reads or operates a tab.
+5. In an agent that supports MCP over stdio, use the configuration in `%LOCALAPPDATA%\EwerBrowser\mcp-config.json`. It points to `ewer-browser.exe mcp`. Several clients can run at the same time.
+
+To try it with Claude Code from PowerShell after you connect a profile:
 
 ```powershell
-claude -p --model haiku --effort low --strict-mcp-config --mcp-config "$env:LOCALAPPDATA\BrowserKernel\mcp-config.json" "Dùng browser-kernel mở https://github.com/cordiverse/cordis, đọc tiêu đề trang rồi đóng tab đó."
+claude -p --model haiku --effort low --strict-mcp-config --mcp-config "$env:LOCALAPPDATA\EwerBrowser\mcp-config.json" "Use ewer-browser to open https://github.com/cordiverse/cordis, read the page title, then close that tab."
 ```
 
-## Chat trong Chrome
+## Upgrade from Browser Kernel
 
-Bấm biểu tượng Browser Kernel rồi chọn **Mở chat với agent** để mở side panel. Gõ yêu cầu, ví dụ "Mở github.com/trending và tóm tắt 5 repo đầu". Chữ trả lời hiện dần. Mỗi thao tác của agent là một dòng trong panel (bấm vào dòng để xem kết quả) và diễn ra ngay trên tab trong nhóm của agent. **Dừng** kết thúc lượt đang chạy, **Mới** mở cuộc trò chuyện mới. Các câu hỏi tiếp theo nối vào cùng hội thoại, và đóng panel không làm mất nội dung.
+This project was named Browser Kernel. The new installer uses a different install folder and native host name, so it does not replace an old installation.
 
-Mỗi lần gửi, tab bạn đang xem trong cửa sổ đó được chia sẻ cho cuộc chat, nên agent thao tác ngay trên trang bạn đang mở, ví dụ "tìm tokio trên trang này". Tab của bạn không bị kéo vào nhóm. Tab agent tự mở nằm trong một nhóm **Chat** duy nhất. Tab, mã tab và mã phần tử giữ hiệu lực qua các lượt của cùng cuộc chat. Bấm **Mới** để giải phóng các tab khỏi agent và gỡ nhóm. Các tab vẫn mở.
+1. Disconnect the old extension and exit running MCP clients.
+2. Delete or move `%LOCALAPPDATA%\BrowserKernel\chat` if it exists. The old uninstaller stops when it finds extra folders.
+3. From a folder outside the installation, run `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\BrowserKernel\app\uninstall.ps1"`.
+4. Remove **Browser Kernel** in `chrome://extensions`. Also disable the trial extension **Browser Kernel tab groups** if you have it.
+5. Install Ewer Browser with the steps above and update your MCP client configuration to the `ewer-browser` server.
 
-Panel dùng Claude Code CLI (`claude`) hoặc Codex CLI (`codex`) đã đăng nhập và có trên PATH. Chọn agent, model và mức Thinking ngay trong panel. Danh sách model Codex lấy từ `~/.codex/models_cache.json` hoặc từ `CODEX_HOME` nếu đã đặt. Thinking để **Mặc định** dùng mức của CLI.
+## Chat in Chrome
 
-Gõ `/` ở đầu ô chat để xem lệnh của agent đang chọn. Dùng ↑, ↓ và Enter hoặc bấm vào lệnh. Cả hai có `/model`. Codex có `/status` và `/new`. Claude có `/effort`, `/clear` và `/compact`. Lệnh `/compact` dùng phiên Claude hiện tại. `/new` và `/clear` mở chat mới trong cùng workspace.
+Click the Ewer Browser icon and choose **Mở chat với agent** (open agent chat) to open the side panel. Type a request, for example "Open github.com/trending and summarize the first 5 repositories". The reply streams in. Each agent action is one row in the panel, and you click a row to see its result. The action happens in a tab in the agent's group. **Dừng** (stop) ends the running turn and **Mới** (new) starts a new conversation. Follow-up questions continue the same conversation, and closing the panel keeps its content.
 
-Khi chưa chọn workspace, host chạy CLI tại `%LOCALAPPDATA%\BrowserKernel\chat` với các công cụ trình duyệt của Browser Kernel. Chế độ này tắt shell và dùng quyền đọc cho Codex. Codex dùng cấu hình MCP tường minh và `--ignore-user-config` trong cả hai chế độ. **Dừng** kết thúc cây tiến trình của lượt, kể cả CLI khởi chạy qua npm `.cmd`.
+Each time you send a message, Ewer Browser shares the tab you are viewing in that window with the chat. The agent can then act on the page you have open, for example "find tokio on this page". Your tab stays outside the agent's group. Tabs the agent opens go into a single **Chat** group. Tabs, tab handles and element handles stay valid across turns of the same chat. **Mới** releases the tabs from the agent and removes the group. The tabs stay open.
 
-### Coding trong workspace
+The panel uses the Claude Code CLI (`claude`) or the Codex CLI (`codex`). The CLI must be signed in and on `PATH`. You choose the agent, model and Thinking level in the panel. The Codex model list comes from `~/.codex/models_cache.json`, or from `CODEX_HOME` if you set it. The **Mặc định** (default) Thinking option uses the CLI's own level.
 
-Trên Windows, bấm **Thêm thư mục** để chọn dự án, rồi chọn **Codex** hoặc **Claude Code** trong ô **Agent**. Cả hai có thể đọc, sửa file, chạy lệnh và thao tác tab Chrome. Panel hiển thị **Toàn quyền CLI · Không hỏi duyệt**. CLI chạy trong thư mục đã xác thực với các quyền của tài khoản Windows đang chạy host. Các quyền đó có thể bao gồm đọc hoặc ghi ngoài workspace. Cấu hình MCP vẫn nằm trong thư mục Browser Kernel. Filesystem phải cung cấp mã nhận dạng thư mục ổn định để host cho phép chạy coding.
+Type `/` at the start of the chat box to see the selected agent's commands. Pick one with the Up, Down and Enter keys, or click it. Both agents have `/model`. Codex has `/status` and `/new`. Claude has `/effort`, `/clear` and `/compact`. `/compact` acts on the current Claude session. `/new` and `/clear` start a new chat in the same workspace.
 
-Với đường dẫn mạng UNC, dùng launcher `claude.exe`. Nếu Claude Code chạy qua `claude.cmd`, chọn workspace qua ổ mạng đã ánh xạ.
+Without a selected workspace, the host runs the CLI in `%LOCALAPPDATA%\EwerBrowser\chat` with the Ewer Browser tools. This mode turns off the shell and gives Codex read permissions. In both modes, Codex gets an explicit MCP configuration and `--ignore-user-config`. **Dừng** ends the turn's process tree, including a CLI started through an npm `.cmd` launcher.
 
-Panel lưu danh sách thư mục và một chat theo profile. Bạn có thể đổi agent giữa các lượt. Panel giữ workspace và lịch sử hiển thị, còn agent mới bắt đầu một phiên CLI riêng. Khi chuyển workspace sau khi đã có tin nhắn, chọn **Mở chat mới** để bắt đầu chat trong thư mục mới. **Chọn lại thư mục** phục hồi đường dẫn dự án. **Bỏ khỏi danh sách** chỉ gỡ mục đã lưu. **Tab đích** hiển thị tab đang mở trong cửa sổ gửi và giữ đúng tab đó trong lượt. Mở từng bước trong nhật ký để xem file sửa, lệnh, output, mã thoát và kết quả thao tác trình duyệt.
+### Code in a workspace
 
-### Nghiệm thu Windows
+On Windows, click **Thêm thư mục** (add folder) to pick a project, then choose **Codex** or **Claude Code** in the **Agent** field. Both can read and edit files, run commands and operate Chrome tabs. The panel shows **Toàn quyền CLI · Không hỏi duyệt** (full CLI access, no approval prompts).
 
-Cài native host và extension cùng phiên bản. Chạy `codex login status` và kiểm tra Codex đã có danh sách model. Mở một bản thử của dự án `storefront`, chạy dev server của dự án, rồi mở `http://localhost:3000/login` trong Chrome.
+The CLI runs in the validated folder with the permissions of the Windows account that runs the host. Those permissions may allow reads and writes outside the workspace. The MCP configuration stays in the Ewer Browser folder. The host allows coding only on a filesystem that provides a stable folder identifier.
 
-| Kịch bản | Kết quả mong đợi |
+For a UNC network path, use the `claude.exe` launcher. If Claude Code runs through `claude.cmd`, select the workspace through a mapped network drive.
+
+The panel stores the folder list and one chat per Chrome profile. You can switch agents between turns. The panel keeps the workspace and visible history, and the new agent starts its own CLI session. If you switch workspaces after sending messages, choose **Mở chat mới** (open new chat) to start a chat in the new folder.
+
+- **Chọn lại thư mục** (select folder again) restores a project path.
+- **Bỏ khỏi danh sách** (remove from list) removes only the saved entry.
+- **Tab đích** (target tab) shows the open tab in the sending window. The turn keeps that tab.
+
+Open a step in the log to see file edits, commands, output, exit codes and browser results.
+
+### Windows acceptance tests
+
+Install the native host and the extension from the same version. Run `codex login status` and check that Codex has a model list. Open a test copy of a `storefront` project, start its dev server, then open `http://localhost:3000/login` in Chrome.
+
+| Scenario | Expected result |
 | --- | --- |
-| Chọn `storefront`, yêu cầu sửa nút đăng nhập, chạy test và kiểm tra tab | File đổi trong workspace. Panel hiện kết quả test và thao tác MCP theo thứ tự. Lượt tiếp theo tiếp tục cùng session. |
-| Mở hai panel ở hai cửa sổ, chọn hai tab cùng URL rồi gửi đồng thời | Hai panel thấy cùng chat và tiến độ, với preview riêng. Chỉ một lượt bắt đầu và giữ đúng tab cửa sổ gửi, kể cả khi đổi tab. |
-| Thêm, hủy, chọn lại qua junction, thêm hai thư mục trùng tên rồi gỡ một mục | Chỉ một picker mở. Các alias của cùng thư mục dùng chung mục và các dự án trùng tên vẫn hiện riêng. Hủy xác nhận giữ mục mới đã thêm. |
-| Đổi tên thư mục, thay thư mục cùng đường dẫn, ngắt SMB hoặc thử ACL không cho liệt kê | Panel hiện lý do, giữ mục đã lưu và khóa gửi cho workspace lỗi. Chọn lại thư mục hợp lệ khôi phục chat. |
-| Thử launcher `.exe` và `.cmd` với đường dẫn Unicode, khoảng trắng và UNC. Dừng trong lệnh có tiến trình con | Lệnh và file thử nghiệm nằm tại đúng workspace. **Dừng** kết thúc cây tiến trình và có thể gửi lượt mới. |
-| Dùng profile chưa chọn workspace và thử host cũ | Claude/Codex vẫn chat trình duyệt. Host cũ yêu cầu cập nhật để dùng workspace. Panel hiển thị lỗi nếu Codex thiếu, chưa sẵn sàng hoặc không tương thích. |
+| Select `storefront`, ask the agent to fix the sign-in button, run tests and check the tab | Files change in the workspace. The panel lists test results and MCP actions in order. The next turn continues the same session. |
+| Open two panels in two windows, select two tabs with the same URL, then send from both at once | Both panels show the same chat and progress, each with its own target preview. Only one turn starts, and it keeps the sending window's tab even if you switch tabs. |
+| Add a folder, cancel the picker, reselect through a junction, add two folders with the same name, then remove one | Only one picker opens. Aliases of one folder share an entry, and same-named projects stay separate. Canceling the confirmation keeps the newly added entry. |
+| Rename a folder, replace a folder at the same path, disconnect an SMB share, or deny directory listing with an ACL | The panel shows the reason, keeps the saved entry and blocks sending for that workspace. Selecting a valid folder again restores the chat. |
+| Run the `.exe` and `.cmd` launchers with paths that contain Unicode and spaces, and with UNC paths. Stop a command that has child processes | Commands and test files stay in the correct workspace. **Dừng** ends the process tree, and you can send a new turn. |
+| Use a profile with no workspace, and use an old host | Claude and Codex browser chat still works. The old host asks for an update before it allows workspaces. The panel shows an error if Codex is missing, not ready or incompatible. |
 
-Chạy `node --test tests/workspace-worker.test.mjs` để kiểm tra điều phối worker. Đặt `BROWSER_KERNEL_TEST_EXTENSION` trỏ tới thư mục `extension` rồi chạy `node verify-chat.mjs --workspace-ui` để kiểm tra giao diện bằng Chromium và dữ liệu mẫu. `node verify-chat.mjs` chạy luồng trình duyệt với host đã cài và gọi Claude lẫn Codex thật. Có thể đặt model Codex cho bài kiểm tra đó bằng `BROWSER_KERNEL_TEST_CODEX_MODEL`.
+Run these checks from the repository:
 
-## Quản lý phiên
+- `node --test tests/workspace-worker.test.mjs` tests worker coordination.
+- `node verify-chat.mjs --workspace-ui` tests the panel in Chromium with fixture data. Set `EWER_BROWSER_TEST_EXTENSION` to the `extension` folder first.
+- `node verify-chat.mjs` runs the browser flow against the installed host and calls Claude and Codex. Set `EWER_BROWSER_TEST_CODEX_MODEL` to choose the Codex model.
 
-Chọn **Ngắt kết nối** để dừng điều khiển và giải phóng debugger. Các tab vẫn mở để bạn xem tiếp. Bấm **Kết nối profile này** để cho phép phiên mới. Nếu đóng Chrome lúc đang kết nối, tiện ích thử kết nối lại khi profile khởi động. Mỗi tài khoản Windows dùng một profile kết nối tại một thời điểm trên cổng mặc định 47831. Khi chuyển profile, ngắt profile cũ trước.
+## Manage sessions
 
-Mỗi kết nối MCP nhận nhóm riêng có số tab trên nhãn. Khi client thoát, nhóm có nhãn **Finished**. Mã tab chỉ có hiệu lực trong kết nối đã tạo nó. Muốn thực hiện nhiều thao tác liên tiếp, hãy giữ tiến trình MCP của agent đang chạy. Kéo tab ra khỏi nhóm sẽ thu hồi quyền điều khiển của agent trên tab đó.
+Click **Ngắt kết nối** (disconnect) to stop control and release the debugger. The tabs stay open. Click **Kết nối profile này** to allow a new session. If you close Chrome while connected, the extension tries to reconnect when the profile starts. On the default port 47831, one profile per Windows account can be connected at a time. Disconnect the old profile before you switch.
 
-## Các lệnh MCP
+Each MCP connection gets its own group with a tab count in the label. When the client exits, the group is labeled **Finished**. A tab handle is valid only in the connection that created it. To run several actions in a row, keep the agent's MCP process running. Dragging a tab out of the group revokes the agent's control of that tab.
 
-| Lệnh | Tham số | Kết quả |
+## MCP tools
+
+| Tool | Parameters | Result |
 |---|---|---|
-| `open_tab` | `url` | Mã tab, tên nhóm và snapshot của trang đã tải |
-| `list_tabs` | Không | Mã, URL và tiêu đề các tab của kết nối hiện tại |
-| `snapshot` | `tab`, tùy chọn `find` | Dàn ý trang; với `find`, chỉ các dòng chứa chuỗi đó kèm ngữ cảnh |
-| `click`, `hover` | `tab, uid` | Bấm hoặc trỏ vào phần tử, rồi báo phần trang thay đổi |
-| `fill` | `tab, uid, value`, tùy chọn `submit` | Thay nội dung trường; `submit: true` nhấn Enter sau đó |
-| `select_option` | `tab, uid, value` | Chọn mục của `<select>` theo nhãn hoặc giá trị |
-| `press_key` | `tab, key` | Gửi phím hoặc tổ hợp, ví dụ `Enter`, `Control+a` |
-| `scroll` | `tab`, `pixels` hoặc `uid` | Cuộn theo pixel có dấu hoặc tới phần tử, rồi trả snapshot vùng mới |
-| `navigate` | `tab, url` | Chuyển tới URL HTTP(S), hoặc `back`/`forward`, rồi trả snapshot |
-| `screenshot` | `tab` | Ảnh JPEG vùng đang hiển thị |
-| `close_tab` | `tab` | Đóng tab của agent |
+| `open_tab` | `url` | Tab handle, group name and a snapshot of the loaded page |
+| `list_tabs` | None | Handles, URLs and titles of the current connection's tabs |
+| `snapshot` | `tab`, optional `find` | Page outline. With `find`, only the matching lines and their context |
+| `click`, `hover` | `tab, uid` | Clicks or hovers the element, then reports what changed |
+| `fill` | `tab, uid, value`, optional `submit` | Replaces the field content. `submit: true` presses Enter afterwards |
+| `select_option` | `tab, uid, value` | Picks a `<select>` option by label or value |
+| `press_key` | `tab, key` | Sends a key or key combination, for example `Enter` or `Control+a` |
+| `scroll` | `tab`, `pixels` or `uid` | Scrolls by a signed pixel count or to an element, then returns a snapshot of the new area |
+| `navigate` | `tab, url` | Opens an HTTP or HTTPS URL, or goes `back` or `forward`, then returns a snapshot |
+| `screenshot` | `tab` | JPEG image of the visible area |
+| `close_tab` | `tab` | Closes the agent's tab |
 
-Snapshot là dàn ý theo đúng thứ tự tài liệu, thụt lề theo cấu trúc. Phần tử thao tác được có mã ở đầu dòng, ví dụ `[e42] button "Save"`; link trong đoạn văn được viết liền câu dạng `[Mozilla](e16)`. Mã giữ hiệu lực tới khi trang chuyển, nên agent không cần chụp lại snapshot chỉ để làm mới mã.
+A snapshot is an outline in document order, indented by structure. An actionable element starts its line with a handle, for example `[e42] button "Save"`. A link inside a paragraph stays inline as `[Mozilla](e16)`. Handles stay valid until the page navigates, so an agent can reuse them without taking another snapshot.
 
-Mỗi thao tác chờ trang ổn định (chuyển trang xong, hết fetch/XHR mới, DOM ngừng thay đổi) rồi trả kết quả: toàn bộ dàn ý nếu URL đổi, chỉ các dòng thay đổi nếu không. Agent đọc ngay kết quả này thay vì gọi `snapshot` thêm một lượt. Trang lớn được cắt quanh viewport trong khoảng 20.000 ký tự (khoảng 5.500 token). Phần ngoài viewport ưu tiên phần tử thao tác được. Dùng `find` hoặc `scroll` để xem phần còn lại.
+After each action, the tool waits for the page to settle: navigation finishes, new fetch and XHR requests stop, and the DOM stops changing. It returns the full outline if the URL changed, and only the changed lines otherwise. The agent reads this result and does not need a separate `snapshot` call. Ewer Browser trims a large page around the viewport to about 20,000 characters, roughly 5,500 tokens. Outside the viewport, it keeps actionable elements first. Use `find` or `scroll` to see the rest.
 
-Tab do trang mở bằng `target=_blank` được đưa vào nhóm của agent, và kết quả thao tác ghi mã tab mới. Iframe khác nguồn, giao diện Chrome và các thành phần không có trong cây truy cập nằm ngoài phạm vi thao tác phần tử của bản này.
+A tab that a page opens with `target=_blank` joins the agent's group, and the action result includes its new handle. This version cannot act on elements in cross-origin iframes, in the Chrome interface, or outside the accessibility tree.
 
-Đo hiệu năng bằng `node bench.mjs` sau khi cài: bảng ghi thời gian và số token của từng bước trên Wikipedia, GitHub và docs.rs.
+Run `node bench.mjs` after installing to measure performance. It prints the time and token count of each step on Wikipedia, GitHub and docs.rs.
 
-## Quyền và dữ liệu
+## Permissions and data
 
-Chrome khởi chạy chương trình Rust bằng Native Messaging. Tiện ích dùng `chrome.debugger` trên tab do agent mở. Bộ cài đăng ký một native host cho đúng ID tiện ích trong HKCU. Host kiểm tra client qua localhost bằng khóa riêng của người dùng Windows. Các chương trình chạy cùng tài khoản có thể đọc khóa nếu có quyền của người dùng đó. Chỉ kết nối agent bạn tin cậy với profile có tài khoản đã đăng nhập. Client MCP quyết định nội dung nào được chuyển cho mô hình.
+Chrome starts the Rust program through Native Messaging. The extension uses `chrome.debugger` on tabs the agent opens or receives from a chat. The installer registers a native host in `HKCU` for the one extension ID. The host authenticates localhost clients with a key owned by the Windows user. Programs that run under the same account and have that user's permissions can read the key. Connect only agents you trust to a profile with signed-in accounts. The MCP client decides which content it sends to the model.
 
-Cấu hình remote debugging trong `chrome://inspect` không cần bật. Khi Chrome hiển thị thanh báo debugger, nút **Cancel** có thể dừng quyền điều khiển. Bản phát hành dạng ZIP chưa ký số và dùng tiện ích unpacked.
+You do not need to turn on remote debugging in `chrome://inspect`. The **Cancel** button on Chrome's debugger banner stops control. The ZIP release is unsigned and uses an unpacked extension.
 
-## Cập nhật và gỡ
+## Update and uninstall
 
-Ngắt kết nối rồi thoát các client MCP. Chạy `install.ps1` của bản mới và nhấn **Reload** ở tiện ích trong Chrome. Bộ cài giữ nguyên khóa. Để gỡ, chạy `uninstall.ps1` từ thư mục đã giải nén và xóa tiện ích trong Chrome.
+To update, disconnect, exit your MCP clients, run the new `install.ps1`, and click **Reload** on the extension in Chrome. The installer keeps the key.
 
-## Build và kiểm chứng từ mã nguồn
+To uninstall, run `uninstall.ps1` from the extracted folder and remove the extension in Chrome. The uninstaller stops when the install folder contains files it does not manage, such as the `chat` folder. Move them first.
 
-Chạy `powershell -NoProfile -File .\package.ps1` để build Rust release bằng toolchain GNU Windows x64. Thư mục `target\dist` chứa ZIP và SHA-256. Lõi quản lý vòng đời component và service theo ý tưởng của [Cordis](https://github.com/cordiverse/cordis).
+## Build and verify from source
 
-Sau khi cài bản vừa build, chạy `node verify-product.mjs` từ repo. Bài kiểm tra dùng một profile Chromium tạm, GitHub và docs.rs. Đặt `BROWSER_KERNEL_TEST_CHROMIUM` nếu Chromium nằm ngoài vị trí Playwright đã cấu hình trên máy này. Thêm `--haiku` để chạy cả Claude CLI. Node chỉ cần cho bài kiểm tra này. Xem tài liệu Chrome về [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) và [quyền debugger](https://developer.chrome.com/docs/extensions/reference/api/debugger).
+Run `powershell -NoProfile -File .\package.ps1` to build the Rust release with the GNU Windows x64 toolchain. It writes the ZIP and its SHA-256 file to `target\dist`. Run `cargo +stable-x86_64-pc-windows-gnu test --locked` to run the Rust tests. The component and service lifecycle in the Rust library follows ideas from [Cordis](https://github.com/cordiverse/cordis).
+
+After you install a fresh build, run `node verify-product.mjs` from the repository. The check uses a temporary Chromium profile, GitHub and docs.rs. Set `EWER_BROWSER_TEST_CHROMIUM` if Chromium is not in the default Playwright location. Add `--haiku` to also run the Claude CLI. Only these `.mjs` scripts and tests need Node. See Chrome's documentation on [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) and [the debugger permission](https://developer.chrome.com/docs/extensions/reference/api/debugger).
