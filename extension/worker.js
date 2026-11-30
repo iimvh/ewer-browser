@@ -282,9 +282,9 @@ async function run(s, packet) {
   checkOwner();
   if (name === 'close_tab') {
     // Unsaved input is discarded in a tab the agent opened, never in the user's own tab.
-    await closeTab(id, !entry.shared, entry.controller.signal);
+    const outcome = await closeTab(id, !entry.shared, entry.controller.signal);
     removeOwned(id);
-    return message('Tab closed');
+    return message(outcome);
   }
   if (name !== 'screenshot') await reveal(id, checkOwner).catch(() => {});
   checkOwner();

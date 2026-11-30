@@ -15,7 +15,12 @@ import {fileURLToPath} from 'node:url';
 const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM
   || join(process.env.LOCALAPPDATA, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
 
+// Big enough that reading it takes seconds, with a component that changes inside a shadow root.
+const rows = count => '<table id=t></table><script>t.innerHTML=Array.from({length:' + count +
+  '},(_,i)=>"<tr><td><a href=#r"+i+">Row "+i+"</a></td><td><input aria-label=Note"+i+"></td></tr>").join("")</script>';
 const pages = {
+  large: '<title>Large</title><button onclick="setTimeout(()=>box.shadowRoot.innerHTML=\'<a href=#new>Fresh from shadow</a>\',2500)">Load later</button><div id=box></div><script>box.attachShadow({mode:"open"}).innerHTML="<p>Waiting</p>"</script>' + rows(3000),
+  frozen: '<title>Frozen</title><button onclick="setTimeout(()=>{const end=Date.now()+8000; while (Date.now()<end);},300)">Freeze</button><script>addEventListener("beforeunload",()=>{})</script>',
   plain: '<title>Plain</title><p>Plain page</p><a href="/second">Second page</a>',
   second: '<title>Second</title><p>Second page</p>',
   dialogs: `<title>Dialogs</title>
@@ -113,6 +118,10 @@ globalThis.__test = {dispatch, sessions, owners, state,
   server = createServer(async (req, res) => {
     const name = new URL(req.url, 'http://x').pathname.slice(1);
     if (name === 'delayed') await wait(3000);
+    if (name === 'download') {
+      res.writeHead(200, {'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="file.bin"'});
+      return res.end('data');
+    }
     res.writeHead(200, {'content-type': 'text/html; charset=utf-8'});
     res.end('<!doctype html>' + (pages[name] ?? '<title>Delayed</title>done'));
   }).listen(0, '127.0.0.1');
@@ -294,6 +303,37 @@ test('a page too large to read answers within the host deadline and keeps the ta
   assert(Date.now() - started < 45000, 'took ' + (Date.now() - started) + ' ms');
   assert.equal(opened.error, false, opened.text);
   assert.match(opened.text, /"tab":"[\s\S]*too large to read/);
+});
+
+test('reading an unchanged large page again is fast, and a shadow root change is still seen', async () => {
+  const {tab, text} = await open('large', '/large');
+  await call('large', 'click', {tab, uid: uid(text, /Load later/)}, 60000);
+  const timed = async () => {
+    const started = Date.now();
+    const reply = await call('large', 'snapshot', {tab, find: 'Fresh from shadow'}, 60000);
+    return {ms: Date.now() - started, text: reply.text};
+  };
+  await wait(3000);
+  const changed = await timed();
+  assert.match(changed.text, /link "Fresh from shadow"/);
+  const again = await timed();
+  assert.match(again.text, /link "Fresh from shadow"/);
+  assert(again.ms < Math.max(500, changed.ms / 4), 'first read ' + changed.ms + ' ms, unchanged read ' + again.ms + ' ms');
+});
+
+test('closing a tab whose page is busy does not claim that it stayed open', async () => {
+  const {tab, text} = await open('frozen', '/frozen');
+  await call('frozen', 'click', {tab, uid: uid(text, /Freeze/)});
+  await wait(500);
+  const closed = await call('frozen', 'close_tab', {tab}, 45000);
+  assert.equal(closed.error, false, closed.text);
+  await until(async () => !(await cdp('Target.getTargets')).targetInfos.some(t => t.url === origin + '/frozen'), 'the tab stayed open');
+});
+
+test('opening a download says that it is a download', async () => {
+  const reply = await call('download', 'open_tab', {url: origin + '/download'});
+  assert.equal(reply.error, true);
+  assert.match(reply.text, /Destination started a download/);
 });
 
 test('the reason the host cannot start reaches the popup', async () => {

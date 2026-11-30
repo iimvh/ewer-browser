@@ -8,6 +8,8 @@ const indicatorExpression = lifetime => '('+showControlIndicator.toString()+')('
 const BUDGET = 20000;
 // Below the host's 45 s deadline, so the agent hears why instead of timing out.
 const COMMAND_LIMIT = 30000;
+// An outline that took this long to build is worth reusing while the page is unchanged.
+const SLOW_BUILD = 400;
 const TOO_LARGE = 'This page is too large to read in time. Use screenshot to look at it.';
 
 function within(promise,limit,reason) {
@@ -21,7 +23,8 @@ function command(tabId,method,params={}) {
   if (!state || state.signal?.aborted) throw Error('Browser control stopped.');
   return within(chrome.debugger.sendCommand({tabId},method,params),COMMAND_LIMIT,
     method==='Accessibility.getFullAXTree' || method==='DOMSnapshot.captureSnapshot'
-      ? TOO_LARGE : 'Chrome did not answer. The page may be busy or showing a dialog.');
+      ? TOO_LARGE : method==='Page.navigate' ? 'The website did not respond in time.'
+      : 'Chrome did not answer. The page may be busy or showing a dialog.');
 }
 
 export function forget(tabId) {
@@ -45,6 +48,7 @@ function newDocument(state) {
   state.nodes.clear();
   state.names.clear();
   state.last=null;
+  state.outline=null;
   state.page=null;
   state.committed++;
 }
@@ -60,6 +64,7 @@ const dialogOutcomes={
 function answerDialog(tabId,state) {
   const {type,message:text}=state.dialog;
   const accept=type==='alert' || type==='beforeunload' && state.discarding;
+  if (type==='beforeunload' && !accept) state.kept=true;
   if (!accept || type==='alert') {
     state.notes.push('The page opened a '+type+' dialog'+(text?': '+JSON.stringify(clean(text,200)):'')+'. '+dialogOutcomes[type]);
   }
@@ -117,7 +122,7 @@ async function attach(tabId,signal) {
     throw Error('Browser control stopped.');
   }
   const state = {nodes:new Set(), names:new Map(), world:null, last:null, committed:0, pending:false,
-    inflight:new Map(), mainFrame:null, signal, dialog:null, running:false, discarding:false, notes:[]};
+    inflight:new Map(), mainFrame:null, signal, dialog:null, running:false, discarding:false, kept:false, notes:[]};
   attached.set(tabId,state);
   try {
     await command(tabId,'Page.enable');
@@ -300,8 +305,25 @@ async function pageInfo(tabId,state) {
         if (records.some(r=>!(ours(r.target) || r.type==='childList' && [...r.addedNodes,...r.removedNodes].every(ours)))) watch.last=performance.now();
       }).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
     }
+    // The document observer does not see inside shadow roots, so watch the open ones too,
+    // including any attached since the last look.
+    const shadows=globalThis.__ewerShadows||={seen:new WeakSet(),
+      observer:new MutationObserver(()=>{ globalThis.__ewerMutations.last=performance.now(); })};
+    const visit=root=>{
+      for (const element of root.querySelectorAll('*')) {
+        const shadow=element.shadowRoot;
+        if (!shadow) continue;
+        if (!shadows.seen.has(shadow)) {
+          shadows.seen.add(shadow);
+          shadows.observer.observe(shadow,{subtree:true,childList:true,attributes:true,characterData:true});
+          globalThis.__ewerMutations.last=performance.now();
+        }
+        visit(shadow);
+      }
+    };
+    visit(document);
     return {url:location.href,title:document.title,y:Math.round(scrollY),vh:innerHeight,
-      height:Math.round(document.documentElement.scrollHeight)};
+      height:Math.round(document.documentElement.scrollHeight),stamp:globalThis.__ewerMutations.last};
   });
 }
 function render(lines,keep) {
@@ -370,17 +392,23 @@ async function pageLayout(tabId) {
   }
   return {top,pointers};
 }
-// Built fresh every time: no DOM observer sees changes inside shadow roots.
-async function outlineFor(tabId,state) {
+// Small pages are always read afresh. A slow outline is reused while no observed DOM has
+// changed, which leaves only closed shadow roots on very large pages unnoticed.
+async function outlineFor(tabId,state,info) {
+  const cached=state.outline;
+  if (cached && cached.world===state.world && cached.stamp===info.stamp) return cached.lines;
+  const started=Date.now();
   const [{nodes},page]=await Promise.all([command(tabId,'Accessibility.getFullAXTree'),pageLayout(tabId)]);
   state.page=page;
-  return outline(nodes,state);
+  const lines=outline(nodes,state);
+  state.outline=Date.now()-started>=SLOW_BUILD ? {world:state.world,stamp:info.stamp,lines} : null;
+  return lines;
 }
 async function snapshot(tabId,state,find) {
   await ready(tabId,state);
   const info=await pageInfo(tabId,state);
   httpUrl(info.url);
-  const lines=await outlineFor(tabId,state);
+  const lines=await outlineFor(tabId,state,info);
   const header=['Page: '+clean(info.title,200),'URL: '+info.url,
     'Viewport: '+info.y+'-'+(info.y+info.vh)+' of '+info.height+'px'];
   if (find) {
@@ -609,20 +637,29 @@ async function history(tabId,direction) {
   await command(tabId,'Page.navigateToHistoryEntry',{entryId:entry.id});
 }
 
+async function navigateTo(tabId,url) {
+  const result=await command(tabId,'Page.navigate',{url:httpUrl(url)});
+  if (result.isDownload) throw Error('Destination started a download.');
+  if (result.errorText) throw Error(result.errorText);
+  return result;
+}
+
 export async function closeTab(tabId,discarding,signal) {
   const state=await attach(tabId,signal).catch(e=>{ if (signal?.aborted) throw e; return null; });
   // Chrome's own pages refuse the debugger, and they have no input to protect.
-  if (!state) return chrome.tabs.remove(tabId);
-  Object.assign(state,{notes:[],running:true,discarding});
+  if (!state) { await chrome.tabs.remove(tabId); return 'Tab closed'; }
+  Object.assign(state,{notes:[],running:true,discarding,kept:false});
   try {
     // Chrome does not settle remove() while the page is asking whether to stay.
     chrome.tabs.remove(tabId).catch(()=>{});
-    const deadline=Date.now()+5000;
-    while (Date.now()<deadline && !state.notes.length) {
-      if (!await chrome.tabs.get(tabId).catch(()=>null)) return;
+    const deadline=Date.now()+COMMAND_LIMIT;
+    while (Date.now()<deadline) {
+      if (!await chrome.tabs.get(tabId).catch(()=>null)) return 'Tab closed';
+      if (state.kept) throw Error(['The tab stayed open.',...state.notes].join(' '));
       await wait(50);
     }
-    throw Error(['The tab stayed open.',...state.notes].join(' '));
+    await release(tabId);
+    return 'The page is busy, so the tab has not closed yet.';
   } finally { Object.assign(state,{running:false,discarding:false}); }
 }
 
@@ -673,10 +710,11 @@ export async function act(tabId,name,args,signal) {
 }
 
 async function runAction(tabId,state,name,args) {
+  // Values typed into fields and focus changes do not mutate the DOM, so writes always re-read.
+  if (!['snapshot','scroll','screenshot'].includes(name)) state.outline=null;
   if (name==='opened') {
     const since=Date.now();
-    const result=await command(tabId,'Page.navigate',{url:httpUrl(args.url)});
-    if (result.errorText || result.isDownload) throw Error(result.errorText || 'Destination started a download.');
+    const result=await navigateTo(tabId,args.url);
     await currentFrame(tabId,result.loaderId);
     await settle(tabId,state,since);
     // The page did open. Keep the tab so the agent can still look at it.
@@ -688,8 +726,7 @@ async function runAction(tabId,state,name,args) {
     const since=Date.now();
     if (args.url==='back' || args.url==='forward') await history(tabId,args.url);
     else {
-      const result=await command(tabId,'Page.navigate',{url:httpUrl(args.url)});
-      if (result.errorText || result.isDownload) throw Error(result.errorText || 'Destination started a download.');
+      const result=await navigateTo(tabId,args.url);
       await currentFrame(tabId,result.loaderId);
     }
     await settle(tabId,state,since);
