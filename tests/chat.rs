@@ -850,7 +850,7 @@ fn library_rejects_bad_requests_and_a_missing_skill_ends_the_turn() {
     rx.recv_timeout(Duration::from_secs(6)).unwrap();
     codex_fixture(&host.1, false);
     fs::write(host.1.join("config.toml"), "[mcp_servers.off]\ncommand='codex'\nenabled=false\n").unwrap();
-    assert_eq!(library(&mut input, &rx, "cursor", &Value::Null, json!({"action":"list"}))["error"]["code"], "invalid_request");
+    assert_eq!(library(&mut input, &rx, "gemini", &Value::Null, json!({"action":"list"}))["error"]["code"], "invalid_request");
     assert_eq!(library(&mut input, &rx, "codex", &Value::Null, json!({"action":"install"}))["error"]["code"], "invalid_request");
     let list = library(&mut input, &rx, "codex", &Value::Null, json!({"action":"list"}));
     let fingerprint = &entry(&list, "mcp", "global:off")["fingerprint"];

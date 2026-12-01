@@ -75,7 +75,7 @@ jobs:
           rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
           rustup default stable-x86_64-pc-windows-gnu
       - name: Rust tests
-        run: cargo test --locked --target x86_64-pc-windows-gnu
+        run: cargo test --locked --no-fail-fast --target x86_64-pc-windows-gnu
       - name: Installer in Windows PowerShell
         shell: powershell
         run: .\tests\installer.test.ps1
