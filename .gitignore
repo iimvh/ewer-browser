@@ -13,4 +13,7 @@
 /skills-lock.json
 # Written by site-release.mjs and by the Vercel CLI.
 /site/downloads/*.zip
+/site/downloads/*.tar.gz
 /site/.vercel/
+.vercel
+.env*
