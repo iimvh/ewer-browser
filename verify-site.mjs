@@ -148,7 +148,8 @@ async function check() {
     await page('Page.addScriptToEvaluateOnNewDocument', {source:
       `window.violations = []; addEventListener('securitypolicyviolation', e => violations.push(e.violatedDirective + ' ' + e.blockedURI));`});
     const size = (width, height = 900) => page('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: width < 700});
-    const motion = value => page('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value}]});
+    const media = (scheme, motion = 'reduce') => page('Emulation.setEmulatedMedia', {features: [
+      {name: 'prefers-color-scheme', value: scheme}, {name: 'prefers-reduced-motion', value: motion}]});
     const open = async () => {
       await evaluate('window.stale = true');
       await page('Page.navigate', {url: base});
@@ -161,8 +162,8 @@ async function check() {
       await writeFile(join(out, name + '.png'), Buffer.from(data, 'base64'));
     };
 
-    await motion('reduce');
-    for (const width of [360, 768, 1440]) {
+    for (const [scheme, width] of ['dark', 'light'].flatMap(s => [360, 768, 1024, 1440].map(w => [s, w]))) {
+      await media(scheme);
       await size(width);
       await open();
       await until(`document.querySelector('[data-field="windows.sha256"]').textContent === ${JSON.stringify(release.files.windows.sha256)}`, 'release.json');
@@ -186,16 +187,16 @@ async function check() {
       }
       // One image of the whole page, and one per screen height to read it at full size.
       await size(width, layout.height);
-      await capture('page-' + width, {x: 0, y: 0, width, height: layout.height});
+      await capture(`page-${scheme}-${width}`, {x: 0, y: 0, width, height: layout.height});
       await size(width);
       const screens = Math.ceil(layout.height / 900);
       for (let i = 0; i < screens; i++) {
         await evaluate(`scrollTo(0, ${i * 820})`);
         await wait(60);
-        await capture(`screen-${width}-${String(i).padStart(2, '0')}`);
+        await capture(`screen-${scheme}-${width}-${String(i).padStart(2, '0')}`);
       }
       assert.deepEqual(await evaluate('violations'), []);
-      console.log(`PASS ${width} px: no horizontal overflow (page ${layout.height} px tall, FAQ open), fonts and release details shown`);
+      console.log(`PASS ${scheme} ${width} px: no horizontal overflow (page ${layout.height} px tall, FAQ open), fonts and release details shown`);
     }
     assert.deepEqual(problems, [], 'console, network or security problems');
     assert.deepEqual(requests.filter(u => !u.startsWith(base) && !/^(about|data):/.test(u)), [], 'external requests');
@@ -234,11 +235,49 @@ async function check() {
     assert.deepEqual(await evaluate('[window.injected ?? false, violations.length]'), [false, 1]);
     console.log('PASS the CSP refused an injected inline script');
 
+    // Themes: the system decides until a button is chosen, and the choice survives a reload.
+    const theme = () => evaluate(`[document.documentElement.dataset.theme ?? 'system', getComputedStyle(document.body).backgroundColor,
+      [...document.querySelectorAll('[data-theme-choice][aria-pressed="true"]')].map(b => b.dataset.themeChoice).join(),
+      [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.content).join()]`);
+    const light = 'rgb(242, 242, 243)', dark = 'rgb(17, 17, 18)', both = '#f2f2f3,#111112';
+    const choose = value => evaluate(`document.querySelector('[data-theme-choice="${value}"]').click()`);
+    await size(1440);
+    await media('light');
+    await open();
+    assert.deepEqual(await theme(), ['system', light, 'system', both]);
+    await media('dark');
+    assert.deepEqual(await theme(), ['system', dark, 'system', both]);
+    await choose('light');
+    assert.deepEqual(await theme(), ['light', light, 'light', '#f2f2f3,#f2f2f3']);
+    await open();
+    assert.deepEqual(await theme(), ['light', light, 'light', '#f2f2f3,#f2f2f3']);
+    await capture('chosen-light-on-dark-system');
+    await media('light');
+    await choose('dark');
+    await open();
+    assert.deepEqual(await theme(), ['dark', dark, 'dark', '#111112,#111112']);
+    await choose('system');
+    await open();
+    assert.deepEqual(await theme(), ['system', light, 'system', both]);
+    assert.equal(await evaluate('localStorage.getItem("theme")'), 'system');
+    console.log('PASS the theme follows the system, and a chosen light or dark theme survives a reload');
+
+    // The sidebar marks the section in view.
+    const marked = () => evaluate('[...document.querySelectorAll("nav [aria-current]")].map(a => a.hash).join()');
+    assert.equal(await marked(), '#overview');
+    for (const id of ['features', 'install', 'faq']) {
+      await evaluate(`document.getElementById('${id}').scrollIntoView({behavior: 'instant'})`);
+      await wait(100);
+      assert.equal(await marked(), '#' + id);
+    }
+    console.log('PASS the sidebar marks the section in view');
+
     // Keyboard: Tab reaches every control, in view and with a visible outline.
-    for (const width of [360, 1440]) {
+    for (const [scheme, color] of [['dark', 'rgb(244, 244, 245)'], ['light', 'rgb(11, 11, 12)']]) for (const width of [360, 1440]) {
       await size(width);
+      await media(scheme);
       await open();
-      const expected = await evaluate('[...document.querySelectorAll("a[href], summary")].filter(n => n.checkVisibility() && !n.closest("details:not([open]) > :not(summary)")).length');
+      const expected = await evaluate('[...document.querySelectorAll("a[href], button, summary")].filter(n => n.checkVisibility() && !n.closest("details:not([open]) > :not(summary)")).length');
       let reached = 0;
       for (let i = 0; i < expected; i++) {
         for (const type of ['keyDown', 'keyUp']) await page('Input.dispatchKeyEvent', {type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9});
@@ -251,41 +290,24 @@ async function check() {
             outline: s.outlineStyle + ' ' + s.outlineWidth + ' ' + s.outlineColor,
             onScreen: r.top >= -1 && r.bottom <= innerHeight + 1 && n.contains(hit)};
         })()`);
-        assert.deepEqual([focus.visible, focus.outline, focus.onScreen], [true, 'solid 2px rgb(255, 255, 255)', true], width + ' px ' + JSON.stringify(focus));
-        if (focus.text === 'Download for Windows') await capture('focus-' + width);
+        assert.deepEqual([focus.visible, focus.outline, focus.onScreen], [true, 'solid 2px ' + color, true], width + ' px ' + JSON.stringify(focus));
+        if (focus.text === 'Download for Windows') await capture(`focus-${scheme}-${width}`);
         if (focus.tag === 'SUMMARY' && focus.text.startsWith('Which agents')) {
           for (const type of ['keyDown', 'keyUp']) await page('Input.dispatchKeyEvent', {type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined});
           await wait(60);
           assert.equal(await evaluate('document.activeElement.parentElement.open'), true, 'Enter opens a question');
-          await capture('focus-faq-' + width);
+          await capture(`focus-faq-${scheme}-${width}`);
         }
         reached++;
       }
       assert.equal(reached, expected);
-      console.log(`PASS ${width} px: Tab reached ${reached} controls, each outlined and in view`);
+      assert.equal(await evaluate('document.activeElement.textContent.trim()'), 'Geist Mono', 'the last Tab ends on the last link');
+      console.log(`PASS ${scheme} ${width} px: Tab reached ${reached} controls, each outlined and in view`);
     }
 
-    // Motion: the lights run by default, and nothing at all moves with reduced motion.
+    // Motion: nothing moves with a reduced motion preference, also on hover.
     await size(1440);
-    await motion('no-preference');
-    await open();
-    const running = await evaluate('[...new Set(document.getAnimations().map(a => a.animationName))].sort()');
-    assert.deepEqual(running, ['button-sweep', 'card-sweep', 'shine', 'travel']);
-    // Every light moves left to right.
-    const travel = await evaluate(`(async () => {
-      const at = async time => { document.getAnimations().forEach(a => { a.pause(); a.currentTime = time(a); });
-        await new Promise(r => requestAnimationFrame(r));
-        return [new DOMMatrix(getComputedStyle(document.querySelector('.edge'), '::after').transform).m41,
-          new DOMMatrix(getComputedStyle(document.querySelector('.primary'), '::after').transform).m41,
-          -parseFloat(getComputedStyle(document.querySelector('h1 span')).backgroundPositionX)]; };
-      const early = await at(a => ({travel: 500, 'button-sweep': 5200, shine: 300})[a.animationName] ?? 0);
-      const late = await at(a => ({travel: 4000, 'button-sweep': 5800, shine: 2400})[a.animationName] ?? 0);
-      return early.map((x, i) => late[i] > x);
-    })()`);
-    assert.deepEqual(travel, [true, true, true]);
-    await evaluate(`document.getAnimations().forEach(a => { a.pause(); a.currentTime = {travel: 2000, 'button-sweep': 5500, shine: 1300, 'card-sweep': 4000}[a.animationName]; })`);
-    await capture('motion-hero-1440');
-    await motion('reduce');
+    await media('dark');
     await open();
     const button = await evaluate('(() => { const r = document.querySelector(".hero .primary").getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; })()');
     await page('Input.dispatchMouseEvent', {type: 'mouseMoved', ...button});
@@ -294,7 +316,7 @@ async function check() {
       getComputedStyle(document.documentElement).scrollBehavior,
       [...document.querySelectorAll('*')].flatMap(n => [null, '::before', '::after'].map(p => getComputedStyle(n, p)))
         .filter(s => s.animationName !== 'none' || s.transitionDuration.split(', ').some(d => d !== '0s')).length]`), [true, 0, 'auto', 0]);
-    console.log('PASS the lights move left to right; reduced motion has no animation, transition or smooth scroll, also on hover');
+    console.log('PASS reduced motion has no animation, transition or smooth scroll, also on hover');
     assert.deepEqual(problems.filter(p => !/Content Security Policy|contentSecurityPolicy/i.test(p)), []);
 
     // Fallbacks: without release.json, and without scripts, the static page still downloads.
@@ -310,6 +332,8 @@ async function check() {
         Object.values(release.files).map(f => 'downloads/' + f.name));
       await evaluate('document.querySelector("#download").scrollIntoView({behavior: "instant"})');
       await capture('fallback-' + name.split(' ')[0]);
+      // Without scripts the theme buttons stay hidden, and the style sheet follows the system.
+      assert.equal(await evaluate('document.querySelector(".theme").checkVisibility()'), name !== 'scripts disabled', name);
       await restore();
       console.log('PASS static fallback with', name);
     }

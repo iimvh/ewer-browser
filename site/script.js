@@ -24,3 +24,18 @@ async function showRelease() {
 
 // A network or parse failure leaves the static text in place.
 showRelease().catch(() => {});
+
+// Marks the section being read in the sidebar: the last one whose top passed the upper third.
+const links = [...document.querySelectorAll('nav a[href^="#"]')];
+const sections = links.map(link => document.querySelector(link.hash));
+
+function markSection() {
+  const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+  const current = atEnd ? sections.length - 1
+    : Math.max(0, sections.findLastIndex(section => section.getBoundingClientRect().top <= innerHeight / 3));
+  links.forEach((link, i) => i === current ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current'));
+}
+
+addEventListener('scroll', markSection, {passive: true});
+addEventListener('resize', markSection);
+markSection();
