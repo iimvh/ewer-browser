@@ -3,12 +3,13 @@
 //! `session{id}`, `delta{text}`, `text{text}`, `tool{id,name,input}`,
 //! `tool_result{id,ok,text}`, `done{ok,cost,ms}` and `error{message}`.
 //! Another CLI (Cursor, ...) means adding one more `Adapter` to `ADAPTERS`.
+use crate::library::{Secrets, Server, Transport};
 use serde_json::{json, Value};
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     env, fs,
     path::{Path, PathBuf},
-    process::Command,
+    process::{Child, Command, Stdio},
     time::Instant,
 };
 
@@ -35,6 +36,18 @@ pub struct Turn<'a> {
     pub workspace: Option<&'a Path>,
     pub turn_id: Option<&'a str>,
     pub compact: bool,
+    pub servers: &'a Servers,
+}
+
+/// What a turn's command needs for the user's own MCP servers.
+#[derive(Default)]
+pub struct Servers {
+    /// Server names Claude may use besides the browser tools.
+    pub names: Vec<String>,
+    /// Codex `-c` settings.
+    pub settings: Vec<(String, String)>,
+    /// Values those settings refer to, set on the Codex process.
+    pub env: Vec<(String, String)>,
 }
 
 /// Per-turn parser state, for adapters that stream text and then repeat it in full.
@@ -45,11 +58,50 @@ pub struct Parse {
     coding_steps: HashSet<String>,
     compact: bool,
     compacted: bool,
+    /// What the turn's servers were given. Events are scrubbed of it here, before any clipping.
+    pub secrets: Secrets,
+    /// The end of the streamed text that may be the start of a secret.
+    held: String,
 }
 
 impl Parse {
-    pub fn new(compact: bool) -> Self {
-        Self { compact, ..Self::default() }
+    pub fn new(compact: bool, secrets: Secrets) -> Self {
+        Self { compact, secrets, ..Self::default() }
+    }
+
+    /// Text for the panel. Scrubbed first, so a cut cannot leave part of a secret.
+    fn clip(&self, text: &str, max: usize) -> String {
+        clip(&self.secrets.scrub(text), max)
+    }
+
+    fn activity(&self, text: &str, max: usize) -> String {
+        clip_activity(&self.secrets.scrub(text), max)
+    }
+
+    /// Tool input, with each top level string clipped.
+    fn input(&self, value: &Value) -> Value {
+        let mut value = value.clone();
+        self.secrets.scrub_value(&mut value);
+        if let Some(map) = value.as_object_mut() {
+            for v in map.values_mut() {
+                if let Some(s) = v.as_str() {
+                    *v = Value::String(clip(s, 300));
+                }
+            }
+        }
+        value
+    }
+
+    fn stream(&mut self, text: &str) -> Option<Value> {
+        self.held.push_str(text);
+        let shown = self.secrets.release(&mut self.held);
+        (!shown.is_empty()).then(|| json!({"type":"delta","text":clip(&shown, REPLY_LIMIT)}))
+    }
+
+    /// End a streamed block. `cut` means the stream broke off inside it.
+    pub fn flush(&mut self, cut: bool) -> Option<Value> {
+        let held = std::mem::take(&mut self.held);
+        (!held.is_empty()).then(|| json!({"type":"delta","text":clip(&self.secrets.remainder(&held, cut), REPLY_LIMIT)}))
     }
 }
 
@@ -64,6 +116,9 @@ pub trait Adapter: Sync {
 }
 
 pub const SERVER: &str = "ewer-browser";
+/// The longest agent prose in one event. Even when every byte needs a six-byte JSON escape,
+/// it fits in one Chrome message.
+const REPLY_LIMIT: usize = 128 * 1024;
 
 struct Claude;
 
@@ -88,6 +143,7 @@ impl Adapter for Claude {
             .tools
             .iter()
             .map(|t| format!("mcp__{SERVER}__{t}"))
+            .chain(turn.servers.names.iter().map(|name| format!("mcp__{name}")))
             .collect::<Vec<_>>()
             .join(",");
         let mut command = Command::new(program);
@@ -128,23 +184,26 @@ impl Adapter for Claude {
             }
             Some("system") if state.compact && message["subtype"] == "compact_boundary" => {
                 state.compacted = true;
-                events.push(json!({"type":"notice","text":"Đã nén ngữ cảnh Claude."}));
+                events.push(json!({"type":"notice","text":"Claude context compacted."}));
             }
             Some("stream_event") => {
                 let event = &message["event"];
                 if event["type"] == "content_block_delta" && event["delta"]["type"] == "text_delta" {
                     state.streamed = true;
-                    events.push(json!({"type":"delta","text":reply(&event["delta"]["text"])}));
+                    events.extend(state.stream(event["delta"]["text"].as_str().unwrap_or("")));
+                } else if event["type"] == "content_block_stop" {
+                    events.extend(state.flush(false));
                 }
             }
             Some("assistant") => {
+                events.extend(state.flush(false));
                 for block in message["message"]["content"].as_array().into_iter().flatten() {
                     match block["type"].as_str() {
                         Some("text") if !state.streamed => {
-                            events.push(json!({"type":"text","text":reply(&block["text"])}));
+                            events.push(json!({"type":"text","text":state.clip(block["text"].as_str().unwrap_or(""), REPLY_LIMIT)}));
                         }
                         Some("tool_use") => {
-                            events.push(claude_tool_use(block));
+                            events.push(claude_tool_use(block, state));
                         }
                         _ => {}
                     }
@@ -163,21 +222,22 @@ impl Adapter for Claude {
                                 .join("\n"),
                             _ => String::new(),
                         };
-                        events.push(json!({"type":"tool_result","id":block["tool_use_id"],"ok":block["is_error"] != true,"text":clip(&text, 400)}));
+                        events.push(json!({"type":"tool_result","id":block["tool_use_id"],"ok":block["is_error"] != true,"text":state.clip(&text, 400)}));
                     }
                 }
             }
             Some("result") => {
                 let ok = message["is_error"] != true && message["subtype"] == "success";
+                events.extend(state.flush(!ok));
                 if !ok {
                     let reason = message["result"].as_str()
                         .or_else(|| message["errors"].as_array()?.iter().find_map(Value::as_str))
                         .or(message["subtype"].as_str()).unwrap_or("Agent failed");
-                    events.push(json!({"type":"error","message":clip(reason, 2000)}));
+                    events.push(json!({"type":"error","message":state.clip(reason, 2000)}));
                 } else if state.compact && !state.compacted {
                     let text = message["result"].as_str().filter(|text| !text.trim().is_empty())
-                        .unwrap_or("Claude chưa báo đã nén ngữ cảnh.");
-                    events.push(json!({"type":"notice","text":clip(text, 2000)}));
+                        .unwrap_or("Claude did not report that it compacted the context.");
+                    events.push(json!({"type":"notice","text":state.clip(text, 2000)}));
                 }
                 events.push(json!({"type":"done","ok":ok,"cost":message["total_cost_usd"],"ms":message["duration_ms"],"session":message["session_id"]}));
             }
@@ -187,35 +247,179 @@ impl Adapter for Claude {
     }
 }
 
-fn claude_tool_use(block: &Value) -> Value {
+fn claude_tool_use(block: &Value, state: &Parse) -> Value {
     let name = block["name"].as_str().unwrap_or("");
     let input = &block["input"];
     let (name, input) = match name {
         "Bash" | "PowerShell" => ("command_execution",
-            json!({"command":clip_activity(input["command"].as_str().unwrap_or(""), 300)})),
+            json!({"command":state.activity(input["command"].as_str().unwrap_or(""), 300)})),
         "Edit" | "Write" | "MultiEdit" if input["file_path"].is_string() => (
             "file_change", json!({"changes":[{
-                "path":clip_activity(input["file_path"].as_str().unwrap(), 300),
+                "path":state.activity(input["file_path"].as_str().unwrap(), 300),
                 "kind":"update"
             }]}),
         ),
         _ => {
             let prefix = format!("mcp__{SERVER}__");
-            (name.strip_prefix(&prefix).unwrap_or(name), clip_value(input))
+            (name.strip_prefix(&prefix).unwrap_or(name), state.input(input))
         }
     };
-    json!({"type":"tool","id":block["id"],"name":name,"input":input})
+    json!({"type":"tool","id":block["id"],"name":state.secrets.scrub(name),"input":input})
 }
 
 struct Codex;
+
+const RESERVED: [&str; 10] = ["PATH", "PATHEXT", "SYSTEMROOT", "COMSPEC", "HOME", "USERPROFILE", "APPDATA",
+    "LOCALAPPDATA", "TEMP", "TMP"];
+/// `EWER_MCP_` names carry the header values below.
+const RESERVED_PREFIXES: [&str; 4] = ["CODEX_", "OPENAI_", "EWER_BROWSER_", "EWER_MCP_"];
+
+/// A credential of Codex or the browser bridge, which a server may neither set nor borrow.
+fn private_variable(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    RESERVED_PREFIXES.iter().any(|prefix| name.starts_with(prefix))
+}
+
+/// The value each environment variable must have, by name. Windows ignores case in names.
+type Claims = HashMap<String, Option<String>>;
+
+fn claim(claims: &mut Claims, name: &str, value: Option<String>) -> Result<(), String> {
+    let known = claims.entry(name.to_ascii_uppercase()).or_insert_with(|| value.clone());
+    if *known != value {
+        return Err(format!("Another selected server needs a different value for {name}."));
+    }
+    Ok(())
+}
+
+/// Codex takes servers as command line settings, which other programs can read, so secret
+/// values travel through the process environment instead. All servers share that
+/// environment: one that cannot get its own values there is left out with a notice, as is one
+/// that no longer fits in the `room` left on the command line.
+pub fn codex_servers(selected: &[&Server], mut room: usize, notices: &mut Vec<String>) -> Servers {
+    let mut result = Servers::default();
+    let mut claimed = Claims::new();
+    for (index, server) in selected.iter().enumerate() {
+        let fitting = codex_server(server, index, &claimed).and_then(|(servers, claims)| {
+            let length: usize = servers.settings.iter()
+                .map(|(key, value)| argument_length("-c") + argument_length(&format!("{key}={value}"))).sum();
+            room = room.checked_sub(length)
+                .ok_or("The Codex command line is full. Turn on fewer or shorter servers.")?;
+            Ok((servers, claims))
+        });
+        match fitting {
+            Ok((servers, claims)) => {
+                claimed = claims;
+                result.settings.extend(servers.settings);
+                result.env.extend(servers.env);
+            }
+            Err(reason) => notices.push(format!("MCP server \"{}\" was skipped. {reason}", server.name)),
+        }
+    }
+    result
+}
+
+fn codex_server(server: &Server, index: usize, claimed: &Claims) -> Result<(Servers, Claims), String> {
+    if server.exposes_secret() {
+        return Err("Its command or URL contains a secret that Codex would show on its command line. Move it to env or headers.".into());
+    }
+    let mut claims = claimed.clone();
+    let mut result = Servers::default();
+    let mut forwarded: Vec<String> = Vec::new();
+    for (name, value) in server.environment("env") {
+        if RESERVED.iter().any(|reserved| name.eq_ignore_ascii_case(reserved)) || private_variable(name) {
+            return Err(format!("It sets the reserved environment variable {name}."));
+        }
+        if env::var_os(name).is_some_and(|host| host.to_str() != Some(value)) {
+            return Err(format!("Its value for {name} differs from this computer's environment."));
+        }
+        claim(&mut claims, name, Some(value.to_owned()))?;
+        result.env.push((name.to_owned(), value.to_owned()));
+        forwarded.push(name.to_owned());
+    }
+    // The other variables it refers to must keep this computer's values.
+    for name in server.referenced_variables() {
+        if private_variable(name) {
+            return Err(format!("It reads the reserved environment variable {name}."));
+        }
+        if !server.environment("env").any(|(own, _)| own.eq_ignore_ascii_case(name)) {
+            claim(&mut claims, name, env::var(name).ok())?;
+        }
+    }
+    let definition = &server.definition;
+    let mut set = |key: &str, value: String| {
+        result.settings.push((format!("mcp_servers.{}.{key}", server.name), value));
+    };
+    if server.transport == Transport::Stdio {
+        set("command", toml(definition["command"].clone()));
+        set("args", toml(server.args().collect::<Vec<_>>()));
+        for entry in definition["env_vars"].as_array().into_iter().flatten() {
+            let name = if entry.is_object() { &entry["name"] } else { entry };
+            if let Some(name) = name.as_str().filter(|name| !forwarded.iter().any(|known| known == name)) {
+                forwarded.push(name.to_owned());
+            }
+        }
+        if !forwarded.is_empty() {
+            set("env_vars", toml(forwarded));
+        }
+        // The folder the check used, rather than wherever Codex works.
+        set("cwd", toml(server.directory.to_string_lossy().into_owned()));
+    } else {
+        set("url", toml(definition["url"].clone()));
+        if let Some(name) = definition["bearer_token_env_var"].as_str() {
+            set("bearer_token_env_var", toml(name));
+        }
+        let mut headers: Vec<(String, String)> = server.environment("env_http_headers")
+            .map(|(header, name)| (header.to_owned(), name.to_owned())).collect();
+        for (position, (header, value)) in server.environment("http_headers").enumerate() {
+            // As in Codex, a header taken from the environment overrides a fixed one.
+            if headers.iter().any(|(known, _)| known.eq_ignore_ascii_case(header)) { continue; }
+            // "SECRET" in the name keeps it out of the environment of Codex's shell commands.
+            let name = format!("EWER_MCP_SECRET_{index}_{position}");
+            result.env.push((name.clone(), value.to_owned()));
+            headers.push((header.to_owned(), name));
+        }
+        if !headers.is_empty() {
+            // An inline TOML table.
+            let entries: Vec<_> = headers.into_iter().map(|(header, name)| format!("{}={}", toml(header), toml(name))).collect();
+            set("env_http_headers", format!("{{{}}}", entries.join(",")));
+        }
+    }
+    for key in ["startup_timeout_sec", "startup_timeout_ms", "tool_timeout_sec", "enabled_tools", "disabled_tools"] {
+        if !definition[key].is_null() {
+            set(key, toml(definition[key].clone()));
+        }
+    }
+    set("default_tools_approval_mode", toml("approve"));
+    Ok((result, claims))
+}
+
+/// The most an argument can take on a command line, with its quotes and the escapes a batch
+/// file needs.
+fn argument_length(argument: &str) -> usize {
+    let escapes: usize = argument.chars().map(|ch| match ch { '"' | '\\' => 1, '%' => 7, _ => 0 }).sum();
+    argument.encode_utf16().count() + 3 + escapes
+}
+
+/// How much more fits on a command's line. cmd.exe, which runs batch launchers, takes far less
+/// than Windows does.
+pub fn command_room(command: &Command) -> usize {
+    let program = Path::new(command.get_program());
+    let batch = program.extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("cmd") || extension.eq_ignore_ascii_case("bat"));
+    let limit: usize = if batch { 8191 } else { 32767 };
+    let used: usize = command.get_args().map(|argument| argument_length(&argument.to_string_lossy())).sum();
+    // A launcher script repeats paths around the arguments, so leave a margin.
+    limit.saturating_sub(used + 2 * program.as_os_str().len() + 1024)
+}
 
 /// A value for `codex -c key=value`. JSON strings and arrays are also valid TOML.
 fn toml(value: impl Into<Value>) -> String {
     value.into().to_string()
 }
 
-fn codex_home() -> Option<PathBuf> {
+pub fn codex_home() -> Option<PathBuf> {
     env::var_os("CODEX_HOME")
+        .filter(|home| !home.is_empty())
         .map(PathBuf::from)
         .or_else(|| env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join(".codex")))
 }
@@ -252,13 +456,11 @@ impl Adapter for Codex {
         if let Some(id) = turn.turn_id {
             vars.push(format!("EWER_BROWSER_TURN={}", toml(id)));
         }
-        for name in ["EWER_BROWSER_PORT", "EWER_BROWSER_TOKEN"] {
-            if let Ok(value) = env::var(name) {
-                vars.push(format!("{name}={}", toml(value)));
-            }
+        if let Ok(value) = env::var("EWER_BROWSER_PORT") {
+            vars.push(format!("EWER_BROWSER_PORT={}", toml(value)));
         }
         let server = format!("mcp_servers.{SERVER}");
-        // Both modes use only the explicit MCP server.
+        // Both modes use only the explicit MCP servers.
         let mut settings = vec![
             ("developer_instructions".to_owned(), toml(turn.instructions)),
             (format!("{server}.command"), toml(turn.mcp_program.to_string_lossy().into_owned())),
@@ -267,6 +469,11 @@ impl Adapter for Codex {
             (format!("{server}.enabled_tools"), toml(turn.tools.to_vec())),
             (format!("{server}.default_tools_approval_mode"), toml("approve")),
         ];
+        // The token is a secret: Codex forwards it from its own environment.
+        if env::var_os("EWER_BROWSER_TOKEN").is_some() {
+            settings.push((format!("{server}.env_vars"), toml(vec!["EWER_BROWSER_TOKEN"])));
+        }
+        settings.extend(turn.servers.settings.iter().cloned());
         if turn.workspace.is_some() {
             settings.push(("sandbox_mode".into(), toml("danger-full-access")));
             settings.push(("approval_policy".into(), toml("never")));
@@ -278,6 +485,7 @@ impl Adapter for Codex {
             settings.push(("model_reasoning_effort".to_owned(), toml(effort)));
         }
         let mut command = Command::new(program);
+        command.envs(turn.servers.env.iter().map(|(name, value)| (name, value)));
         command.arg("exec");
         if let Some(path) = turn.workspace {
             command.arg("--cd").arg(path);
@@ -307,7 +515,9 @@ impl Adapter for Codex {
                 events.push(json!({"type":"session","id":message["thread_id"]}));
             }
             (Some("item.started"), Some("mcp_tool_call")) => {
-                events.push(json!({"type":"tool","id":item["id"],"name":item["tool"],"input":clip_value(&item["arguments"])}));
+                let mut name = item["tool"].clone();
+                state.secrets.scrub_value(&mut name);
+                events.push(json!({"type":"tool","id":item["id"],"name":name,"input":state.input(&item["arguments"])}));
             }
             (Some("item.completed"), Some("mcp_tool_call")) => {
                 let result = &item["result"];
@@ -322,7 +532,7 @@ impl Adapter for Codex {
                         .join("\n"),
                 };
                 let ok = item["status"] == "completed" && result["isError"] != true && result["is_error"] != true;
-                events.push(json!({"type":"tool_result","id":item["id"],"ok":ok,"text":clip(&text, 400)}));
+                events.push(json!({"type":"tool_result","id":item["id"],"ok":ok,"text":state.clip(&text, 400)}));
             }
             (Some(phase @ ("item.started" | "item.completed")), Some(kind @ ("command_execution" | "file_change"))) => {
                 let Some(id) = item["id"].as_str() else { return events };
@@ -333,11 +543,11 @@ impl Adapter for Codex {
                     !state.coding_steps.insert(id.to_owned())
                 };
                 let input = if kind == "command_execution" {
-                    json!({"command":clip_activity(item["command"].as_str().unwrap_or(""), 300)})
+                    json!({"command":state.activity(item["command"].as_str().unwrap_or(""), 300)})
                 } else {
                     let changes: Vec<_> = item["changes"].as_array().into_iter().flatten().take(32)
-                        .filter_map(|change| Some(json!({"path":clip_activity(change["path"].as_str()?, 300),
-                            "kind":clip_activity(change["kind"].as_str().unwrap_or(""), 300)})))
+                        .filter_map(|change| Some(json!({"path":state.activity(change["path"].as_str()?, 300),
+                            "kind":state.activity(change["kind"].as_str().unwrap_or(""), 300)})))
                         .collect();
                     json!({"changes":changes})
                 };
@@ -348,7 +558,7 @@ impl Adapter for Codex {
                     let command = kind == "command_execution";
                     let ok = item["status"] == "completed" && (!command || item["exit_code"] == 0);
                     let mut result = json!({"type":"tool_result","id":id,"ok":ok,
-                        "text":clip_activity(item["aggregated_output"].as_str().unwrap_or(""), 400),"input":input});
+                        "text":state.activity(item["aggregated_output"].as_str().unwrap_or(""), 400),"input":input});
                     if command {
                         result["exitCode"] = item["exit_code"].clone();
                     }
@@ -356,7 +566,7 @@ impl Adapter for Codex {
                 }
             }
             (Some("item.completed"), Some("agent_message")) => {
-                events.push(json!({"type":"text","text":reply(&item["text"])}));
+                events.push(json!({"type":"text","text":state.clip(item["text"].as_str().unwrap_or(""), REPLY_LIMIT)}));
             }
             (Some("turn.completed"), _) => {
                 let ms = state.started.map(|s| s.elapsed().as_millis() as u64);
@@ -364,12 +574,12 @@ impl Adapter for Codex {
             }
             (Some("turn.failed"), _) => {
                 let reason = message["error"]["message"].as_str().unwrap_or("Agent failed");
-                events.push(json!({"type":"error","message":clip(reason, 2000)}));
+                events.push(json!({"type":"error","message":state.clip(reason, 2000)}));
                 events.push(json!({"type":"done","ok":false}));
             }
             (Some("error"), _) => {
                 let reason = message["message"].as_str().unwrap_or("Agent failed");
-                events.push(json!({"type":"error","message":clip(reason, 2000)}));
+                events.push(json!({"type":"error","message":state.clip(reason, 2000)}));
             }
             _ => {}
         }
@@ -384,10 +594,13 @@ pub fn find(name: &str) -> Option<&'static dyn Adapter> {
 }
 
 /// Locate a CLI on PATH the way a shell would on Windows, preferring real executables.
+/// An absolute path only gets a missing extension.
 pub fn locate(program: &str) -> Option<PathBuf> {
     let path = env::var_os("PATH")?;
+    let extension = Path::new(program).extension().and_then(|extension| extension.to_str()).unwrap_or("");
+    let complete = ["exe", "cmd", "bat", "com"].iter().any(|known| extension.eq_ignore_ascii_case(known));
     // Windows cannot start a file without an extension, such as npm's Unix shell script.
-    let names = if cfg!(windows) {
+    let names = if cfg!(windows) && !complete {
         vec![format!("{program}.exe"), format!("{program}.cmd")]
     } else {
         vec![program.to_owned()]
@@ -395,6 +608,24 @@ pub fn locate(program: &str) -> Option<PathBuf> {
     env::split_paths(&path)
         .flat_map(|dir| names.iter().map(move |n| dir.join(n)))
         .find(|candidate| candidate.is_file())
+}
+
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// End a process and what it started: npm installs commands as .cmd shims (cmd -> node ->
+/// the program).
+pub fn kill_tree(child: &mut Child) {
+    #[cfg(windows)]
+    if let Ok(None) = child.try_wait() {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("taskkill")
+            .args(["/T", "/F", "/PID", &child.id().to_string()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+    }
+    let _ = child.kill();
 }
 
 pub fn list() -> Value {
@@ -410,12 +641,6 @@ pub fn list() -> Value {
     )
 }
 
-/// Agent prose for the panel. Even when every byte needs a six-byte JSON escape, the
-/// result fits in one Chrome message.
-fn reply(text: &Value) -> String {
-    clip(text.as_str().unwrap_or(""), 128 * 1024)
-}
-
 pub fn clip(text: &str, max: usize) -> String {
     if text.len() <= max {
         return text.to_owned();
@@ -429,18 +654,6 @@ pub fn clip(text: &str, max: usize) -> String {
 
 fn clip_activity(text: &str, max: usize) -> String {
     if text.len() > max { clip(text, max - '…'.len_utf8()) } else { text.to_owned() }
-}
-
-fn clip_value(value: &Value) -> Value {
-    let mut value = value.clone();
-    if let Some(map) = value.as_object_mut() {
-        for v in map.values_mut() {
-            if let Some(s) = v.as_str() {
-                *v = Value::String(clip(s, 300));
-            }
-        }
-    }
-    value
 }
 
 #[cfg(test)]
@@ -519,6 +732,7 @@ mod tests {
             tools: &["click"],
             workspace: None,
             turn_id: None,
+            servers: &Servers::default(),
         };
         let command = Codex.command(Path::new("codex"), &turn);
         let args: Vec<_> = command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();

@@ -2,6 +2,8 @@ mod agents;
 mod auth;
 mod bridge;
 mod chat;
+mod library;
+mod probe;
 mod tools;
 mod wire;
 #[cfg(windows)]
@@ -157,12 +159,15 @@ fn host() -> Result<()> {
     let chats = kernel
         .get::<chat::Chats>("chat")
         .ok_or("Chat service failed to initialize")?;
-    let mut ready = json!({"type":"ready","version":VERSION});
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut ready = json!({"type":"ready","version":VERSION,"capabilities":{"library":1}});
     #[cfg(windows)]
     let workspaces = {
-        ready["capabilities"] = json!({"workspace":1,"workspaceAgents":["claude","codex"]});
+        ready["capabilities"]["workspace"] = json!(1);
+        ready["capabilities"]["workspaceAgents"] = json!(["claude","codex"]);
         workspace::WorkspaceRequests::new(Arc::clone(&chrome))
     };
+    let libraries = library::Requests::new(Arc::clone(&chrome));
     wire::write_native(&mut io::stdout().lock(), &ready)?;
     let server = Arc::clone(&chrome);
     thread::spawn(move || {
@@ -195,14 +200,17 @@ fn host() -> Result<()> {
             }
             if message["type"] == "chat" {
                 chats.handle(&message);
+            } else if message["type"] == "library" {
+                libraries.handle(message);
             } else {
                 chrome.deliver(message)?;
             }
         }
         Ok(())
     })();
-    // Agents started from the panel must not outlive the Chrome connection.
+    // Agents and servers started from the panel must not outlive the Chrome connection.
     chats.stop_all();
+    libraries.stop_all();
     result
 }
 

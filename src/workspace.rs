@@ -39,13 +39,13 @@ impl Directory {
         if expected != Some(&self.identity) {
             return Err(WorkspaceError::new(
                 "identity_changed",
-                "Thư mục đã thay đổi. Hãy chọn lại workspace.",
+                "The folder has changed. Choose the workspace again.",
             ));
         }
         if self.identity.starts_with("path:") {
             return Err(WorkspaceError::new(
                 "workspace_error",
-                "Filesystem không cung cấp mã thư mục ổn định. Chọn workspace trên ổ hỗ trợ mã thư mục.",
+                "The filesystem does not provide a stable folder ID. Choose a workspace on a drive that supports folder IDs.",
             ));
         }
         Ok(())
@@ -69,12 +69,12 @@ impl WorkspaceError {
 
 fn win_error(code: i32) -> WorkspaceError {
     let (kind, message) = match code {
-        2 | 3 => ("not_found", "Không tìm thấy thư mục"),
-        267 => ("not_directory", "Đường dẫn không phải thư mục"),
-        5 | 65 | 1326 => ("access_denied", "Không có quyền truy cập thư mục"),
+        2 | 3 => ("not_found", "Folder not found"),
+        267 => ("not_directory", "The path is not a folder"),
+        5 | 65 | 1326 => ("access_denied", "Access to the folder was denied"),
         15 | 21 | 51 | 53 | 54 | 55 | 58 | 59 | 64 | 67 | 121 | 1201 | 1222 | 1231 | 1232
-        | 2250 => ("unavailable", "Ổ đĩa hoặc thư mục mạng không khả dụng"),
-        _ => ("workspace_error", "Không thể mở thư mục"),
+        | 2250 => ("unavailable", "The drive or network folder is unavailable"),
+        _ => ("workspace_error", "Cannot open the folder"),
     };
     WorkspaceError::new(
         kind,
@@ -140,7 +140,7 @@ pub fn validate_dir(path: &Path) -> Result<Directory, WorkspaceError> {
     if !path.is_absolute() {
         return Err(WorkspaceError::new(
             "workspace_error",
-            "Cần đường dẫn thư mục tuyệt đối",
+            "An absolute folder path is required",
         ));
     }
     let file = open(path, (FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES).0).map_err(|error| {
@@ -165,7 +165,7 @@ pub fn validate_dir(path: &Path) -> Result<Directory, WorkspaceError> {
     if !file.metadata().map_err(io_error)?.is_dir() {
         return Err(WorkspaceError::new(
             "not_directory",
-            "Đường dẫn không phải thư mục",
+            "The path is not a folder",
         ));
     }
     let handle = HANDLE(file.as_raw_handle());
@@ -274,7 +274,7 @@ impl WorkspaceRequests {
                 id,
                 Err(WorkspaceError::new(
                     "workspace_error",
-                    "Thao tác workspace không hợp lệ",
+                    "Invalid workspace action",
                 )),
             )),
         }
@@ -299,7 +299,7 @@ impl WorkspaceRequests {
                     &id,
                     Err(WorkspaceError::new(
                         "picker_busy",
-                        "Hộp thoại thư mục đang mở",
+                        "The folder dialog is already open",
                     )),
                 ));
                 return;
