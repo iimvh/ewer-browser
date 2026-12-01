@@ -3,8 +3,11 @@
 //! `session{id}`, `delta{text}`, `text{text}`, `tool{id,name,input}`,
 //! `tool_result{id,ok,text}`, `done{ok,cost,ms}` and `error{message}`.
 //! Another CLI means adding one more `Adapter` to `ADAPTERS`.
-use crate::cursor::Cursor;
-use crate::library::{Secrets, Server, Transport};
+pub(crate) mod acp;
+pub(crate) mod cursor;
+
+use self::cursor::Cursor;
+use crate::chat::library::{Secrets, Server, Transport};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},

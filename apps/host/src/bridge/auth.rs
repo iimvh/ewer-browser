@@ -1,4 +1,4 @@
-use crate::wire::{read_line, write_line, Result};
+use super::wire::{read_line, write_line, Result};
 use hmac::{Hmac, Mac};
 use serde_json::{json, Value};
 use sha2::Sha256;

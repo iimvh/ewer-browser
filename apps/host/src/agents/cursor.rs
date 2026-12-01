@@ -3,9 +3,9 @@
 //! only in a workspace, and the instructions open a chat's first message. It keeps the user's
 //! own configuration: MCP servers, commands and skills. The browser tools are given to each
 //! session.
-use crate::acp::{self, Connection, Failure, State};
+use super::acp::{self, Connection, Failure, State};
 use crate::agents::{self, Adapter, Model, Parse, Turn, SERVER};
-use crate::{auth, probe};
+use crate::{bridge::auth, chat::probe};
 use serde_json::{json, Map, Value};
 use std::{
     collections::HashMap,
@@ -650,7 +650,7 @@ impl Adapter for Cursor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::library::Secrets;
+    use crate::chat::library::Secrets;
 
     fn run(updates: &[Value], state: &mut Parse) -> Vec<Value> {
         updates.iter().flat_map(|u| Cursor.parse(&json!({"method":"session/update","params":{"update":u}}).to_string(), state)).collect()

@@ -1,12 +1,15 @@
 //! Chat turns from the extension's side panel. The host runs a local agent CLI with this
 //! program as its MCP server, so the agent drives the same Chrome profile the user watches.
-use crate::acp::{self, lock};
-use crate::agents::{self, clip, Parse, Servers, Turn};
+pub(crate) mod library;
+pub(crate) mod probe;
+
+use crate::agents::acp::{self, lock};
+use crate::agents::{self, clip, cursor, Parse, Servers, Turn};
 use crate::bridge::Chrome;
-use crate::cursor;
-use crate::library::{self, Library, Secrets};
-use crate::{auth, tools};
-use ewer_browser::{Component, Context, Scope};
+use crate::bridge::auth;
+use crate::mcp::tools;
+use library::{Library, Secrets};
+use ewer_kernel::{Component, Context, Scope};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet, VecDeque},

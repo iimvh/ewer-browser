@@ -1,17 +1,13 @@
-mod acp;
 mod agents;
-mod auth;
 mod bridge;
 mod chat;
-mod cursor;
-mod library;
-mod probe;
-mod tools;
-mod wire;
+mod mcp;
 mod workspace;
 
-use bridge::{tool_error, Chrome, ChromeComponent};
-use ewer_browser::Kernel;
+use bridge::{auth, tool_error, wire, Chrome, ChromeComponent};
+use chat::library;
+use ewer_kernel::Kernel;
+use mcp::tools;
 use serde_json::{json, Value};
 use std::{
     env,

@@ -1,8 +1,8 @@
 //! Check that a stdio MCP server starts and lists its tools. Nothing the server prints is
 //! echoed except tool names: its output can repeat the secrets its definition passes in.
 use crate::{
-    agents, chat,
-    library::{Server, Transport},
+    agents,
+    chat::{self, library::{Server, Transport}},
 };
 use serde_json::{json, Value};
 use std::{

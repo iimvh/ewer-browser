@@ -1,4 +1,4 @@
-use ewer_browser::{Component, Context, Kernel, Scope};
+use ewer_kernel::{Component, Context, Kernel, Scope};
 
 struct Browser;
 impl Component for Browser {

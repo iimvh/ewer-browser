@@ -1,4 +1,4 @@
-use crate::wire::Result;
+use crate::bridge::wire::Result;
 use serde_json::{json, Map, Value};
 
 pub const INSTRUCTIONS: &str = "Ewer Browser drives visible Chrome tabs that the user watches live. \

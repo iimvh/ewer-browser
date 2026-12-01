@@ -1,5 +1,8 @@
-use crate::wire::{native_frame, Result};
-use ewer_browser::{Component, Context, Scope};
+pub(crate) mod auth;
+pub(crate) mod wire;
+
+use self::wire::{native_frame, Result};
+use ewer_kernel::{Component, Context, Scope};
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,

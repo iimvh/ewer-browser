@@ -1,6 +1,11 @@
 //! Local MCP and skill definitions. Executable definitions and their secrets stay in the
 //! host; the panel gets a masked view and refers to servers by id and fingerprint.
-use crate::{acp, agents, bridge::Chrome, chat, cursor, probe, wire};
+use super::probe;
+use crate::{
+    agents::{self, acp, cursor},
+    bridge::{wire, Chrome},
+    chat,
+};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
