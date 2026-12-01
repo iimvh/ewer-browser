@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ewer Browser for Windows</title>
-<meta name="description" content="Ewer Browser lets Claude Code, Codex and other MCP agents operate Chrome in a profile you choose, while you watch. Download the Windows x64 release.">
+<title>Ewer Browser for Windows and Linux</title>
+<meta name="description" content="Ewer Browser lets Claude Code, Codex and other MCP agents operate Chrome in a profile you choose, while you watch. Download it for Windows or Linux, x64.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#060607">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -35,18 +35,19 @@
 <main id="main" tabindex="-1">
   <section class="hero wrap" aria-labelledby="hero-title">
     <div class="hero-text">
-      <p class="eyebrow">For Windows x64</p>
+      <p class="eyebrow">For Windows and Linux, x64</p>
       <h1 id="hero-title">Your agent works in Chrome. <span>You watch it.</span></h1>
-      <p class="lead">Ewer Browser lets MCP agents operate Chrome in a profile you choose. Chat with Claude Code or Codex in the side panel, or connect another MCP client that supports stdio.</p>
+      <p class="lead">Ewer Browser lets MCP agents operate Chrome in a profile you choose. Chat with Claude Code, Codex or Cursor in the side panel, or connect another MCP client that supports stdio.</p>
       <div class="actions">
         <a class="button primary" href="downloads/ewer-browser-windows-x64.zip" download>
           <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M10 3v10M5.5 9L10 13.5 14.5 9M4 17h12"/></svg>
           Download for Windows
         </a>
+        <a class="button secondary" href="downloads/ewer-browser-linux-x64.tar.gz" download>Download for Linux</a>
         <a class="button ghost" href="#install">Install steps</a>
       </div>
-      <p class="fine"><span data-field="version">Latest release</span> · Windows 10 or 11, x64 · Google Chrome <span data-field="chrome">125</span> or later</p>
-      <p class="fine">The programs are not code signed, so Windows may warn you. <a href="#safety">Read the safety notes</a> before you install.</p>
+      <p class="fine"><span data-field="version">Latest release</span> · Windows 10 or 11, or Linux, x64 · Google Chrome <span data-field="chrome">125</span> or later</p>
+      <p class="fine">The programs are not code signed, so your system may warn you. <a href="#safety">Read the safety notes</a> before you install.</p>
     </div>
     <figure class="shot hero-shot">
       <img src="screenshots/new-chat.png" width="752" height="1440" alt="The side panel before a chat starts, with three suggested browser tasks, the target tab, and menus for agent, model and Thinking level.">
@@ -86,7 +87,7 @@
     <article class="feature">
       <div>
         <h3>Code in a workspace</h3>
-        <p>Click <strong>Add folder</strong> to pick a project, then choose Codex or Claude Code. Both can read and edit files, run commands and operate Chrome tabs. File edits, commands, output and exit codes appear in the step log.</p>
+        <p>Click <strong>Add folder</strong> to pick a project, then choose Codex, Claude Code or Cursor. Each can read and edit files, run commands and operate Chrome tabs. File edits, commands, output and exit codes appear in the step log.</p>
         <p class="warn">Workspace mode gives the agent full CLI access without approval prompts. <a href="#safety">What that means</a></p>
       </div>
       <figure class="shot">
@@ -110,7 +111,7 @@
     <article class="feature">
       <div>
         <h3>MCP servers from your computer</h3>
-        <p>The panel lists the MCP servers configured for the selected agent, for the workspace and for your account. Every server is off until you turn on its switch. <strong>Details</strong> shows what it starts or connects to.</p>
+        <p>The panel lists the MCP servers configured for the selected agent, for the workspace and for your account. For Claude Code and Codex, every server is off until you turn on its switch. For Cursor, the switches show and change Cursor's own setting for the folder. <strong>Details</strong> shows what a server starts or connects to.</p>
         <p class="warn">A server you turn on can be used without approval prompts, also while the agent reads web pages.</p>
       </div>
       <figure class="shot">
@@ -135,9 +136,9 @@
   <section id="requirements" class="wrap" aria-labelledby="requirements-title">
     <h2 id="requirements-title">Requirements</h2>
     <ul class="cards">
-      <li class="card"><h3>Windows x64</h3><p>Windows 10 or 11. The release ZIP needs no Rust and no Node.</p></li>
-      <li class="card"><h3>Google Chrome <span data-field="chrome">125</span> or later</h3><p>You choose which Chrome profile to connect.</p></li>
-      <li class="card"><h3>An agent</h3><p>The side panel chat needs the Claude Code CLI or the Codex CLI, installed, signed in and on <code>PATH</code>. Without the side panel, any MCP client that supports stdio works.</p></li>
+      <li class="card"><h3>Windows or Linux, x64</h3><p>Windows 10 or 11, or a Linux desktop with glibc 2.35 or later. The releases need no Rust and no Node.</p></li>
+      <li class="card"><h3>Google Chrome <span data-field="chrome">125</span> or later</h3><p>Or Chromium on Linux. You choose which profile to connect.</p></li>
+      <li class="card"><h3>An agent</h3><p>The side panel chat needs the Claude Code CLI or the Codex CLI, installed, signed in and on <code>PATH</code>. Cursor CLI works in a workspace. Without the side panel, any MCP client that supports stdio works.</p></li>
     </ul>
   </section>
 
@@ -149,6 +150,14 @@
       <li>Open <code>chrome://extensions</code> in the profile you want to use. Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the folder <code class="command">%LOCALAPPDATA%\EwerBrowser\app\extension</code>.</li>
       <li>Open the <strong>Ewer Browser</strong> extension and click <strong>Connect this profile</strong>. Agents can open tabs once it shows <strong>Connected</strong>. Chrome may show a debugger banner while an agent reads or operates a tab.</li>
       <li>In an agent that supports MCP over stdio, use the configuration in <code class="command">%LOCALAPPDATA%\EwerBrowser\mcp-config.json</code>. It points to <code>ewer-browser.exe mcp</code>. Several clients can run at the same time.</li>
+    </ol>
+    <h2 id="install-linux-title">Install on Linux x64</h2>
+    <ol class="steps">
+      <li>Extract the whole release into a folder, for example with <code class="command">tar -xzf ewer-browser-linux-x64.tar.gz</code>.</li>
+      <li>In that folder, run <code class="command">bash install.sh</code>. The installer installs for your user and registers with Chrome and Chromium.</li>
+      <li>Open <code>chrome://extensions</code> in the profile you want to use. Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the folder <code class="command">~/.local/share/ewer-browser/app/extension</code>.</li>
+      <li>Open the <strong>Ewer Browser</strong> extension and click <strong>Connect this profile</strong>. Agents can open tabs once it shows <strong>Connected</strong>.</li>
+      <li>In an agent that supports MCP over stdio, use the configuration in <code class="command">~/.local/share/ewer-browser/mcp-config.json</code>.</li>
     </ol>
     <figure class="shot popup-shot">
       <img src="screenshots/popup.png" width="720" height="892" loading="lazy" alt="The extension popup showing Connected, two connected agents, and the buttons Open agent chat and Disconnect.">
@@ -162,7 +171,7 @@
     <div class="downloads">
       <article class="card download main-download">
         <h3>Windows app</h3>
-        <p>The program, the installer and the extension. This is the download you need.</p>
+        <p>The program, the installer and the extension for Windows.</p>
         <dl>
           <dt>File</dt><dd><code data-field="windows.name">ewer-browser-windows-x64.zip</code></dd>
           <dt>Size</dt><dd data-field="windows.size">Shown by your browser</dd>
@@ -170,9 +179,19 @@
         </dl>
         <a class="button primary" href="downloads/ewer-browser-windows-x64.zip" download>Download the Windows app</a>
       </article>
+      <article class="card download main-download">
+        <h3>Linux app</h3>
+        <p>The program, the installer and the extension for Linux.</p>
+        <dl>
+          <dt>File</dt><dd><code data-field="linux.name">ewer-browser-linux-x64.tar.gz</code></dd>
+          <dt>Size</dt><dd data-field="linux.size">Shown by your browser</dd>
+          <dt>SHA-256</dt><dd><code class="command" data-field="linux.sha256"><a href="downloads/SHA256SUMS.txt">Listed in SHA256SUMS.txt</a></code></dd>
+        </dl>
+        <a class="button primary" href="downloads/ewer-browser-linux-x64.tar.gz" download>Download the Linux app</a>
+      </article>
       <article class="card download">
         <h3>Extension only</h3>
-        <p><strong>It does nothing without the Windows app, which already includes the extension.</strong> It is not in the Chrome Web Store, so you load it unpacked: extract it, then choose <strong>Load unpacked</strong> in <code>chrome://extensions</code> and select the extracted folder.</p>
+        <p><strong>It does nothing without the app for your system, which already includes the extension.</strong> It is not in the Chrome Web Store, so you load it unpacked: extract it, then choose <strong>Load unpacked</strong> in <code>chrome://extensions</code> and select the extracted folder.</p>
         <dl>
           <dt>File</dt><dd><code data-field="extension.name">ewer-browser-extension.zip</code></dd>
           <dt>Size</dt><dd data-field="extension.size">Shown by your browser</dd>
@@ -185,6 +204,7 @@
       <h3>Check your download</h3>
       <p>In the folder that holds the file, run this in PowerShell and compare the result with the SHA-256 above. Letter case does not matter.</p>
       <p><code class="command">Get-FileHash .\ewer-browser-windows-x64.zip -Algorithm SHA256</code></p>
+      <p>On Linux, run <code class="command">sha256sum ewer-browser-linux-x64.tar.gz</code></p>
       <p class="fine">The checksum comes from this site too. A match shows that the download is complete and unchanged on its way to you. It cannot show that this site is unchanged. <a href="downloads/SHA256SUMS.txt">SHA256SUMS.txt</a></p>
     </div>
   </section>
@@ -192,11 +212,11 @@
   <section id="safety" class="wrap narrow" aria-labelledby="safety-title">
     <h2 id="safety-title">Before you install</h2>
     <ul class="notes">
-      <li><h3>The programs are not code signed</h3><p>Windows may warn you when you run them. The extension is loaded unpacked.</p></li>
-      <li><h3>Workspace mode has full access</h3><p>The agent gets full CLI access without approval prompts. It runs with the permissions of your Windows account, which may allow it to read and write outside the selected folder.</p></li>
-      <li><h3>MCP servers stay usable while the agent reads pages</h3><p>Hostile text on a web page can trick the agent into calling the tools of a server you turned on, for example to read private data and send it elsewhere. Turn on only the servers you need, and turn them off afterwards. A stdio server runs with your Windows account's permissions, even in browser chat.</p></li>
+      <li><h3>The programs are not code signed</h3><p>Your system may warn you when you run them. The extension is loaded unpacked.</p></li>
+      <li><h3>Workspace mode has full access</h3><p>The agent gets full CLI access without approval prompts. It runs with the permissions of your user account, which may allow it to read and write outside the selected folder.</p></li>
+      <li><h3>MCP servers stay usable while the agent reads pages</h3><p>Hostile text on a web page can trick the agent into calling the tools of a server you turned on, for example to read private data and send it elsewhere. Turn on only the servers you need, and turn them off afterwards. A stdio server runs with your account's permissions, even in browser chat. Cursor keeps the servers you already turned on in Cursor, and they stay usable in its chats.</p></li>
       <li><h3>What the agent reads goes to a model provider</h3><p>Page content, files and tool results that the agent reads are sent to the model provider of the CLI you choose. With another MCP client, that client decides what it sends to its model. Each side panel message shares the tab you are viewing.</p></li>
-      <li><h3>Connect only agents you trust</h3><p>This matters most in a profile with signed-in accounts. Programs that run under your Windows account with your permissions can read the key that connects clients to the host.</p></li>
+      <li><h3>Connect only agents you trust</h3><p>This matters most in a profile with signed-in accounts. Programs that run under your account with your permissions can read the key that connects clients to the host.</p></li>
     </ul>
   </section>
 
@@ -204,11 +224,11 @@
     <h2 id="faq-title">FAQ</h2>
     <details>
       <summary>Which agents can use it?</summary>
-      <p>Any MCP client that supports stdio. The side panel chat works with the Claude Code CLI and the Codex CLI.</p>
+      <p>Any MCP client that supports stdio. The side panel chat works with the Claude Code CLI and the Codex CLI, and with Cursor CLI in a workspace.</p>
     </details>
     <details>
       <summary>Is the extension enough on its own?</summary>
-      <p>No. The extension does nothing without the Windows app. The app's ZIP already includes the extension.</p>
+      <p>No. The extension does nothing without the app for your system. The app's download already includes the extension.</p>
     </details>
     <details>
       <summary>Why does Chrome show a debugger banner?</summary>
@@ -224,17 +244,19 @@
     </details>
     <details>
       <summary>Can I connect several Chrome profiles?</summary>
-      <p>On the default port, one profile per Windows account can be connected at a time. Disconnect the old profile before you switch.</p>
+      <p>On the default port, one profile per user account can be connected at a time. Disconnect the old profile before you switch.</p>
     </details>
     <details>
       <summary>How do I update?</summary>
       <p>Disconnect the extension and exit your MCP clients. Extract the new release, run this command in its folder, then click <strong>Reload</strong> on the extension in Chrome. The installer keeps the key.</p>
       <p><code class="command">powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1</code></p>
+      <p>On Linux, run <code class="command">bash install.sh</code></p>
     </details>
     <details>
       <summary>How do I uninstall?</summary>
       <p>Disconnect the extension and exit your MCP clients. Run this command in the extracted folder, then remove the extension in Chrome.</p>
       <p><code class="command">powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1</code></p>
+      <p>On Linux, run <code class="command">bash uninstall.sh</code></p>
       <p>The uninstaller also deletes the <code>chat</code> folder and folders left by unfinished updates. It stops if the install folder contains anything else it does not manage, so move that first.</p>
     </details>
   </section>
@@ -243,7 +265,7 @@
 <footer>
   <div class="edge" aria-hidden="true"></div>
   <div class="wrap">
-    <p>Ewer Browser for Windows. Product names belong to their owners.</p>
+    <p>Ewer Browser for Windows and Linux. Product names belong to their owners.</p>
     <p>Geist and Geist Mono fonts are used under the SIL Open Font License: <a href="fonts/Geist-OFL.txt">Geist</a>, <a href="fonts/GeistMono-OFL.txt">Geist Mono</a>.</p>
   </div>
 </footer>

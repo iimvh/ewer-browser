@@ -1,15 +1,17 @@
-// Publish the newest Windows release to the product page. Checks that the release names
-// neither this account nor this project folder, then writes site/downloads (the release ZIP,
-// an extension-only ZIP and SHA256SUMS.txt) and site/release.json. Safe to run again.
-// Usage: node site-release.mjs [release.zip]   (default: newest ZIP in target\dist)
-//        node site-release.mjs --scan <file>...  (only search files or ZIPs for local names)
+// Publish the newest Windows and Linux releases to the product page. Checks that the releases
+// name neither this account nor this project folder, then writes site/downloads (both release
+// archives, an extension-only ZIP and SHA256SUMS.txt) and site/release.json. Safe to run again.
+// Usage: node site-release.mjs [release.zip release.tar.gz]   (default: newest in target/dist)
+//        node site-release.mjs --scan <file>...  (only search files or archives for local names)
+// On a build server (CI set) only folder paths are searched for: its account and computer
+// names, such as "runner", are ordinary words.
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdir, readdir, readFile, rename, stat, writeFile} from 'node:fs/promises';
 import {homedir, hostname, userInfo} from 'node:os';
 import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {inflateRawSync} from 'node:zlib';
+import {gunzipSync, inflateRawSync} from 'node:zlib';
 
 const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const dist = join(root, 'target', 'dist');
@@ -23,12 +25,15 @@ const spellings = path => {
   const noDrive = path.replace(/^[a-z]:[\\/]/i, '');
   return [path, noDrive].flatMap(p => ['\\', '/', '\\\\'].map(slash => p.split(/[\\/]+/).join(slash)));
 };
-const needles = [
+const personal = process.env.CI ? [] : [
   ['account name', [userInfo().username]],
-  ['profile folder', spellings(homedir())],
-  ['project folder', spellings(root)],
   ['computer name', [hostname()]],
   ['git identity', [git('user.name'), git('user.email')]]
+];
+const needles = [
+  ['profile folder', spellings(homedir())],
+  ['project folder', spellings(root)],
+  ...personal
 ].flatMap(([label, values]) => [...new Set(values.filter(Boolean))].map(value => ({label, value})));
 
 // Bytes as a lower-case string with one character per byte, so a search ignores case.
@@ -107,6 +112,8 @@ function rezip(entries) {
 // Searches a file. For a ZIP: every unpacked entry, every entry name and header, and the
 // whole archive for the paths. Compressed bytes match a short name by chance.
 export function scan(file, bytes) {
+  // A tar archive holds its names and files uncompressed.
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) return find(file, gunzipSync(bytes));
   if (!bytes.subarray(0, 4).equals(Buffer.from('PK\x03\x04'))) return find(file, bytes);
   return [
     ...find(file, bytes, needles.filter(n => /folder/.test(n.label))),
@@ -129,11 +136,33 @@ async function publish(path, content) {
   await rename(path + '.tmp', path);
 }
 
-async function newestRelease() {
-  const names = (await readdir(dist).catch(() => [])).filter(n => /^ewer-browser-windows-x64-.+\.zip$/.test(n));
+async function newestRelease(pattern, how) {
+  const names = (await readdir(dist).catch(() => [])).filter(n => pattern.test(n));
   const dated = await Promise.all(names.map(async n => ({path: join(dist, n), time: (await stat(join(dist, n))).mtimeMs})));
-  if (!dated.length) throw Error('No release in target\\dist. Run package.ps1 first.');
+  if (!dated.length) throw Error('No release in target/dist. Run ' + how + ' first.');
   return dated.sort((a, b) => b.time - a.time)[0].path;
+}
+
+// The archive's bytes, checked against the .sha256 file the packaging script wrote.
+async function verified(source) {
+  const bytes = await readFile(source);
+  const recorded = (await readFile(source + '.sha256', 'utf8')).split(/\s+/)[0].toLowerCase();
+  if (recorded !== sha256(bytes)) throw Error(source + ' does not match its .sha256 file.');
+  return bytes;
+}
+
+// The files of a tar archive, by name without the top folder.
+function untar(bytes) {
+  const files = new Map();
+  const text = (at, length) => bytes.toString('utf8', at, at + length).replace(/\0.*$/s, '');
+  for (let at = 0; at + 512 <= bytes.length && bytes[at];) {
+    const prefix = text(at + 345, 155);
+    const name = (prefix ? prefix + '/' : '') + text(at, 100);
+    const size = parseInt(text(at + 124, 12), 8) || 0;
+    if (['0', ''].includes(text(at + 156, 1))) files.set(name.slice(name.indexOf('/') + 1), bytes.subarray(at + 512, at + 512 + size));
+    at += 512 + Math.ceil(size / 512) * 512;
+  }
+  return files;
 }
 
 async function main(args) {
@@ -144,23 +173,28 @@ async function main(args) {
     console.log('PASS no local names in', files.length, 'file(s)');
     return;
   }
-  const source = args[0] ? resolve(args[0]) : await newestRelease();
-  const zip = await readFile(source);
-  const recorded = (await readFile(source + '.sha256', 'utf8')).split(/\s+/)[0].toLowerCase();
-  if (recorded !== sha256(zip)) throw Error(source + ' does not match its .sha256 file.');
+  const windows = args[0] ? resolve(args[0]) : await newestRelease(/^ewer-browser-windows-x64-.+\.zip$/, 'package.ps1');
+  const linux = args[1] ? resolve(args[1]) : await newestRelease(/^ewer-browser-linux-x64-.+\.tar\.gz$/, 'package.sh');
+  const zip = await verified(windows);
+  const archive = await verified(linux);
   const entries = unzip(zip);
   const manifestEntry = entries.find(e => e.name === 'extension/manifest.json');
-  if (!manifestEntry || !entries.some(e => e.name === 'ewer-browser.exe')) throw Error(source + ' is not a complete release.');
+  if (!manifestEntry || !entries.some(e => e.name === 'ewer-browser.exe')) throw Error(windows + ' is not a complete release.');
   const manifest = JSON.parse(manifestEntry.data.toString('utf8'));
+  const inLinux = untar(gunzipSync(archive));
+  const linuxManifest = inLinux.get('extension/manifest.json');
+  if (!linuxManifest || !inLinux.has('ewer-browser') || !inLinux.has('install.sh')) throw Error(linux + ' is not a complete release.');
+  if (JSON.parse(linuxManifest.toString('utf8')).version !== manifest.version) throw Error('The two releases have different versions.');
   // manifest.json sits at the top, so the extracted folder is the one to load in Chrome.
   const extension = rezip(entries.filter(e => e.name.startsWith('extension/') && !e.name.endsWith('/'))
     .map(e => ({...e, name: e.name.slice('extension/'.length)})));
-  const downloads = {windows: ['ewer-browser-windows-x64.zip', zip], extension: ['ewer-browser-extension.zip', extension]};
+  const downloads = {windows: ['ewer-browser-windows-x64.zip', zip], linux: ['ewer-browser-linux-x64.tar.gz', archive],
+    extension: ['ewer-browser-extension.zip', extension]};
   report(Object.values(downloads).flatMap(([name, bytes]) => scan(name, bytes)));
 
   await mkdir(join(site, 'downloads'), {recursive: true});
   const release = {version: manifest.version, minimumChromeVersion: manifest.minimum_chrome_version,
-    build: basename(source, '.zip').split('-').at(-1), files: {}};
+    build: basename(windows, '.zip').split('-').at(-1), files: {}};
   for (const [kind, [name, bytes]] of Object.entries(downloads)) {
     await publish(join(site, 'downloads', name), bytes);
     release.files[kind] = {name, size: bytes.length, sha256: sha256(bytes)};
@@ -168,7 +202,7 @@ async function main(args) {
   await publish(join(site, 'downloads', 'SHA256SUMS.txt'),
     Object.values(release.files).map(f => `${f.sha256}  ${f.name}\n`).join(''));
   await publish(join(site, 'release.json'), JSON.stringify(release, null, 2) + '\n');
-  console.log('published', basename(source));
+  console.log('published', basename(windows), 'and', basename(linux));
   for (const file of Object.values(release.files)) console.log(file.name, file.size, 'bytes', file.sha256);
 }
 

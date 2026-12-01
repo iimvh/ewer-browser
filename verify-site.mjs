@@ -13,15 +13,15 @@ import {extname, join, relative, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
 import {scan} from './site-release.mjs';
+import {chromium} from './test-chromium.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const site = join(root, 'site');
 const out = join(root, 'target', 'verification', 'site');
-const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM || join(process.env.LOCALAPPDATA, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png',
-  '.zip': 'application/zip', '.txt': 'text/plain; charset=utf-8'};
+  '.zip': 'application/zip', '.gz': 'application/gzip', '.txt': 'text/plain; charset=utf-8'};
 const config = JSON.parse(await readFile(join(site, 'vercel.json'), 'utf8'));
 const files = new Map(await Promise.all((await readdir(site, {recursive: true, withFileTypes: true}))
   .filter(e => e.isFile() && !e.parentPath.includes(sep + '.vercel')).map(async e => {
@@ -59,10 +59,12 @@ async function checkFiles() {
 
   const plain = text => text.replace(/<[^>]+>/g, '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
   const readme = (await readFile(join(root, 'README.md'), 'utf8')).replaceAll('\r\n', '\n');
-  const steps = readme.split('## Install on Windows x64\n')[1].split('\n## ')[0].match(/^\d+\. .+$/gm).map(s => plain(s.replace(/^\d+\. /, '')));
-  const shown = [...html.split('<ol class="steps">')[1].split('</ol>')[0].matchAll(/<li>(.*?)<\/li>/gs)].map(m => plain(m[1]));
-  assert.equal(steps.length, 5);
-  assert.deepEqual(shown, steps);
+  for (const [index, system] of ['Windows', 'Linux'].entries()) {
+    const steps = readme.split('## Install on ' + system + ' x64\n')[1].split('\n## ')[0].match(/^\d+\. .+$/gm).map(s => plain(s.replace(/^\d+\. /, '')));
+    const shown = [...html.split('<ol class="steps">')[index + 1].split('</ol>')[0].matchAll(/<li>(.*?)<\/li>/gs)].map(m => plain(m[1]));
+    assert.equal(steps.length, 5, system);
+    assert.deepEqual(shown, steps, system);
+  }
   for (const [, command] of html.matchAll(/<code class="command">(powershell[^<]+)<\/code>/g)) assert(readme.includes(command), command);
 
   for (const [url, path] of files) {
@@ -70,7 +72,7 @@ async function checkFiles() {
     // Compressed image and font bytes match a short account name by chance.
     const packed = /\.(png|woff2)$/.test(url);
     assert.deepEqual(scan(url, bytes).filter(leak => !(packed && leak.includes(': account name '))), [], url);
-    if (url.endsWith('.zip')) continue;
+    if (/\.(zip|gz)$/.test(url)) continue;
     assert(!bytes.toString('latin1').toLowerCase().includes('hackid'), url + ' names the developer');
     if (/\.(html|css|js|json|svg)$/.test(url)) {
       const links = bytes.toString().replaceAll('http://www.w3.org/2000/svg', '').match(/(https?:)?\/\/[\w-]+\.[\w.-]+/g);

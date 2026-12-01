@@ -1,14 +1,14 @@
-# Ewer Browser for Windows
+# Ewer Browser
 
 Ewer Browser lets MCP agents operate Chrome in a profile you choose. Each agent gets its own tab group. You watch the agent work in the page. A cursor glides to the target element, a frame outlines it, and a tag names the action, for example `Click “Issues”`. Typed text appears character by character, and a black and white border surrounds the page while the agent controls it. Ewer Browser brings the agent's tab to the front unless you are on one of your own tabs. The tab group shows ▶ while the agent is running, and the extension popup shows the current action. You can disconnect all agents from the extension icon.
 
 ## Requirements
 
-- Windows 10 or 11, x64.
-- Google Chrome 125 or later.
-- An agent: any MCP client that supports stdio. The side panel chat needs the Claude Code CLI or the Codex CLI, signed in.
+- Windows 10 or 11, or a Linux desktop with glibc 2.35 or later, x64.
+- Google Chrome 125 or later. On Linux, Chromium also works.
+- An agent: any MCP client that supports stdio. The side panel chat needs the Claude Code CLI or the Codex CLI, signed in. [Cursor CLI](#cursor-cli) works in a workspace.
 
-The release ZIP needs no Rust and no Node.
+The releases need no Rust and no Node.
 
 ## Install on Windows x64
 
@@ -23,6 +23,18 @@ To try it with Claude Code from PowerShell after you connect a profile:
 ```powershell
 claude -p --model haiku --effort low --strict-mcp-config --mcp-config "$env:LOCALAPPDATA\EwerBrowser\mcp-config.json" "Use ewer-browser to open https://github.com/cordiverse/cordis, read the page title, then close that tab."
 ```
+
+## Install on Linux x64
+
+1. Extract the whole release into a folder, for example with `tar -xzf ewer-browser-linux-x64.tar.gz`.
+2. In that folder, run `bash install.sh`. The installer installs for your user and registers with Chrome and Chromium.
+3. Open `chrome://extensions` in the profile you want to use. Turn on **Developer mode**, choose **Load unpacked**, and select the folder `~/.local/share/ewer-browser/app/extension`.
+4. Open the **Ewer Browser** extension and click **Connect this profile**. Agents can open tabs once it shows **Connected**.
+5. In an agent that supports MCP over stdio, use the configuration in `~/.local/share/ewer-browser/mcp-config.json`.
+
+`XDG_DATA_HOME` moves the `ewer-browser` folder. Chrome started from the desktop does not read your shell profile, so the installer records the `PATH` of the shell you run it from. Run `bash install.sh` again after you move an agent CLI or change your Node version.
+
+The installer registers with the standard Chrome and Chromium profile folders. Snap and Flatpak browsers, other Chromium-based browsers and browsers started with `--user-data-dir` look elsewhere for native hosts. To use one, copy `NativeMessagingHosts/dev.hackid.ewer_browser.json` into the folder it reads.
 
 ## Upgrade from Browser Kernel
 
@@ -40,19 +52,21 @@ Click the Ewer Browser icon and choose **Open agent chat** to open the side pane
 
 Each time you send a message, Ewer Browser shares the tab you are viewing in that window with the chat. The agent can then act on the page you have open, for example "find tokio on this page". Your tab stays outside the agent's group. Tabs the agent opens go into a single **Chat** group. Tabs, tab handles and element handles stay valid across turns of the same chat. **New chat** releases the tabs from the agent and removes the group. The tabs stay open.
 
-The panel uses the Claude Code CLI (`claude`) or the Codex CLI (`codex`). The CLI must be signed in and on `PATH`. You choose the agent, model and Thinking level in the panel. The Codex model list comes from `~/.codex/models_cache.json`, or from `CODEX_HOME` if you set it. The **Default** Thinking option uses the CLI's own level.
+The panel uses the Claude Code CLI (`claude`), the Codex CLI (`codex`) or, in a workspace, the [Cursor CLI](#cursor-cli) (`cursor-agent`). The CLI must be signed in and on `PATH`. You choose the agent, model and Thinking level in the panel. The Codex model list comes from `~/.codex/models_cache.json`, or from `CODEX_HOME` if you set it. The **Default** Thinking option uses the CLI's own level.
 
-Type `/` at the start of the chat box to see the selected agent's commands, followed by your [local skills](#local-skills). Pick one with the Up, Down and Enter keys, or click it. Both agents have `/model`. Codex has `/status` and `/new`. Claude has `/effort`, `/clear` and `/compact`. `/compact` acts on the current Claude session. `/new` and `/clear` start a new chat in the same workspace.
+Type `/` at the start of the chat box to see the selected agent's commands, followed by your [local skills](#local-skills). Pick one with the Up, Down and Enter keys, or click it. Claude and Codex have `/model`. Codex has `/status` and `/new`. Claude has `/effort`, `/clear` and `/compact`. `/compact` acts on the current Claude session. `/new` and `/clear` start a new chat in the same workspace.
 
-Without a selected workspace, the host runs the CLI in `%LOCALAPPDATA%\EwerBrowser\chat` with the Ewer Browser tools and the [local MCP servers](#local-mcp-servers) you turned on. This mode turns off the shell and gives Codex read permissions. In both modes, Codex gets an explicit MCP configuration and `--ignore-user-config`. **Stop** ends the turn's process tree, including a CLI started through an npm `.cmd` launcher.
+Without a selected workspace, the host runs Claude Code or Codex in `%LOCALAPPDATA%\EwerBrowser\chat` (`~/.local/share/ewer-browser/chat` on Linux) with the Ewer Browser tools and the [local MCP servers](#local-mcp-servers) you turned on. This mode turns off the shell and gives Codex read permissions. In both modes, Codex gets an explicit MCP configuration and `--ignore-user-config`. **Stop** ends the turn's process tree, including a CLI started through an npm `.cmd` launcher.
 
 ### Code in a workspace
 
-On Windows, click **Add folder** to pick a project, then choose **Codex** or **Claude Code** in the agent menu. Both can read and edit files, run commands and operate Chrome tabs. The panel shows **Full CLI access · No approval prompts**.
+Click **Add folder** to pick a project, then choose **Codex**, **Claude Code** or **Cursor** in the agent menu. Each can read and edit files, run commands and operate Chrome tabs. The panel shows **Full CLI access · No approval prompts**.
 
-The CLI runs in the validated folder with the permissions of the Windows account that runs the host. Those permissions may allow reads and writes outside the workspace. The MCP configuration stays in the Ewer Browser folder. The host allows coding only on a filesystem that provides a stable folder identifier.
+On Linux, **Add folder** opens `zenity`, `kdialog` or `yad`, whichever is installed. You can also open the folder menu and type a path, such as `~/work/project`.
 
-For a UNC network path, use the `claude.exe` launcher. If Claude Code runs through `claude.cmd`, select the workspace through a mapped network drive.
+The CLI runs in the validated folder with the permissions of the account that runs the host. Those permissions may allow reads and writes outside the workspace. The MCP configuration stays in the Ewer Browser folder. The host allows coding only on a filesystem that provides a stable folder identifier.
+
+On Windows, a UNC network path needs a CLI with an `.exe` launcher, except for Codex. If Claude Code or Cursor runs through a `.cmd` file, select the workspace through a mapped network drive.
 
 The panel stores the folder list, the current chat and the chat history per Chrome profile. You can switch agents between turns. The panel keeps the workspace and visible messages, and the new agent starts its own CLI session. If you switch workspaces after sending messages, choose **Start new chat** to start a chat in the new folder.
 
@@ -61,6 +75,19 @@ The panel stores the folder list, the current chat and the chat history per Chro
 - **Target tab** shows the open tab in the sending window. The turn keeps that tab.
 
 Open a step in the log to see file edits, commands, output, exit codes and browser results.
+
+### Cursor CLI
+
+Cursor works only in a workspace: it has no option that limits it to the browser tools. It runs with `--force` and without Cursor's sandbox.
+
+Cursor keeps its own setup. It reads your MCP servers, rules, commands, skills, plugins and permission settings, and its chats are saved with Cursor's other chats. Ewer Browser adds its browser tools as a plugin that exists for one turn. Cursor has no option for system instructions, so the first message of a chat carries them.
+
+- **Models** come from `cursor-agent models`. Models that differ only in thinking level appear as one, with the level under **Thinking**. Your choice also becomes Cursor CLI's default model. Which models you can use depends on your Cursor plan.
+- **MCP servers** shows the servers in `.cursor/mcp.json` of the folder and of your home, with the state Cursor reports. A switch runs `cursor-agent mcp enable` or `disable`, so it changes Cursor's setting for this folder, also in its terminal. Listing the states starts the servers that are on. Servers that come from Cursor plugins are used but not listed. Remove any server named `ewer-browser` from Cursor's configuration, or turn it off, so the agent keeps one browser session.
+- **Commands and skills** from the `.cursor`, `.claude`, `.agents` and `.codex` folders appear in the `/` menu. Cursor expands them itself. A `/name` in a tab title or page address is neutralised and starts nothing.
+- `/model`, `/effort`, `/new`, `/clear`, `/resume` (chat history) and `/mcp` work in the panel. Commands that only exist in Cursor's terminal, such as `/summarize` and `/plan`, are refused.
+
+**Prompt injection risk:** every server that is on in Cursor, and Cursor's shell and file tools, can be used without approval prompts while the agent reads web pages. Use Cursor with pages you trust.
 
 ### Chat history
 
@@ -79,9 +106,9 @@ History keeps up to 50 older chats and about 4 MB in total, and drops the oldest
 | Codex, workspace | `.codex\config.toml` | `.agents\skills`, `.codex\skills` |
 | Codex, global | `~/.codex/config.toml` | `~/.codex/skills`, `~/.agents/skills` |
 
-Workspace paths are relative to the selected folder, and `~` is your user profile. `CLAUDE_CONFIG_DIR` moves Claude's `.claude.json` and global skills into that folder. `CODEX_HOME` replaces `~/.codex`.
+Workspace paths are relative to the selected folder, and `~` is your user profile or home folder. On Linux the same paths use `/`. Cursor's sources are under [Cursor CLI](#cursor-cli). `CLAUDE_CONFIG_DIR` moves Claude's `.claude.json` and global skills into that folder. `CODEX_HOME` replaces `~/.codex`.
 
-Every server is off until you turn on its switch. Check **Details** first. For a stdio server it lists the command line, the names of its environment variables and the folder it starts in. For an HTTP or SSE server it lists the URL and header names. Variables that decide what code loads also show their values: `NODE_OPTIONS`, `PATH`, `PYTHONPATH` and similar, and names starting with `LD_`, `DYLD_`, `DOTNET_`, `CORECLR_`, `COR_`, `NPM_CONFIG_`, `PIP_` or `UV_`. Your consent covers one definition: if it changes, the server stays off until you turn it on again. It does not cover changes inside the program or script that the command starts.
+For Claude Code and Codex, every server is off until you turn on its switch. Check **Details** first. For a stdio server it lists the command line, the names of its environment variables and the folder it starts in. For an HTTP or SSE server it lists the URL and header names. Variables that decide what code loads also show their values: `NODE_OPTIONS`, `PATH`, `PYTHONPATH` and similar, and names starting with `LD_`, `DYLD_`, `DOTNET_`, `CORECLR_`, `COR_`, `NPM_CONFIG_`, `PIP_` or `UV_`. Your consent covers one definition: if it changes, the server stays off until you turn it on again. It does not cover changes inside the program or script that the command starts.
 
 A server cannot be turned on in these cases, and the panel shows the reason:
 
@@ -108,7 +135,7 @@ Known limits:
 - A plain word after a secret-looking flag is hidden even if it is not a secret. In `npx --token name`, the review does not show `name`.
 - Replies and tool results hide header values, and `env` values whose name or shape marks them as credentials. Other `env` values, such as `LOG_LEVEL=info`, stay readable.
 
-The panel never receives header values or `env` values, except the loading variables listed above. For Claude, the host writes the selected definitions, secrets included, to a temporary file in `%LOCALAPPDATA%\EwerBrowser\chat` and deletes it after the turn, or at the next host start if the host was killed. For Codex, `env` values are set on the Codex process.
+The panel never receives header values or `env` values, except the loading variables listed above. For Claude, the host writes the selected definitions, secrets included, to a temporary file in its `chat` folder and deletes it after the turn, or at the next host start if the host was killed. For Codex, `env` values are set on the Codex process.
 
 ### Local skills
 
@@ -133,9 +160,11 @@ Run these checks from the repository:
 
 - `node --test tests/workspace-worker.test.mjs` tests worker coordination.
 - `node --test tests/library-worker.test.mjs` tests chat history, MCP consent and skill commands.
-- `node preview-popup.mjs` and `node preview-panel.mjs` render the popup and panel in headless Chromium with fixture data, check layout and behavior, and save screenshots to `target\verification`.
+- `node --test tests/cursor-worker.test.mjs` tests the panel's side of a Cursor chat.
+- `node preview-popup.mjs` and `node preview-panel.mjs` render the popup and panel in headless Chromium with fixture data, check layout and behavior, and save screenshots to `target/verification`.
 - `node --test tests/browser.test.mjs` runs the extension in headless Chromium against local pages.
-- `node verify-e2e.mjs` runs headless Chromium, a copy of the extension, the built host and fake Claude and Codex CLIs together. It registers a temporary native host name under `HKCU\Software\Chromium` and removes it afterwards.
+- `node verify-linux.mjs` (Linux, after `cargo build`) installs into a temporary home and runs headless Chromium, the installed extension and host, and a fake Cursor CLI that uses the browser tools.
+- `node verify-e2e.mjs` (Windows) runs headless Chromium, a copy of the extension, the built host and fake Claude and Codex CLIs together. It registers a temporary native host name under `HKCU\Software\Chromium` and removes it afterwards.
 - `node verify-chat.mjs --workspace-ui` tests the panel in Chromium with fixture data. Set `EWER_BROWSER_TEST_EXTENSION` to the `extension` folder first.
 - `node verify-chat.mjs` runs the browser flow against the installed host and calls Claude and Codex. Set `EWER_BROWSER_TEST_CODEX_MODEL` to choose the Codex model.
 
@@ -182,7 +211,7 @@ Run `node bench.mjs` after installing to measure performance. It prints the time
 
 ## Permissions and data
 
-Chrome starts the Rust program through Native Messaging. The extension uses `chrome.debugger` on tabs the agent opens or receives from a chat. The installer registers a native host in `HKCU` for the one extension ID. The host authenticates localhost clients with a key owned by the Windows user. Programs that run under the same account and have that user's permissions can read the key. Connect only agents you trust to a profile with signed-in accounts. The MCP client decides which content it sends to the model.
+Chrome starts the Rust program through Native Messaging. The extension uses `chrome.debugger` on tabs the agent opens or receives from a chat. The installer registers a native host for the one extension ID: in `HKCU` on Windows, and in the Chrome and Chromium profile folders on Linux. The host authenticates localhost clients with a key owned by your user. Programs that run under the same account and have that user's permissions can read the key. Connect only agents you trust to a profile with signed-in accounts. The MCP client decides which content it sends to the model.
 
 You do not need to turn on remote debugging in `chrome://inspect`. The **Cancel** button on Chrome's debugger banner stops control. The ZIP release is unsigned and uses an unpacked extension.
 
@@ -194,16 +223,41 @@ To update, disconnect and exit your MCP clients. Extract the new release, run th
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
+On Linux, run `bash install.sh` in the new folder.
+
 To uninstall, disconnect and exit your MCP clients. Run this command in the extracted folder, then remove the extension in Chrome.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
+On Linux, run `bash uninstall.sh`.
+
 The uninstaller also deletes the `chat` folder and folders left by unfinished updates. It stops when the install folder contains any other file or folder it does not manage. Move those first.
 
 ## Build and verify from source
 
+On Linux, `./package.sh` builds the release and writes the `.tar.gz` and its SHA-256 file to `target/dist`. `cargo test --locked` runs the Rust tests, and `tests/installer.test.sh` runs the installer under temporary home folders. Several older host tests in `tests/chat.rs` and `tests/reliability.rs` run only on Windows.
+
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1` to build the Rust release with the GNU Windows x64 toolchain. It writes the ZIP and its SHA-256 file to `target\dist`. Run `cargo +stable-x86_64-pc-windows-gnu test --locked --target x86_64-pc-windows-gnu` to run the Rust tests. `tests\installer.test.ps1` runs the installer and uninstaller under a temporary profile. It writes the native host registry key, so run it only on an account without Ewer Browser installed. The component and service lifecycle in the Rust library follows ideas from [Cordis](https://github.com/cordiverse/cordis).
 
 After you install a fresh build, run `node verify-product.mjs` from the repository. The check uses a temporary Chromium profile, GitHub and docs.rs. Set `EWER_BROWSER_TEST_CHROMIUM` if Chromium is not in the default Playwright location. Add `--haiku` to also run the Claude CLI. Only these `.mjs` scripts and tests need Node. See Chrome's documentation on [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) and [the debugger permission](https://developer.chrome.com/docs/extensions/reference/api/debugger).
+
+## Release through GitHub
+
+`.github/workflows/ci.yml` tests and packages both systems on every push to `main` and every pull request. A tag `v<version>` that matches `extension/manifest.json` also creates a GitHub release with both archives and deploys the product page in `site/` to Vercel production.
+
+Before the first release, create the Vercel project and add three repository secrets under **Settings** > **Secrets and variables** > **Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `VERCEL_TOKEN` | A token from your Vercel account settings |
+| `VERCEL_ORG_ID` | `orgId` from `site/.vercel/project.json` after `npx vercel link` in `site/` |
+| `VERCEL_PROJECT_ID` | `projectId` from the same file |
+
+Leave the Vercel project without a Git connection, so that only the workflow deploys it: the downloads are not in the repository. To release, set the new version in `Cargo.toml` and `extension/manifest.json`, run `cargo build` to update `Cargo.lock`, commit, then push the tag:
+
+```sh
+git tag v0.3.0
+git push origin v0.3.0
+```
