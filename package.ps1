@@ -8,8 +8,23 @@ try {
     $manifest = Get-Content -Raw -LiteralPath 'extension\manifest.json' | ConvertFrom-Json
     $version = $manifest.version
     if ($version -notmatch '^\d+(\.\d+){1,3}$') { throw 'Invalid extension version.' }
-    & cargo "+$Toolchain" build --release --locked --target x86_64-pc-windows-gnu
-    if ($LASTEXITCODE -ne 0) { throw 'Rust release build failed.' }
+    # Panic messages carry source paths. Replace this computer's folders in them, so the
+    # release does not name the account or the project folder. The last matching rule wins.
+    $userHome = [Environment]::GetFolderPath('UserProfile')
+    $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $userHome '.cargo' }
+    $rustupHome = if ($env:RUSTUP_HOME) { $env:RUSTUP_HOME } else { Join-Path $userHome '.rustup' }
+    $remaps = @("$userHome=home", "$cargoHome=cargo", "$rustupHome=rustup", "$PSScriptRoot=ewer-browser")
+    if ($env:CARGO_TARGET_DIR) { $remaps += "$([IO.Path]::GetFullPath($env:CARGO_TARGET_DIR))=target" }
+    $savedFlags = $env:CARGO_ENCODED_RUSTFLAGS
+    # Cargo separates encoded flags with U+001F, which allows spaces in the paths.
+    $separator = [string][char]0x1f
+    $flags = @(if ($savedFlags) { $savedFlags -split $separator } elseif ($env:RUSTFLAGS) { -split $env:RUSTFLAGS })
+    $flags += @($remaps | ForEach-Object { "--remap-path-prefix=$_" })
+    try {
+        $env:CARGO_ENCODED_RUSTFLAGS = $flags -join $separator
+        & cargo "+$Toolchain" build --release --locked --target x86_64-pc-windows-gnu
+        if ($LASTEXITCODE -ne 0) { throw 'Rust release build failed.' }
+    } finally { $env:CARGO_ENCODED_RUSTFLAGS = $savedFlags }
     $binary = Join-Path $PSScriptRoot 'target\x86_64-pc-windows-gnu\release\ewer-browser.exe'
     $dist = Join-Path $PSScriptRoot 'target\dist'
     [IO.Directory]::CreateDirectory($dist) | Out-Null
