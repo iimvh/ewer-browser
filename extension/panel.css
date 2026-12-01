@@ -80,6 +80,11 @@ nav {display: flex; gap: 4px}
 .workspace-path {color: var(--text-3); font: 11px/1.45 var(--mono)}
 .entry-state {color: var(--text-2); font-size: 11px; font-weight: 600}
 .menu-empty {padding: 8px; color: var(--text-2); font-size: 12px}
+#workspace-path-form {display: flex; flex: none; gap: 8px; padding-top: 4px}
+#workspace-path-form[hidden] {display: none}
+#workspace-path {flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--text); font: 12px var(--mono)}
+#workspace-path:focus-visible {outline: none; border-color: rgba(255,255,255,.6)}
+#workspace-path-form button {min-height: 36px; font-size: 12px}
 .menu-actions {display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px}
 .menu-actions:not(:has(button:not([hidden]))) {display: none}
 .menu-actions button {flex: 1; min-height: 36px; font-size: 12px}

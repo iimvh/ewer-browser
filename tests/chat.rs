@@ -131,7 +131,7 @@ fn main() {
     send_claude_workspace(&mut input, &workspace, None);
     let events = turn(&rx);
     assert_eq!(events[0]["agent"], "claude", "{events:?}");
-    assert_eq!(ready["capabilities"]["workspaceAgents"], json!(["claude","codex"]));
+    assert_eq!(ready["capabilities"]["workspaceAgents"], json!(["claude","codex","cursor"]));
     assert_eq!(PathBuf::from(fs::read_to_string(project.join("launch.txt")).unwrap()), project);
     assert_eq!(fs::read_to_string(project.join("browser-session.txt")).unwrap(), "c1 claude-turn");
     let args = fs::read_to_string(project.join("args.txt")).unwrap();

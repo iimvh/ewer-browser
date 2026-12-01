@@ -1,15 +1,9 @@
-use crate::bridge::Chrome;
-use serde_json::{json, Value};
+use super::{Directory, WorkspaceError};
 use std::{
     fs::{File, OpenOptions},
     io,
     os::windows::{ffi::OsStringExt, fs::OpenOptionsExt, io::AsRawHandle},
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc,
-    },
-    thread,
 };
 use windows::Win32::{
     Foundation::{HANDLE, HWND},
@@ -27,45 +21,6 @@ use windows::Win32::{
         SIGDN_FILESYSPATH,
     },
 };
-
-#[derive(Debug)]
-pub struct Directory {
-    pub path: PathBuf,
-    pub identity: String,
-}
-
-impl Directory {
-    pub fn require_identity(&self, expected: Option<&str>) -> Result<(), WorkspaceError> {
-        if expected != Some(&self.identity) {
-            return Err(WorkspaceError::new(
-                "identity_changed",
-                "The folder has changed. Choose the workspace again.",
-            ));
-        }
-        if self.identity.starts_with("path:") {
-            return Err(WorkspaceError::new(
-                "workspace_error",
-                "The filesystem does not provide a stable folder ID. Choose a workspace on a drive that supports folder IDs.",
-            ));
-        }
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
-pub struct WorkspaceError {
-    pub code: &'static str,
-    pub message: String,
-}
-
-impl WorkspaceError {
-    fn new(code: &'static str, message: impl Into<String>) -> Self {
-        Self {
-            code,
-            message: message.into(),
-        }
-    }
-}
 
 fn win_error(code: i32) -> WorkspaceError {
     let (kind, message) = match code {
@@ -199,7 +154,7 @@ pub fn validate_dir(path: &Path) -> Result<Directory, WorkspaceError> {
     })
 }
 
-fn pick_directory() -> Result<Option<Directory>, WorkspaceError> {
+pub fn pick_directory() -> Result<Option<Directory>, WorkspaceError> {
     struct Apartment;
     impl Drop for Apartment {
         fn drop(&mut self) {
@@ -233,102 +188,6 @@ fn pick_directory() -> Result<Option<Directory>, WorkspaceError> {
         path
     };
     validate_dir(&path).map(Some)
-}
-
-pub struct WorkspaceRequests {
-    chrome: Arc<Chrome>,
-    picker: Arc<AtomicBool>,
-}
-
-type Response = Arc<dyn Fn(Value) + Send + Sync>;
-
-impl WorkspaceRequests {
-    pub fn new(chrome: Arc<Chrome>) -> Self {
-        Self {
-            chrome,
-            picker: Arc::default(),
-        }
-    }
-
-    pub fn handle(&self, message: &Value) {
-        let Some(id) = message["requestId"]
-            .as_str()
-            .filter(|id| !id.is_empty() && id.len() <= 64)
-        else {
-            return;
-        };
-        let chrome = Arc::clone(&self.chrome);
-        let reply = Arc::new(move |value| chrome.notify(value));
-        match message["action"].as_str() {
-            Some("pick") => Self::start(&self.picker, id.into(), true, reply, pick_directory),
-            Some("validate") => {
-                let path = message["path"]
-                    .as_str()
-                    .map(PathBuf::from)
-                    .unwrap_or_default();
-                Self::start(&self.picker, id.into(), false, reply, move || {
-                    validate_dir(&path).map(Some)
-                });
-            }
-            _ => reply(packet(
-                id,
-                Err(WorkspaceError::new(
-                    "workspace_error",
-                    "Invalid workspace action",
-                )),
-            )),
-        }
-    }
-
-    fn start(
-        picker: &Arc<AtomicBool>,
-        id: String,
-        pick: bool,
-        reply: Response,
-        operation: impl FnOnce() -> Result<Option<Directory>, WorkspaceError> + Send + 'static,
-    ) {
-        struct PickerGuard(Arc<AtomicBool>);
-        impl Drop for PickerGuard {
-            fn drop(&mut self) {
-                self.0.store(false, Ordering::Release);
-            }
-        }
-        let guard = if pick {
-            if picker.swap(true, Ordering::AcqRel) {
-                reply(packet(
-                    &id,
-                    Err(WorkspaceError::new(
-                        "picker_busy",
-                        "The folder dialog is already open",
-                    )),
-                ));
-                return;
-            }
-            Some(PickerGuard(Arc::clone(picker)))
-        } else {
-            None
-        };
-        let thread_id = id.clone();
-        let thread_reply = Arc::clone(&reply);
-        if let Err(error) = thread::Builder::new().spawn(move || {
-            let guard = guard;
-            let result = operation();
-            drop(guard);
-            thread_reply(packet(&thread_id, result));
-        }) {
-            reply(packet(&id, Err(io_error(error))));
-        }
-    }
-}
-
-fn packet(id: &str, result: Result<Option<Directory>, WorkspaceError>) -> Value {
-    match result {
-        Ok(Some(directory)) => json!({"type":"workspace_result","requestId":id,"status":"selected",
-            "directory":{"path":directory.path.to_string_lossy(),"identity":directory.identity}}),
-        Ok(None) => json!({"type":"workspace_result","requestId":id,"status":"cancelled"}),
-        Err(error) => json!({"type":"workspace_result","requestId":id,"status":"error",
-            "error":{"code":error.code,"message":error.message}}),
-    }
 }
 
 #[cfg(test)]
@@ -418,45 +277,5 @@ mod tests {
             );
         }
         fs::remove_dir_all(root).unwrap();
-    }
-
-    #[test]
-    fn workspace_picker_reserves_and_releases_one_request() {
-        use std::sync::{mpsc, Arc};
-        let (send, results) = mpsc::channel();
-        let (cancel, blocked) = mpsc::channel();
-        let picker = Arc::default();
-        WorkspaceRequests::start(
-            &picker,
-            "a".into(),
-            true,
-            Arc::new(move |packet| send.send(packet).unwrap()),
-            move || {
-                blocked.recv().unwrap();
-                Ok(None)
-            },
-        );
-        let (send, duplicates) = mpsc::channel();
-        WorkspaceRequests::start(
-            &picker,
-            "b".into(),
-            true,
-            Arc::new(move |packet| send.send(packet).unwrap()),
-            || panic!("duplicate picker started"),
-        );
-        assert_eq!(
-            duplicates
-                .recv_timeout(std::time::Duration::from_secs(3))
-                .unwrap()["error"]["code"],
-            "picker_busy"
-        );
-        cancel.send(()).unwrap();
-        assert_eq!(
-            results
-                .recv_timeout(std::time::Duration::from_secs(3))
-                .unwrap()["status"],
-            "cancelled"
-        );
-        assert!(!picker.load(Ordering::Acquire));
     }
 }

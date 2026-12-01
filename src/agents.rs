@@ -2,14 +2,15 @@
 //! the CLI's output lines into the panel's events:
 //! `session{id}`, `delta{text}`, `text{text}`, `tool{id,name,input}`,
 //! `tool_result{id,ok,text}`, `done{ok,cost,ms}` and `error{message}`.
-//! Another CLI (Cursor, ...) means adding one more `Adapter` to `ADAPTERS`.
+//! Another CLI means adding one more `Adapter` to `ADAPTERS`.
+use crate::cursor::Cursor;
 use crate::library::{Secrets, Server, Transport};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
     env, fs,
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
+    process::{Child, Command},
     time::Instant,
 };
 
@@ -55,7 +56,11 @@ pub struct Servers {
 pub struct Parse {
     streamed: bool,
     started: Option<Instant>,
-    coding_steps: HashSet<String>,
+    /// Steps announced but not finished.
+    pub(crate) coding_steps: HashSet<String>,
+    /// The streamed text of the current block, and how many pieces it came in.
+    pub(crate) segment: String,
+    pub(crate) pieces: usize,
     compact: bool,
     compacted: bool,
     /// What the turn's servers were given. Events are scrubbed of it here, before any clipping.
@@ -70,16 +75,16 @@ impl Parse {
     }
 
     /// Text for the panel. Scrubbed first, so a cut cannot leave part of a secret.
-    fn clip(&self, text: &str, max: usize) -> String {
+    pub(crate) fn clip(&self, text: &str, max: usize) -> String {
         clip(&self.secrets.scrub(text), max)
     }
 
-    fn activity(&self, text: &str, max: usize) -> String {
+    pub(crate) fn activity(&self, text: &str, max: usize) -> String {
         clip_activity(&self.secrets.scrub(text), max)
     }
 
     /// Tool input, with each top level string clipped.
-    fn input(&self, value: &Value) -> Value {
+    pub(crate) fn input(&self, value: &Value) -> Value {
         let mut value = value.clone();
         self.secrets.scrub_value(&mut value);
         if let Some(map) = value.as_object_mut() {
@@ -92,7 +97,7 @@ impl Parse {
         value
     }
 
-    fn stream(&mut self, text: &str) -> Option<Value> {
+    pub(crate) fn stream(&mut self, text: &str) -> Option<Value> {
         self.held.push_str(text);
         let shown = self.secrets.release(&mut self.held);
         (!shown.is_empty()).then(|| json!({"type":"delta","text":clip(&shown, REPLY_LIMIT)}))
@@ -113,12 +118,20 @@ pub trait Adapter: Sync {
     /// The prompt is written to the command's stdin.
     fn command(&self, program: &Path, turn: &Turn) -> Command;
     fn parse(&self, line: &str, state: &mut Parse) -> Vec<Value>;
+    /// Slash commands the host runs for this CLI.
+    fn commands(&self) -> &'static [&'static str] { &[] }
+    /// Whether this CLI cannot be limited to the browser tools, so it only works in a folder.
+    fn workspace_only(&self) -> bool { false }
+    /// The model and thinking level as the command takes them.
+    fn resolve(&self, model: &str, effort: Option<&str>) -> (String, Option<String>) {
+        (model.to_owned(), effort.map(str::to_owned))
+    }
 }
 
 pub const SERVER: &str = "ewer-browser";
 /// The longest agent prose in one event. Even when every byte needs a six-byte JSON escape,
 /// it fits in one Chrome message.
-const REPLY_LIMIT: usize = 128 * 1024;
+pub(crate) const REPLY_LIMIT: usize = 128 * 1024;
 
 struct Claude;
 
@@ -131,6 +144,9 @@ impl Adapter for Claude {
     }
     fn program(&self) -> &'static str {
         "claude"
+    }
+    fn commands(&self) -> &'static [&'static str] {
+        &["compact"]
     }
     fn models(&self) -> Vec<Model> {
         let efforts = ["low", "medium", "high", "xhigh", "max"].map(String::from).to_vec();
@@ -152,8 +168,9 @@ impl Adapter for Claude {
         if turn.compact {
             command.args(["--tools", "", "--setting-sources", "", "--no-chrome"]);
         } else if turn.workspace.is_some() {
+            let shells = if cfg!(windows) { "Bash,PowerShell" } else { "Bash" };
             command.args([
-                "--tools", "Bash,PowerShell,Read,Edit,Write,Glob,Grep",
+                "--tools", &format!("{shells},Read,Edit,Write,Glob,Grep"),
                 "--permission-mode", "bypassPermissions",
                 "--setting-sources", "",
                 "--no-chrome",
@@ -421,7 +438,7 @@ pub fn codex_home() -> Option<PathBuf> {
     env::var_os("CODEX_HOME")
         .filter(|home| !home.is_empty())
         .map(PathBuf::from)
-        .or_else(|| env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join(".codex")))
+        .or_else(|| env::var_os("USERPROFILE").or_else(|| env::var_os("HOME")).map(|home| PathBuf::from(home).join(".codex")))
 }
 
 impl Adapter for Codex {
@@ -456,8 +473,11 @@ impl Adapter for Codex {
         if let Some(id) = turn.turn_id {
             vars.push(format!("EWER_BROWSER_TURN={}", toml(id)));
         }
-        if let Ok(value) = env::var("EWER_BROWSER_PORT") {
-            vars.push(format!("EWER_BROWSER_PORT={}", toml(value)));
+        // XDG_DATA_HOME moves the folder that holds the installation token on Linux.
+        for name in ["EWER_BROWSER_PORT", "XDG_DATA_HOME"] {
+            if let Ok(value) = env::var(name) {
+                vars.push(format!("{name}={}", toml(value)));
+            }
         }
         let server = format!("mcp_servers.{SERVER}");
         // Both modes use only the explicit MCP servers.
@@ -587,16 +607,16 @@ impl Adapter for Codex {
     }
 }
 
-static ADAPTERS: &[&dyn Adapter] = &[&Claude, &Codex];
+static ADAPTERS: &[&dyn Adapter] = &[&Claude, &Codex, &Cursor];
 
 pub fn find(name: &str) -> Option<&'static dyn Adapter> {
     ADAPTERS.iter().copied().find(|a| a.name() == name)
 }
 
-/// Locate a CLI on PATH the way a shell would on Windows, preferring real executables.
+/// Locate a CLI on PATH the way a shell would, preferring real executables on Windows.
 /// An absolute path only gets a missing extension.
 pub fn locate(program: &str) -> Option<PathBuf> {
-    let path = env::var_os("PATH")?;
+    let path = env::var_os("PATH").unwrap_or_default();
     let extension = Path::new(program).extension().and_then(|extension| extension.to_str()).unwrap_or("");
     let complete = ["exe", "cmd", "bat", "com"].iter().any(|known| extension.eq_ignore_ascii_case(known));
     // Windows cannot start a file without an extension, such as npm's Unix shell script.
@@ -605,27 +625,111 @@ pub fn locate(program: &str) -> Option<PathBuf> {
     } else {
         vec![program.to_owned()]
     };
-    env::split_paths(&path)
+    let mut folders: Vec<PathBuf> = env::split_paths(&path).collect();
+    // Chrome started from the desktop may lack the folder where CLI installers put commands.
+    if cfg!(unix) && !program.contains('/') {
+        folders.extend(env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/bin")));
+    }
+    folders.iter()
         .flat_map(|dir| names.iter().map(move |n| dir.join(n)))
-        .find(|candidate| candidate.is_file())
+        .find(|candidate| runnable(candidate))
 }
 
-pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+fn runnable(file: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.metadata().is_ok_and(|info| info.is_file() && info.permissions().mode() & 0o111 != 0)
+    }
+    #[cfg(not(unix))]
+    { file.is_file() }
+}
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Start a process without a window on Windows, and in its own process group elsewhere so that
+/// [`kill_tree`] can end what it starts.
+pub fn detach(command: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+}
 
 /// End a process and what it started: npm installs commands as .cmd shims (cmd -> node ->
-/// the program).
+/// the program), and agents start shells and MCP servers.
 pub fn kill_tree(child: &mut Child) {
     #[cfg(windows)]
     if let Ok(None) = child.try_wait() {
-        use std::os::windows::process::CommandExt;
-        let _ = Command::new("taskkill")
-            .args(["/T", "/F", "/PID", &child.id().to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .creation_flags(CREATE_NO_WINDOW)
-            .status();
+        let mut taskkill = Command::new("taskkill");
+        taskkill.args(["/T", "/F", "/PID", &child.id().to_string()])
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        detach(&mut taskkill);
+        let _ = taskkill.status();
+    }
+    #[cfg(unix)]
+    if let Ok(None) = child.try_wait() {
+        // Found before anything is ended: an orphan no longer names its parent. Some tools
+        // start commands in a new group, which the group signal does not reach.
+        let started = descendants(child.id());
+        kill_group(child.id());
+        for process in started {
+            signal_kill(process as i32);
+        }
     }
     let _ = child.kill();
+}
+
+/// End every process in the group that a [`detach`]ed process leads.
+#[cfg(unix)]
+pub fn kill_group(leader: u32) {
+    if let Ok(leader) = i32::try_from(leader) {
+        if leader > 1 { signal_kill(-leader); }
+    }
+}
+
+#[cfg(unix)]
+fn signal_kill(target: i32) {
+    extern "C" {
+        fn kill(process: i32, signal: i32) -> i32;
+    }
+    const SIGKILL: i32 = 9;
+    // 0, 1 and -1 would reach this process, init or everything.
+    if target > 1 || target < -1 {
+        // SAFETY: sends a signal and touches no memory.
+        unsafe { kill(target, SIGKILL) };
+    }
+}
+
+/// The processes started by this one, directly or not, as Linux lists them in /proc.
+#[cfg(unix)]
+fn descendants(root: u32) -> Vec<u32> {
+    let parents: Vec<(u32, u32)> = fs::read_dir("/proc").into_iter().flatten().flatten()
+        .filter_map(|entry| {
+            let process: u32 = entry.file_name().to_str()?.parse().ok()?;
+            let stat = fs::read_to_string(entry.path().join("stat")).ok()?;
+            // The command name before the last ")" may hold spaces; state and parent follow it.
+            let parent = stat.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()?;
+            Some((process, parent))
+        })
+        .collect();
+    let mut found = vec![root];
+    let mut next = 0;
+    while next < found.len() {
+        let parent = found[next];
+        found.extend(parents.iter().filter(|&&(process, of)| of == parent && !found.contains(&process))
+            .map(|&(process, _)| process).collect::<Vec<_>>());
+        next += 1;
+    }
+    found.split_off(1)
 }
 
 pub fn list() -> Value {
@@ -634,8 +738,12 @@ pub fn list() -> Value {
             .iter()
             .map(|a| {
                 let models: Vec<_> = a.models().iter().map(|m| json!({"id":m.id,"efforts":m.efforts,"effort":m.effort})).collect();
-                let commands: &[&str] = if a.name() == "claude" { &["compact"] } else { &[] };
-                json!({"name":a.name(),"label":a.label(),"models":models,"available":locate(a.program()).is_some(),"commands":commands})
+                let mut agent = json!({"name":a.name(),"label":a.label(),"models":models,
+                    "available":locate(a.program()).is_some(),"commands":a.commands()});
+                if a.workspace_only() {
+                    agent["workspaceOnly"] = json!(true);
+                }
+                agent
             })
             .collect(),
     )

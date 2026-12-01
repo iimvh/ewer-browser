@@ -6,18 +6,52 @@ use std::{
     env,
     fmt::Write as _,
     fs,
-    io::{BufRead, Write},
-    path::PathBuf,
+    io::{self, BufRead, Write},
+    path::{Path, PathBuf},
 };
+
+/// Where the installation keeps its token and the chat's files.
+pub fn data_dir() -> Option<PathBuf> {
+    let folder = |name: &str| env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
+    if cfg!(windows) {
+        Some(folder("LOCALAPPDATA")?.join("EwerBrowser"))
+    } else {
+        let data = folder("XDG_DATA_HOME").or_else(|| Some(folder("HOME")?.join(".local").join("share")))?;
+        Some(data.join("ewer-browser"))
+    }
+}
+
+/// Create a folder only this user can enter. Windows folders inherit the installer's access list.
+pub fn private_dir(path: &Path) -> io::Result<()> {
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(path)
+}
+
+/// Write a file only this user can read.
+pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)?.write_all(bytes)
+}
 
 pub fn token() -> Result<String> {
     let key = match env::var("EWER_BROWSER_TOKEN") {
         Ok(key) => key,
         Err(env::VarError::NotPresent) => {
-            let path =
-                PathBuf::from(env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA unavailable")?)
-                    .join("EwerBrowser")
-                    .join("agent.token");
+            let path = data_dir()
+                .ok_or(if cfg!(windows) { "LOCALAPPDATA unavailable" } else { "HOME unavailable" })?
+                .join("agent.token");
             fs::read_to_string(path).map_err(|e| {
                 format!("Cannot read Ewer Browser installation token. Run the installer. {e}")
             })?

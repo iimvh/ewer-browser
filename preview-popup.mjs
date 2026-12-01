@@ -6,10 +6,10 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
+import {chromium} from './test-chromium.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const out = join(root, 'target', 'verification');
-const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM || join(process.env.LOCALAPPDATA, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
 const profile = await mkdtemp(join(tmpdir(), 'ewer-popup-'));
 const browser = spawn(chromium, ['--headless=new', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'});
 let socket;

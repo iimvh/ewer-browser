@@ -11,10 +11,10 @@ import {createInterface} from 'node:readline';
 import {setTimeout as wait} from 'node:timers/promises';
 import {once} from 'node:events';
 import http from 'node:http';
+import {chromium} from './test-chromium.mjs';
 
 const home = join(process.env.LOCALAPPDATA, 'EwerBrowser');
 const ext = process.env.EWER_BROWSER_TEST_EXTENSION || join(home, 'app', 'extension'), exe = join(home, 'app', 'ewer-browser.exe');
-const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM || join(process.env.LOCALAPPDATA,'ms-playwright','chromium-1248','chrome-win64','chrome.exe');
 const profile = await mkdtemp(join(tmpdir(), 'ewer-check-'));
 const artifacts = resolve('target','verification');
 await mkdir(artifacts, {recursive:true});

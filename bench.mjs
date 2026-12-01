@@ -9,10 +9,10 @@ import {createServer} from 'node:net';
 import {createInterface} from 'node:readline';
 import {setTimeout as wait} from 'node:timers/promises';
 import {once} from 'node:events';
+import {chromium} from './test-chromium.mjs';
 
 const home = join(process.env.LOCALAPPDATA, 'EwerBrowser');
 const ext = resolve(process.argv[2] || 'extension'), exe = join(home, 'app', 'ewer-browser.exe');
-const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM || join(process.env.LOCALAPPDATA,'ms-playwright','chromium-1248','chrome-win64','chrome.exe');
 const profile = await mkdtemp(join(tmpdir(), 'ewer-bench-'));
 const {key} = JSON.parse(await readFile(join(ext,'manifest.json'),'utf8'));
 const extensionId = createHash('sha256').update(Buffer.from(key,'base64')).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));

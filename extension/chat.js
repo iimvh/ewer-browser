@@ -7,7 +7,7 @@ let host = {post: () => false, connected: () => false, connect: () => {}};
 let saving = null;
 let loading, stateReady = false, writes = Promise.resolve();
 let workspaces = [], operation = null, activeTurn = null;
-let workspaceSupported = false, workspaceError = null, workspaceIssue = null;
+let workspaceSupported = false, workspacePath = false, workspaceError = null, workspaceIssue = null;
 let workspaceAgents = [];
 let needsValidation = false, needsAgentList = false;
 let history = [];
@@ -18,10 +18,16 @@ const historyLimit = 50, historyBytes = 4 * 1024 * 1024;
 // The host accepts this many servers with one message.
 const mcpLimit = 16;
 const builtInCommands = new Set(['model', 'effort', 'new', 'clear', 'status', 'compact']);
+// Cursor runs its own commands and skills from the message. The panel handles these instead.
+const cursorCommands = new Set(['model', 'effort', 'new', 'clear', 'resume', 'mcp']);
+// These exist only in Cursor's terminal; sent as text they would just reach the model.
+const cursorTerminal = new Set(['compact', 'compress', 'summarize', 'plan', 'ask', 'vim', 'config', 'copy',
+  'rewind', 'fork', 'login', 'logout', 'quit', 'exit', 'status']);
 const unknownCommand = 'This command is unavailable for the current agent. Type / to see available commands.';
 const directoryErrors = new Set(['not_found', 'not_directory', 'access_denied', 'unavailable', 'workspace_error', 'identity_changed']);
 const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible',
-  'claude_missing', 'claude_not_ready', 'claude_incompatible']);
+  'claude_missing', 'claude_not_ready', 'claude_incompatible',
+  'cursor_missing', 'cursor_not_ready', 'cursor_incompatible']);
 const issue = (code, message) => ({code, message});
 const disconnected = () => issue('disconnected', 'Disconnected from Ewer Browser.');
 const changed = () => issue('identity_changed', 'The folder has changed. Select the workspace again.');
@@ -73,7 +79,7 @@ function load() {
 // Keep the chosen agent, model and thinking level to ones the host offers. The host checks
 // them again, so this only keeps the panel honest. Null effort means the CLI's default.
 function choose(agentName, model, effort, current = chat) {
-  const offered = current.workspaceId ? current.agents.filter(a => workspaceAgents.includes(a.name)) : current.agents;
+  const offered = current.agents.filter(a => current.workspaceId ? workspaceAgents.includes(a.name) : !a.workspaceOnly);
   const agent = offered.find(a => a.name === agentName) || offered.find(a => a.name === current.agent) || offered[0];
   if (!agent) return;
   // Another CLI cannot resume this CLI's conversation.
@@ -140,7 +146,8 @@ function broadcast(message) {
 }
 const publish = () => {
   if (chat) broadcast({type: 'state', chat, connected: host.connected(), workspaces,
-    stateReady, workspaceSupported, workspaceAgents, workspaceError, workspaceIssue, workspacePending: operation?.phase ?? null,
+    stateReady, workspaceSupported, workspaceAgents, workspacePath, workspaceError, workspaceIssue,
+    workspacePending: operation?.phase ?? null,
     history: historyState(), librarySupported, library});
 };
 function push(message) {
@@ -180,6 +187,7 @@ function finishTurn(message) {
 export function chatStatus(connected, capabilities = {}, detail = '') {
   workspaceSupported = connected && capabilities.workspace === 1;
   librarySupported = connected && capabilities.library === 1;
+  workspacePath = workspaceSupported && capabilities.workspacePath === 1;
   invalidateLibrary(!connected);
   workspaceAgents = workspaceSupported
     ? (Array.isArray(capabilities.workspaceAgents) ? capabilities.workspaceAgents : ['codex']) : [];
@@ -450,11 +458,15 @@ async function switchChat(op, id, nextWorkspaces = workspaces) {
   });
 }
 
-async function pick(op) {
-  const result = await nativeWorkspace(op, 'pick');
+// A folder from the system dialog, or from a path the user typed.
+async function pick(op, path) {
+  const result = await nativeWorkspace(op, path == null ? 'pick' : 'validate', path);
   if (operation !== op || result.status === 'cancelled') return;
   if (result.status !== 'selected') { workspaceIssue = result.error; return; }
-  const {path, identity} = result.directory;
+  await adopt(op, result.directory);
+}
+
+async function adopt(op, {path, identity}) {
   const existing = workspaces.find(w => w.identity === identity);
   const name = /^[a-z]:[\\/]$/i.test(path) ? path : path.split(/[\\/]/).filter(Boolean).at(-1) || path;
   const item = {id: existing?.id ?? crypto.randomUUID(), name, path, identity};
@@ -507,14 +519,17 @@ function invalidateLibrary(disconnect = false) {
 
 function nativeLibrary(action, fields, matches) {
   const requestId = crypto.randomUUID();
+  // Cursor starts its servers to report their states, so its requests take longer.
+  const limit = fields.agent === 'cursor' ? 100_000 : action === 'list' ? 20_000 : 45_000;
+  const late = {list: 'Loading the library timed out.', probe: 'The server check timed out.',
+    toggle: 'Cursor did not answer in time. Rescan to see the current state.'}[action];
   return new Promise(resolve => {
     const finish = packet => {
       clearTimeout(timer);
       libraryRequests.delete(requestId);
       resolve(packet);
     };
-    const timer = setTimeout(() => finish({status: 'error', error: {message: action === 'list'
-      ? 'Loading the library timed out.' : 'The server check timed out.'}}), action === 'list' ? 20_000 : 45_000);
+    const timer = setTimeout(() => finish({status: 'error', error: {message: late}}), limit);
     libraryRequests.set(requestId, {action, matches, finish});
     if (!host.post({type: 'library', action, requestId, ...fields})) {
       finish({status: 'error', error: disconnected()});
@@ -551,17 +566,47 @@ function refreshLibrary() {
     }
     const {workspace, sources, problems, mcp, skills} = packet.library;
     Object.assign(current, {status: 'ready', workspaceStatus: missing ? current.workspaceStatus : workspace,
-      sources, problems, skills,
-      mcp: mcp.map(({id, scope, name, transport, summary, detail, fingerprint, supported, reason, source}) =>
-        ({id, scope, name, transport, summary, detail, fingerprint, supported, reason, source, probe: null}))});
-    dropRemoved();
-    for (const server of current.mcp) {
-      applyConsent(server);
-      if (server.enabled) queueProbe(server);
+      sources, problems, skills, mcp: mcp.map(listedServer)});
+    if (current.agent !== 'cursor') {
+      dropRemoved();
+      for (const server of current.mcp) {
+        applyConsent(server);
+        if (server.enabled) queueProbe(server);
+      }
     }
     publish();
   });
   return listing;
+}
+
+// Cursor sends each server's own state; the others are on by the consent saved here.
+function listedServer({id, scope, name, transport, summary, detail, fingerprint, supported, reason, source, state, enabled}) {
+  const server = {id, scope, name, transport, summary, detail, fingerprint, supported, reason, source, probe: null};
+  if (state) Object.assign(server, {state, enabled, pending: false});
+  return server;
+}
+
+// Ask Cursor to turn its server on or off. It keeps the choice for this folder.
+function toggleCursor(server, fingerprint, enabled) {
+  // Turning a server on needs the supported definition the panel showed.
+  if (enabled && !(server.supported && fingerprint === server.fingerprint)) return;
+  const current = library, item = selected();
+  if (!item || server.pending) return;
+  server.pending = true;
+  current.mcpNotice = null;
+  publish();
+  const fields = {agent: 'cursor', workspace: workspaceRef(item), id: server.id, fingerprint: server.fingerprint, enabled};
+  const request = nativeLibrary('toggle', fields, packet => packet.library?.agent === 'cursor').then(packet => {
+    if (library !== current) return;
+    server.pending = false;
+    // A switch that is still waiting keeps its own entry.
+    if (packet?.status === 'ok') current.mcp = packet.library.mcp.map(listedServer)
+      .map(next => current.mcp.find(s => s.id === next.id && s.pending) ?? next);
+    else current.mcpNotice = packet?.error?.message ?? 'Could not change the server.';
+    publish();
+  });
+  // A message sent right after the click waits until Cursor has recorded it.
+  return consentSaved = Promise.all([consentSaved, request]);
 }
 
 function applyConsent(server) {
@@ -634,6 +679,9 @@ function setConsent(key, fingerprint) {
 function toggleMcp({id, fingerprint, enabled}) {
   if (typeof id !== 'string' || typeof enabled !== 'boolean') return;
   const server = library?.status === 'ready' && library.mcp.find(s => s.id === id);
+  if (chat.agent === 'cursor') {
+    return server && library.agent === 'cursor' ? toggleCursor(server, fingerprint, enabled) : undefined;
+  }
   if (enabled && !(server && server.supported && fingerprint === server.fingerprint &&
       (server.scope === 'global' || selected() && library.workspaceStatus.status === 'ok'))) return;
   const key = consentKey(id), click = {};
@@ -688,14 +736,14 @@ function runCommand(name, args, port) {
     }
     choose(chat.agent, args, chat.model === args ? chat.effort : null);
     notice('Model · ' + chat.model);
-  } else if (name === 'effort' && chat.agent === 'claude') {
+  } else if (name === 'effort' && (chat.agent === 'claude' || chat.agent === 'cursor')) {
     const model = agent?.models.find(m => m.id === chat.model);
     if (!model || (args !== 'default' && !model.efforts.includes(args))) {
       return error('Use /effort with a reasoning level from the menu.');
     }
     choose(chat.agent, chat.model, args === 'default' ? null : args);
     notice('Reasoning effort · ' + (chat.effort ?? 'Default'));
-  } else if (!args && (name === 'new' && chat.agent === 'codex' || name === 'clear' && chat.agent === 'claude')) {
+  } else if (!args && (name === 'new' && chat.agent !== 'claude' || name === 'clear' && chat.agent !== 'codex')) {
     return begin('switch', port, op => switchChat(op, chat.workspaceId));
   } else if (!args && name === 'status' && chat.agent === 'codex') {
     return notice(['Codex', chat.model, chat.effort ?? 'Default reasoning effort',
@@ -720,14 +768,21 @@ async function sendTurn(request, port) {
   }
   const agent = chat.agents.find(a => a.name === chat.agent);
   const command = slash?.[1].toLowerCase();
+  const cursor = chat.agent === 'cursor';
   const compact = command === 'compact' && chat.agent === 'claude' &&
     agent?.available && agent.commands?.includes('compact') && !slash[2];
-  if (builtInCommands.has(command) && !compact) return runCommand(command, slash[2], port);
+  if ((cursor ? cursorCommands : builtInCommands).has(command) && !compact) return runCommand(command, slash[2], port);
+  if (cursor && cursorTerminal.has(command) &&
+      !(library?.status === 'ready' && library.skills.some(s => s.name === slash[1]))) {
+    return push({role: 'error', text: '/' + command + ' works only in Cursor’s terminal.'});
+  }
+  // Cursor works only in a folder.
+  if (agent?.workspaceOnly && !chat.workspaceId) return;
   if (compact && !chat.session) {
     push({role: 'error', text: 'A Claude session is required to use /compact.'});
     return;
   }
-  const skillName = !compact && slash?.[1];
+  const skillName = !compact && !cursor && slash?.[1];
   if (skillName && !librarySupported) return runCommand(command, slash[2], port);
   const item = selected();
   if (chat.workspaceId) {
@@ -769,7 +824,7 @@ async function sendTurn(request, port) {
   if (!compact) await consentSaved;
   if (activeTurn !== turn) return;
   publish();
-  const refs = compact || !librarySupported ? [] : storedRefs(item);
+  const refs = compact || cursor || !librarySupported ? [] : storedRefs(item);
   const mcp = refs.slice(0, mcpLimit);
   // Global servers turned on elsewhere can push a folder's saved choices past the limit.
   if (refs.length > mcpLimit) push({role: 'notice', text: 'A message can use ' + mcpLimit + ' MCP servers. ' +
@@ -808,7 +863,7 @@ async function act(request, port) {
     case 'stop': return stopTurn();
     case 'connect':
       if (host.connected()) return chatStatus(true, {workspace: workspaceSupported ? 1 : 0, workspaceAgents,
-        library: librarySupported ? 1 : 0});
+        workspacePath: workspacePath ? 1 : 0, library: librarySupported ? 1 : 0});
       return host.connect();
     case 'library.refresh': return refreshLibrary();
     case 'mcp.retry': {
@@ -846,7 +901,10 @@ async function act(request, port) {
     publish();
     save();
   } else if (request.action === 'workspace.pick' && workspaceSupported) {
-    return begin('pick', port, pick);
+    return begin('pick', port, op => pick(op));
+  } else if (request.action === 'workspace.enter' && workspacePath) {
+    const path = String(request.path ?? '').trim();
+    if (path) return begin('validate', port, op => pick(op, path));
   } else if (request.action === 'workspace.select') {
     const item = workspaces.find(w => w.id === request.id);
     if (item && workspaceSupported) return begin('validate', port, op => validate(op, item, true));

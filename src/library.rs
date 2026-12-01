@@ -1,6 +1,6 @@
 //! Local MCP and skill definitions. Executable definitions and their secrets stay in the
 //! host; the panel gets a masked view and refers to servers by id and fingerprint.
-use crate::{agents, bridge::Chrome, chat, probe, wire};
+use crate::{agents, bridge::Chrome, chat, cursor, probe, wire};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -46,17 +46,12 @@ impl Error {
 
 pub fn workspace_directory(workspace: &Value) -> Result<Option<PathBuf>, Error> {
     if workspace.is_null() { return Ok(None); }
-    #[cfg(windows)]
-    {
-        let path = workspace["path"].as_str().unwrap_or("");
-        let directory = crate::workspace::validate_dir(Path::new(path))
-            .map_err(|error| Error::new(error.code, error.message))?;
-        directory.require_identity(workspace["identity"].as_str())
-            .map_err(|error| Error::new(error.code, error.message))?;
-        Ok(Some(directory.path))
-    }
-    #[cfg(not(windows))]
-    { Err(Error::new("unavailable", "Workspace coding requires Windows")) }
+    let path = workspace["path"].as_str().unwrap_or("");
+    let directory = crate::workspace::validate_dir(Path::new(path))
+        .map_err(|error| Error::new(error.code, error.message))?;
+    directory.require_identity(workspace["identity"].as_str())
+        .map_err(|error| Error::new(error.code, error.message))?;
+    Ok(Some(directory.path))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -84,6 +79,8 @@ pub struct Server {
     source: String,
     summary: String,
     detail: String,
+    /// Cursor's own state for the server. Other agents' servers are on by the panel's consent.
+    state: Option<&'static str>,
 }
 
 /// The string items of an array such as `args`.
@@ -134,9 +131,14 @@ impl Server {
     }
 
     fn view(&self) -> Value {
-        json!({"id":self.id,"scope":self.scope,"name":self.name,"transport":self.transport.name(),
+        let mut view = json!({"id":self.id,"scope":self.scope,"name":self.name,"transport":self.transport.name(),
             "summary":self.summary,"detail":self.detail,
-            "fingerprint":self.fingerprint,"supported":self.reason.is_none(),"reason":self.reason,"source":self.source})
+            "fingerprint":self.fingerprint,"supported":self.reason.is_none(),"reason":self.reason,"source":self.source});
+        if let Some(state) = self.state {
+            view["state"] = json!(state);
+            view["enabled"] = json!(!matches!(state, "disabled" | "needs_approval" | "unknown"));
+        }
+        view
     }
 
     pub fn probe_result(&self, state: &str, tools: Vec<String>, message: &str) -> Value {
@@ -157,6 +159,13 @@ pub struct Secrets {
 }
 
 impl Secrets {
+    #[cfg(test)]
+    pub fn of(value: &str) -> Self {
+        let mut secrets = Self::default();
+        secrets.add(value);
+        secrets
+    }
+
     fn add(&mut self, value: &str) {
         if value.len() >= SECRET_MIN && !matches!(value, "true" | "false" | "null") && !only_references(value)
             && !self.values.iter().any(|known| known == value) {
@@ -251,7 +260,8 @@ fn without_references(mut text: &str) -> String {
     while let Some(start) = text.find("${") {
         let Some(end) = text[start..].find('}').map(|end| start + end) else { break };
         let reference = &text[start + 2..end];
-        let keep = if variable_name(reference.strip_suffix(":-").unwrap_or(reference)) { start } else { end + 1 };
+        let named = reference.strip_prefix("env:").unwrap_or(reference);
+        let keep = if variable_name(named.strip_suffix(":-").unwrap_or(named)) { start } else { end + 1 };
         result.push_str(&text[..keep]);
         text = &text[end + 1..];
     }
@@ -573,14 +583,15 @@ fn definition_secrets(definition: &Value, secrets: &mut Secrets) {
     }
 }
 
-/// Expand `${NAME}` and `${NAME:-default}` as Claude Code does before it starts a server.
-/// An unset variable without a default stays as written.
+/// Expand `${NAME}` and `${NAME:-default}`, as Claude Code and Cursor do before they start a
+/// server. Cursor also writes `${env:NAME}`. An unset variable without a default stays as written.
 fn expand(mut text: &str, secrets: &mut Secrets) -> String {
     let mut result = String::new();
     while let Some(start) = text.find("${") {
         let Some(end) = text[start..].find('}').map(|end| start + end) else { break };
         let reference = &text[start + 2..end];
-        let (name, default) = reference.split_once(":-").map_or((reference, None), |(name, default)| (name, Some(default)));
+        let named = reference.strip_prefix("env:").unwrap_or(reference);
+        let (name, default) = named.split_once(":-").map_or((named, None), |(name, default)| (name, Some(default)));
         result.push_str(&text[..start]);
         // The bridge token is not for other servers.
         let value = (variable_name(name) && !name.eq_ignore_ascii_case("EWER_BROWSER_TOKEN"))
@@ -670,14 +681,14 @@ struct Review {
 /// data goes, one item per line, with secrets masked.
 fn review(definition: &Value, launch: &Value, agent: &str, transport: Transport, folder: &str, known: &Secrets) -> Review {
     let mut mask = Mask { known, found: Secrets::default(), repeated: false };
-    // Claude Code's references are shown as written: their values come from this computer.
+    // References are shown as written: their values come from this computer.
     let uses = |value: &str| {
         let names: Vec<_> = value.split("${").skip(1).filter_map(|tail| {
             let name = &tail[..tail.find('}')?];
             let name = name.split_once(":-").map_or(name, |(name, _)| name);
-            variable_name(name).then(|| format!("${{{name}}}"))
+            variable_name(name.strip_prefix("env:").unwrap_or(name)).then(|| format!("${{{name}}}"))
         }).collect();
-        if agent != "claude" || names.is_empty() { String::new() } else { format!(" (uses {})", names.join(", ")) }
+        if agent == "codex" || names.is_empty() { String::new() } else { format!(" (uses {})", names.join(", ")) }
     };
     let mut lines = Vec::new();
     let (subject, hidden) = if transport == Transport::Stdio {
@@ -704,8 +715,9 @@ fn review(definition: &Value, launch: &Value, agent: &str, transport: Transport,
             }
         }
         lines.push(format!("cwd: {}", mask.known(folder)));
-        if let Some(cwd) = definition["cwd"].as_str().filter(|_| agent == "claude") {
-            lines.push(format!("cwd setting, not used by Claude Code: {}", mask.known(cwd)));
+        if let Some(cwd) = definition["cwd"].as_str().filter(|_| agent != "codex") {
+            let note = if agent == "claude" { "cwd setting, not used by Claude Code" } else { "cwd setting" };
+            lines.push(format!("{note}: {}", mask.known(cwd)));
         }
         let program = Path::new(launch["command"].as_str().unwrap_or(""));
         let shell = program.file_stem().and_then(|stem| stem.to_str())
@@ -765,6 +777,10 @@ fn server_reason(definition: &Value, launch: &Value, name: &str, agent: &str, tr
     if !["env", "headers", "http_headers", "env_http_headers"].iter().all(|key| string_table(&definition[*key])) {
         return Some("The environment or headers are invalid.");
     }
+    if agent == "cursor" {
+        if name.starts_with('-') { return Some("The server name is invalid."); }
+        if definition.get("envFile").is_some() { return Some("envFile loads settings that cannot be reviewed here."); }
+    }
     if agent == "claude" && transport != Transport::Stdio && definition.get("headersHelper").is_some() {
         return Some("headersHelper runs a command that cannot be reviewed here.");
     }
@@ -778,7 +794,7 @@ fn server_reason(definition: &Value, launch: &Value, name: &str, agent: &str, tr
         Transport::Stdio if definition.get("args").is_some_and(|args| !args.as_array().is_some_and(
             |args| args.iter().all(|arg| arg.as_str().is_some_and(|arg| !arg.contains('\0'))))) =>
             Some("The command arguments are invalid."),
-        Transport::Stdio if global && relative && !fixed_folder =>
+        Transport::Stdio if global && relative && !fixed_folder && agent != "cursor" =>
             Some("A global server needs an absolute command path. A relative one can start a different file in each folder."),
         Transport::Http | Transport::Sse if !launch["url"].as_str().is_some_and(|url| {
             (url.starts_with("https://") || url.starts_with("http://"))
@@ -790,6 +806,8 @@ fn server_reason(definition: &Value, launch: &Value, name: &str, agent: &str, tr
 }
 
 struct Skill {
+    /// A Cursor command, a single file rather than a folder with a SKILL.md.
+    command: bool,
     name: String,
     id: String,
     folder: PathBuf,
@@ -935,7 +953,10 @@ impl Library {
         let within = |first: &str, second: &str| path.as_ref().map(|path| path.join(first).join(second));
         let mut library = Self { agent: agent.to_owned(), home, workspace, sources: Value::Null,
             servers: Vec::new(), skills: Vec::new(), problems: Vec::new() };
-        let (local_mcp, local_skills, global_mcp, global_skills) = if agent == "claude" {
+        let (local_mcp, local_skills, global_mcp, global_skills) = if agent == "cursor" {
+            let config = library.home.join(".cursor");
+            (within(".cursor", "mcp.json"), within(".cursor", "skills"), config.join("mcp.json"), config.join("skills"))
+        } else if agent == "claude" {
             let config = variable("CLAUDE_CONFIG_DIR");
             let skills = config.clone().unwrap_or_else(|| library.home.join(".claude")).join("skills");
             (path.as_ref().map(|path| path.join(".mcp.json")), within(".claude", "skills"),
@@ -970,9 +991,22 @@ impl Library {
             if let Some(config) = global {
                 library.add_json_servers(&config, &global_mcp, None);
             }
+        } else if agent == "cursor" {
+            if let Some(local) = &local_mcp {
+                if let Some(config) = library.json_config(local, "workspace") {
+                    library.add_json_servers(&config, local, path.as_deref());
+                }
+            }
+            if let Some(config) = library.json_config(&global_mcp, "global") {
+                library.add_json_servers(&config, &global_mcp, None);
+            }
         } else {
             if let Some(local) = &local_mcp { library.add_toml_servers(local, path.as_deref()); }
             library.add_toml_servers(&global_mcp, None);
+        }
+        if agent == "cursor" {
+            library.add_cursor_extensions(path.as_deref());
+            return library;
         }
         if let Some(local) = local_skills { library.add_skills(&local, "workspace"); }
         if agent == "codex" {
@@ -984,6 +1018,83 @@ impl Library {
             library.add_skills(&shared, "global");
         }
         library
+    }
+
+    /// Cursor also runs the commands and skills other agents keep in their folders.
+    fn add_cursor_extensions(&mut self, workspace: Option<&Path>) {
+        let home = self.home.clone();
+        let roots = workspace.map(|path| (path, "workspace")).into_iter().chain([(home.as_path(), "global")]);
+        for (root, scope) in roots {
+            for folder in [".cursor", ".claude"] {
+                self.add_commands(&root.join(folder).join("commands"), scope);
+            }
+            for folder in [".cursor", ".agents", ".claude", ".codex"] {
+                self.add_skills(&root.join(folder).join("skills"), scope);
+            }
+        }
+        // Cursor runs only names made of letters, digits, "-" and "_".
+        self.skills.retain(|skill| !skill.name.contains('.'));
+    }
+
+    /// Command files, which Cursor starts by their file name.
+    fn add_commands(&mut self, path: &Path, scope: &'static str) {
+        let Ok(entries) = fs::read_dir(path) else { return };
+        let mut files: Vec<_> = entries.filter_map(Result::ok).map(|entry| entry.path()).collect();
+        files.sort();
+        for file in files {
+            if self.skills.len() >= SKILLS_LIMIT { break; }
+            if file.extension().is_none_or(|extension| extension != "md") { continue; }
+            let Some(name) = file.file_stem().and_then(|name| name.to_str()).map(str::to_owned) else { continue };
+            if !name_is_valid(&name, false) { continue; }
+            let id = format!("{scope}:{name}");
+            if self.skills.iter().any(|skill| skill.id == id) { continue; }
+            let Ok(text) = file_text(&file, SKILL_LIMIT) else { continue };
+            let mut about = description(&text);
+            if about.is_empty() {
+                let first = text.lines().map(str::trim).find(|line| !line.is_empty() && *line != "---");
+                about = first.unwrap_or("").trim_start_matches('#').trim().chars().take(300).collect();
+            }
+            self.skills.push(Skill { command: true, name, id, scope, folder: file, description: about });
+        }
+    }
+
+    pub fn servers(&self) -> impl Iterator<Item = &Server> {
+        self.servers.iter()
+    }
+
+    /// Ask Cursor which of the listed servers are on in this folder.
+    fn read_states(&mut self, pool: &probe::Pool) {
+        if self.servers.is_empty() { return; }
+        let directory = self.cursor_directory();
+        let states = cursor::mcp_states(&directory, pool);
+        if let Err(message) = &states {
+            let source = self.home.join(".cursor").join("mcp.json");
+            self.problem("global", "mcp", &source, message);
+        }
+        let states = states.unwrap_or_default();
+        for server in &mut self.servers {
+            server.state = Some(states.iter().find(|(name, _)| *name == server.name).map_or("unknown", |&(_, state)| state));
+        }
+    }
+
+    /// The folder whose Cursor settings apply.
+    fn cursor_directory(&self) -> PathBuf {
+        self.workspace.as_ref().ok().and_then(Clone::clone).unwrap_or_else(chat::workspace)
+    }
+
+    /// Turn a Cursor server on or off. Turning one on needs the definition the user reviewed.
+    fn toggle(&mut self, id: &str, fingerprint: &str, enabled: bool, pool: &probe::Pool) -> Result<(), Error> {
+        if !matches!(self.workspace, Ok(Some(_))) {
+            return Err(Error::new("unavailable", "Choose a workspace to turn Cursor's MCP servers on or off."));
+        }
+        let name = if enabled {
+            self.resolve(id, fingerprint)?.name.clone()
+        } else {
+            self.servers.iter().find(|server| server.id == id && !server.name.starts_with('-'))
+                .ok_or_else(|| Error::new("not_found", "The MCP server was not found."))?.name.clone()
+        };
+        cursor::mcp_toggle(&self.cursor_directory(), &name, enabled, pool)
+            .map_err(|message| Error::new("unavailable", message))
     }
 
     fn problem(&mut self, scope: &str, kind: &str, path: &Path, message: &str) {
@@ -1044,7 +1155,9 @@ impl Library {
     }
 
     fn add_server(&mut self, name: &str, definition: Value, canonical: &Value, path: &Path, workspace: Option<&Path>) {
-        if self.servers.len() >= SERVER_LIMIT || name.eq_ignore_ascii_case(agents::SERVER) { return; }
+        // Cursor keeps the user's own servers, so one that shadows the browser server is listed
+        // for them to turn off.
+        if self.servers.len() >= SERVER_LIMIT || (self.agent != "cursor" && name.eq_ignore_ascii_case(agents::SERVER)) { return; }
         let scope = if workspace.is_some() { "workspace" } else { "global" };
         if name.len() > NAME_LIMIT {
             self.problem(scope, "mcp", path, "Skipped an MCP server whose name is longer than 256 bytes.");
@@ -1062,8 +1175,10 @@ impl Library {
         let fingerprint = format!("{:x}", Sha256::digest(json!([scope, name, canonical]).to_string().as_bytes()));
         let mut secrets = Secrets::default();
         let mut launch = definition.clone();
-        let claude = self.agent == "claude";
-        if claude {
+        // Claude Code and Cursor expand references and start servers where the chat works; Codex
+        // does neither.
+        let expands = self.agent != "codex";
+        if expands {
             for key in ["command", "args", "env", "url", "headers"] {
                 if let Some(value) = launch.get_mut(key) { expand_value(value, &mut secrets); }
             }
@@ -1071,17 +1186,17 @@ impl Library {
         definition_secrets(&launch, &mut secrets);
         // Claude Code starts every server in the folder it works in and has no `cwd` setting.
         // Codex is given the folder with each server.
-        let folder = if claude { self.workspace.as_ref().ok().and_then(Option::as_deref) } else { workspace };
+        let folder = if expands { self.workspace.as_ref().ok().and_then(Option::as_deref) } else { workspace };
         let folder = folder.map_or_else(chat::workspace, Path::to_owned);
         let directory = match definition["cwd"].as_str() {
-            Some(cwd) if !claude && transport == Transport::Stdio => folder.join(cwd),
+            Some(cwd) if !expands && transport == Transport::Stdio => folder.join(cwd),
             _ => folder,
         };
         let review = review(&definition, &launch, &self.agent, transport, &home_relative(&directory, &self.home), &secrets);
         let reason = server_reason(&definition, &launch, name, &self.agent, transport, workspace.is_none())
             .or(review.hidden.then_some("Part of it must be hidden as a secret but may decide what runs. Move secrets to env or headers."))
             .or((review.detail.len() > DETAIL_LIMIT).then_some("It is too long to review in full."));
-        self.servers.push(Server { id, name: name.to_owned(), fingerprint, transport, definition, launch, reason, scope,
+        self.servers.push(Server { state: None, id, name: name.to_owned(), fingerprint, transport, definition, launch, reason, scope,
             directory, secrets, source: display(path, &self.home), summary: review.summary,
             detail: agents::clip(&review.detail, DETAIL_LIMIT) });
     }
@@ -1107,7 +1222,7 @@ impl Library {
             let folder = entry.path();
             let file = folder.join("SKILL.md");
             match file_text(&file, SKILL_LIMIT) {
-                Ok(text) => self.skills.push(Skill { name, id, scope, folder, description: description(&text) }),
+                Ok(text) => self.skills.push(Skill { command: false, name, id, scope, folder, description: description(&text) }),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => (),
                 Err(_) => self.problem(scope, "skills", &file, "Cannot read SKILL.md. It must be a UTF-8 file of at most 64 KB."),
             }
@@ -1120,8 +1235,11 @@ impl Library {
             Ok(Some(_)) => json!({"status":"ok"}),
             Err(error) => json!({"status":"error","error":error.value()}),
         };
-        let skills: Vec<_> = self.skills.iter().map(|skill| json!({"id":skill.id,"scope":skill.scope,"name":skill.name,
-            "description":skill.description,"path":display(&skill.folder.join("SKILL.md"),&self.home)})).collect();
+        let skills: Vec<_> = self.skills.iter().map(|skill| {
+            let file = if skill.command { skill.folder.clone() } else { skill.folder.join("SKILL.md") };
+            json!({"id":skill.id,"scope":skill.scope,"name":skill.name,
+                "description":skill.description,"path":display(&file,&self.home)})
+        }).collect();
         json!({"agent":self.agent,"workspace":workspace,"sources":self.sources,
             "mcp":self.servers.iter().map(Server::view).collect::<Vec<_>>(),"skills":skills,"problems":self.problems})
     }
@@ -1211,8 +1329,14 @@ impl Requests {
             return;
         };
         let probe = request["action"] == "probe";
-        let valid = matches!(request["agent"].as_str(), Some("claude" | "codex"))
-            && (request["action"] == "list" || (probe && request["id"].is_string() && request["fingerprint"].is_string()));
+        let toggle = request["action"] == "toggle";
+        let server = request["id"].is_string() && request["fingerprint"].is_string();
+        // Cursor reports its own servers' states and switches them; the others are only checked.
+        let valid = match request["agent"].as_str() {
+            Some("claude" | "codex") => request["action"] == "list" || (probe && server),
+            Some("cursor") => request["action"] == "list" || (toggle && server && request["enabled"].is_boolean()),
+            _ => false,
+        };
         if !valid {
             self.chrome.notify(packet(&id, Err(invalid())));
             return;
@@ -1220,12 +1344,18 @@ impl Requests {
         let (chrome, probes, response_id) = (Arc::clone(&self.chrome), Arc::clone(&self.probes), id.clone());
         if thread::Builder::new().spawn(move || {
             let workspace = workspace_directory(&request["workspace"]);
-            let library = Library::discover(request["agent"].as_str().unwrap_or(""), workspace);
+            let mut library = Library::discover(request["agent"].as_str().unwrap_or(""), workspace);
+            let text = |key: &str| request[key].as_str().unwrap_or("");
             let result = if probe {
-                let text = |key: &str| request[key].as_str().unwrap_or("");
                 library.resolve(text("id"), text("fingerprint")).map(|server| ("probe", probe::check(server, &probes)))
             } else {
-                Ok(("library", library.view()))
+                let switched = if toggle {
+                    library.toggle(text("id"), text("fingerprint"), request["enabled"] == true, &probes)
+                } else { Ok(()) };
+                switched.map(|()| {
+                    if library.agent == "cursor" { library.read_states(&probes); }
+                    ("library", library.view())
+                })
             };
             let mut response = packet(&id, result);
             if wire::native_frame(&response).is_err() {

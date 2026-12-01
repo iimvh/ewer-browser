@@ -34,7 +34,8 @@ for (const node of document.querySelectorAll('[data-icon]')) {
 
 // The worker runs these itself, so a skill with the same name can never be started.
 const builtInCommands = new Set(['model', 'effort', 'new', 'clear', 'status', 'compact']);
-const agentName = name => ({claude: 'Claude Code', codex: 'Codex'})[name] ?? name;
+const cursorCommands = new Set(['model', 'effort', 'new', 'clear', 'resume', 'mcp']);
+const agentName = name => ({claude: 'Claude Code', codex: 'Codex', cursor: 'Cursor'})[name] ?? name;
 const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
 
 const sheets = (() => {
@@ -46,6 +47,8 @@ const sheets = (() => {
     skills: 'Insert adds the command to your message. Edit skills in their folders, then rescan.',
     mcp: 'Ewer Browser tools are always on. Switches apply to your next message. Turned-on servers can be used while the agent reads web pages. Edit servers in their config file, then rescan.'
   };
+  const cursorFooter = 'Switches change Cursor’s own setting for this folder, also in its terminal. Servers that are on run without asking, even while the agent reads web pages. Servers from Cursor plugins are not listed here.';
+  const taken = () => state?.chat.agent === 'cursor' ? cursorCommands : builtInCommands;
   let api, state = null, connected = false, requested = null;
   let kind = null, opener = null, scope = 'workspace', confirming = null, painted = '';
   // Expanded rows survive rebuilds and rescans.
@@ -75,7 +78,7 @@ const sheets = (() => {
     const names = new Set();
     return found.skills.filter(s => s.scope === 'global' || found.workspaceStatus.status === 'ok')
       .sort((a, b) => (a.scope === 'global') - (b.scope === 'global'))
-      .filter(s => !builtInCommands.has(s.name.toLowerCase()) && !names.has(s.name) && names.add(s.name));
+      .filter(s => !taken().has(s.name.toLowerCase()) && !names.has(s.name) && names.add(s.name));
   }
 
   function button(className, label, focus, onClick, iconName) {
@@ -199,7 +202,7 @@ const sheets = (() => {
     text.append(el('code', '', '/' + skill.name));
     if (skill.description) text.append(el('p', '', skill.description));
     row.title = skill.path;
-    const builtIn = builtInCommands.has(skill.name.toLowerCase());
+    const builtIn = taken().has(skill.name.toLowerCase());
     if (builtIn) text.append(el('small', '', 'A built-in command uses this name.'));
     else if (skill.scope === 'global' && found.workspaceStatus.status === 'ok' &&
         found.skills.some(s => s.scope === 'workspace' && s.name === skill.name)) {
@@ -219,7 +222,50 @@ const sheets = (() => {
     return row;
   }
 
+  // Cursor's servers show the state Cursor reports, and its switch changes that state.
+  const cursorStates = {ready: ['connected', 'On · ready'], loading: ['checking', 'On · starting'],
+    needs_auth: ['unchecked', 'On · sign in with Cursor'], error: ['failed', 'On · failed to start'],
+    disabled: ['off', 'Off'], needs_approval: ['off', 'Off · not approved yet'], unknown: ['off', 'State unknown']};
+
+  function cursorCard(server, busy) {
+    const [status, label] = server.pending ? ['checking', 'Saving…'] : cursorStates[server.state] ?? cursorStates.unknown;
+    const card = el('div', 'server');
+    Object.assign(card.dataset, {id: server.id, status});
+    const head = el('div', 'server-row');
+    const tile = el('span', 'server-icon');
+    tile.append(icon(status === 'failed' ? 'alert' : 'plug'));
+    const text = el('div', 'server-text');
+    text.append(el('strong', '', server.name), el('code', '', server.summary));
+    const toggle = button('switch', '', 'switch:' + server.id, () =>
+      api.send({action: 'mcp.toggle', id: server.id, fingerprint: server.fingerprint, enabled: !server.enabled}));
+    toggle.setAttribute('role', 'switch');
+    toggle.setAttribute('aria-checked', String(server.enabled));
+    toggle.setAttribute('aria-label', 'Turn on ' + server.name);
+    const folder = Boolean(state.chat.workspaceId);
+    toggle.disabled = busy || server.pending || !folder || !server.supported && !server.enabled;
+    toggle.title = !folder ? 'Choose a workspace to change this.' : busy ? 'Locked while work is in progress'
+      : server.supported ? '' : server.reason ?? 'This server is not supported.';
+    head.append(tile, text, toggle);
+    const line = el('div', 'server-status');
+    const open = openDetails.has(server.id);
+    const details = button('link', open ? 'Hide details' : 'Details', 'details:' + server.id, () => {
+      if (!openDetails.delete(server.id)) openDetails.add(server.id);
+      render();
+    });
+    details.setAttribute('aria-expanded', String(open));
+    line.append(el('span', 'dot'), el('span', status === 'checking' ? 'label shimmer' : 'label', label), details);
+    card.append(head, line);
+    if (!server.supported && server.reason) card.append(el('p', 'server-reason', server.reason));
+    if (open) {
+      const detail = el('div', 'server-detail');
+      detail.append(el('code', '', server.detail), el('small', '', 'From ' + server.source));
+      card.append(detail);
+    }
+    return card;
+  }
+
   function serverCard(server, found, busy) {
+    if (found.agent === 'cursor') return cursorCard(server, busy);
     const probe = server.enabled ? server.probe : null;
     const status = !server.supported ? 'unsupported' : server.changed ? 'changed'
       : !server.enabled ? 'off' : probe?.state ?? 'on';
@@ -353,7 +399,7 @@ const sheets = (() => {
     if (!kind) return;
     $('#sheet-sub').textContent = kind === 'history' ? 'Saved in this Chrome profile'
       : 'For ' + agentName(state?.chat.agent ?? 'claude') + ' · read from this computer';
-    $('#sheet-foot').textContent = footers[kind];
+    $('#sheet-foot').textContent = kind === 'mcp' && state?.chat.agent === 'cursor' ? cursorFooter : footers[kind];
     if (kind === 'history') renderHistory();
     else renderLibrary();
   }

@@ -11,9 +11,8 @@ import {join} from 'node:path';
 import {after, before, test} from 'node:test';
 import {setTimeout as wait} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
+import {chromium} from '../test-chromium.mjs';
 
-const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM
-  || join(process.env.LOCALAPPDATA, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
 
 // Big enough that reading it takes seconds, with a component that changes inside a shadow root.
 const rows = count => '<table id=t></table><script>t.innerHTML=Array.from({length:' + count +

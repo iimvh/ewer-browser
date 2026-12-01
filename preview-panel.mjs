@@ -10,10 +10,10 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
+import {chromium} from './test-chromium.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const out = join(root, 'target', 'verification');
-const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM || join(process.env.LOCALAPPDATA, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
 
 for (const file of ['extension/sheets.js', 'extension/panel.js', 'extension/chat.js', 'preview-panel.mjs', 'verify-chat.mjs', 'verify-product.mjs']) {
   execFileSync(process.execPath, ['--check', join(root, file)], {stdio: 'inherit'});
@@ -141,6 +141,18 @@ const longState = inFolder({workspaces: [longFolder],
     messages: [{role: 'user', text: long}, {role: 'assistant', closed: true, text: '`' + long + '` ' + long},
       {role: 'error', text: long}, {role: 'notice', text: 'MCP server "' + long + '" changed since you turned it on. Review it in MCP servers.'},
       tool('l', 'open_tab', {url: long}, 'error', long)]}});
+
+const cursorAgent = {name: 'cursor', label: 'Cursor CLI', available: true, workspaceOnly: true, commands: [],
+  models: [{id: 'auto', efforts: []}, {id: 'claude-opus-5-thinking', efforts: ['low', 'medium', 'high', 'max']}]};
+const cursorServer = (scope, name, state, extra = {}) => ({...server(scope, name, 'stdio · npx ' + name),
+  source: scope === 'workspace' ? '~/work/storefront/.cursor/mcp.json' : '~/.cursor/mcp.json',
+  state, enabled: !['disabled', 'needs_approval', 'unknown'].includes(state), pending: false, ...extra});
+const cursorServers = [cursorServer('workspace', 'postgres', 'ready'), cursorServer('workspace', 'storybook', 'needs_approval'),
+  cursorServer('workspace', 'figma', 'error'), cursorServer('workspace', 'sentry', 'disabled', {pending: true}),
+  cursorServer('global', 'github', 'needs_auth')];
+const inCursor = ({chat = {}, ...rest} = {}) => inFolder({workspaceAgents: ['claude', 'codex', 'cursor'], workspacePath: true, ...rest,
+  chat: {agent: 'cursor', model: 'auto', agents: [...agents, cursorAgent], ...chat}});
+const cursorLibrary = library({agent: 'cursor', mcp: cursorServers});
 
 const profile = await mkdtemp(join(tmpdir(), 'ewer-panel-'));
 const browser = spawn(chromium, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
@@ -297,7 +309,11 @@ try {
     '32-long-confirm': () => confirmation({...longState, workspacePending: 'confirm'}, 'w1', 'switch'),
     '34-mcp-detail': () => openSheet('mcp', withLibrary({mcp: [detailed]})),
     '35-mcp-limit': () => openSheet('mcp', withLibrary({mcpNotice: limitNotice})),
-    '33-slash-skills': async () => { await push(withLibrary(), target()); await type('#input', '/'); await press('ArrowUp', 'ArrowUp', 38); }
+    '33-slash-skills': async () => { await push(withLibrary(), target()); await type('#input', '/'); await press('ArrowUp', 'ArrowUp', 38); },
+    '36-cursor-workspace': () => push(inCursor({chat: {model: 'claude-opus-5-thinking', effort: 'high'}}), target()),
+    '37-cursor-mcp': () => openSheet('mcp', inCursor({library: cursorLibrary})),
+    '38-cursor-slash': async () => { await push(inCursor({library: cursorLibrary}), target()); await type('#input', '/'); },
+    '39-workspace-path': () => menu(inCursor())
   };
 
   const problems = [];
@@ -475,6 +491,40 @@ try {
   assert.equal((await sent('library.refresh')).length, requests + 1);
   await size(376);
   console.log('PASS MCP detail lines, turning off a changed server, limit message and reload after it goes stale');
+
+  // Cursor: only offered in a folder, switches report Cursor's state, and /mcp and /resume
+  // open their sheets without sending a message.
+  await open();
+  await push(state({chat: {agents: [...agents, cursorAgent]}}), target());
+  assert.deepEqual(await evaluate('[...document.querySelector("#agent").options].map(o => o.value)'), ['claude', 'codex']);
+  await push(inCursor({library: cursorLibrary}), target());
+  assert.deepEqual(await evaluate('[...document.querySelector("#agent").options].map(o => o.value)'), ['claude', 'codex', 'cursor']);
+  assert.equal(await evaluate('document.querySelector("#effort-field").hidden'), true);
+  await type('#input', '/mcp');
+  await press('Enter', 'Enter', 13);
+  assert.deepEqual(await evaluate('[document.querySelector("#sheet").open, document.querySelector("#sheet").dataset.kind, document.querySelector("#input").value]'),
+    [true, 'mcp', '']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".server .switch")].map(s => [s.getAttribute("aria-checked"), s.disabled])'),
+    [['true', false], ['false', false], ['true', false], ['false', true]]);
+  await click('[data-focus="switch:workspace:storybook"]');
+  assert.deepEqual(await sent('mcp.toggle'),
+    [{action: 'mcp.toggle', id: 'workspace:storybook', fingerprint: cursorServers[1].fingerprint, enabled: true}]);
+  await escape();
+  await type('#input', '/resume');
+  await press('Enter', 'Enter', 13);
+  assert.equal(await evaluate('document.querySelector("#sheet").dataset.kind'), 'history');
+  assert.deepEqual(await sent('send'), []);
+  await escape();
+  await type('#input', '/run-checks the app');
+  await press('Enter', 'Enter', 13);
+  assert.deepEqual(await sent('send'), [{action: 'send', text: '/run-checks the app', windowId: 1}]);
+  await click('#workspace-toggle');
+  await type('#workspace-path', '  ~/work/other ');
+  await evaluate('document.querySelector("#workspace-path-form").requestSubmit()');
+  assert.deepEqual(await sent('workspace.enter'), [{action: 'workspace.enter', path: '~/work/other'}]);
+  await push(inFolder());
+  assert.equal(await evaluate('document.querySelector("#workspace-path-form").hidden'), true);
+  console.log('PASS Cursor agent, MCP switches, panel commands and the typed folder path');
 
   // Slash menu: built-ins, then skills; typing / loads the library once.
   await open();

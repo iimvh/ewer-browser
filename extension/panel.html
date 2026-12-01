@@ -35,6 +35,10 @@
         <button id="workspace-close" class="icon-button small" type="button" title="Close" aria-label="Close" data-icon="x"></button>
       </div>
       <ul id="workspace-items"></ul>
+      <form id="workspace-path-form" hidden>
+        <input id="workspace-path" type="text" autocomplete="off" spellcheck="false" placeholder="/path/to/folder or ~/folder" aria-label="Folder path">
+        <button id="workspace-path-open" class="secondary" type="submit">Open</button>
+      </form>
       <div class="menu-actions">
         <button id="workspace-replace" class="secondary" type="button" hidden>Choose folder again</button>
         <button id="workspace-browser" class="ghost" type="button" hidden>Browser chat</button>

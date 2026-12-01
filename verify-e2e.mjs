@@ -5,6 +5,7 @@
 // Usage: node verify-e2e.mjs            (builds the host first; --keep leaves the temp folder)
 // Windows only. Adds one key, HKCU\Software\Chromium\NativeMessagingHosts\<test name>, and
 // removes it again. No network, no real agent CLI, no real home directory.
+import {chromium} from './test-chromium.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
 import {createHash, randomBytes} from 'node:crypto';
@@ -19,8 +20,6 @@ import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 
 const repo = dirname(fileURLToPath(import.meta.url));
-const chromium = process.env.EWER_BROWSER_TEST_CHROMIUM
-  || join(process.env.LOCALAPPDATA, 'ms-playwright', 'chromium-1248', 'chrome-win64', 'chrome.exe');
 const toolchain = 'stable-x86_64-pc-windows-gnu', triple = 'x86_64-pc-windows-gnu';
 const HOST = 'dev.hackid.ewer_browser_e2e';
 const registryParent = 'HKCU\\Software\\Chromium\\NativeMessagingHosts';

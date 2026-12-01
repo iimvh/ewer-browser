@@ -79,6 +79,56 @@ impl Slot<'_> {
         state.running.insert(self.id, Arc::new(Tree::new(child)));
         Ok(pipes)
     }
+
+    /// Whether the command succeeded, once it has exited.
+    fn status(&self) -> Option<bool> {
+        let tree = self.pool.state.lock().unwrap().running.get(&self.id).cloned()?;
+        let status = tree.child.lock().unwrap().try_wait().ok()??;
+        Some(status.success())
+    }
+}
+
+/// Run a short command to its end, giving what it printed to standard output. The pool ends
+/// it if it takes too long or the host shuts down.
+pub fn output(pool: &Pool, command: &mut Command, limit: Duration) -> Result<(bool, String), &'static str> {
+    let slot = pool.acquire().ok_or("Cannot run the command right now. Try again shortly.")?;
+    command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    agents::detach(command);
+    let deadline = Instant::now() + limit;
+    let (input, output, mut errors) = slot.spawn(command)?;
+    drop(input);
+    thread::spawn(move || io::copy(&mut errors, &mut io::sink()));
+    let (send, chunks) = mpsc::sync_channel::<Vec<u8>>(16);
+    thread::spawn(move || {
+        let mut output = output.take(OUTPUT_LIMIT);
+        let mut chunk = [0; 4096];
+        while let Ok(count @ 1..) = output.read(&mut chunk) {
+            if send.send(chunk[..count].to_vec()).is_err() { break; }
+        }
+    });
+    let mut bytes = Vec::new();
+    // Read until the command has exited and its output is quiet: a process it left behind
+    // may hold the pipe open.
+    let mut status = None;
+    loop {
+        match chunks.recv_timeout(Duration::from_millis(100)) {
+            Ok(chunk) => bytes.extend(chunk),
+            Err(RecvTimeoutError::Timeout) if status.is_some() => break,
+            Err(RecvTimeoutError::Timeout) => status = slot.status(),
+            Err(RecvTimeoutError::Disconnected) => {
+                while status.is_none() && Instant::now() < deadline {
+                    status = slot.status();
+                    thread::sleep(Duration::from_millis(20));
+                }
+                break;
+            }
+        }
+        if Instant::now() >= deadline { break; }
+    }
+    match status {
+        Some(success) => Ok((success, String::from_utf8_lossy(&bytes).into_owned())),
+        None => Err("The command did not finish in time."),
+    }
 }
 
 impl Drop for Slot<'_> {
@@ -111,6 +161,9 @@ impl Tree {
         let mut child = self.child.lock().unwrap();
         // Also reaches a child started before the process joined the job.
         agents::kill_tree(&mut child);
+        // What outlived its parent stays in the group.
+        #[cfg(unix)]
+        agents::kill_group(child.id());
         #[cfg(windows)]
         if let Some(job) = &self.job { job.terminate(); }
         let _ = child.wait();
@@ -219,11 +272,7 @@ fn list_tools(server: &Server, slot: &Slot<'_>) -> Result<Vec<String>, &'static 
     command.args(server.args()).current_dir(directory).env_remove("EWER_BROWSER_TOKEN")
         .envs(server.environment("env"))
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(agents::CREATE_NO_WINDOW);
-    }
+    agents::detach(&mut command);
     let deadline = Instant::now() + DEADLINE;
     let (mut input, output, mut errors) = slot.spawn(&mut command)?;
     // Written on another thread: a server that does not read must not outlast the deadline.

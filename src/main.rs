@@ -2,11 +2,11 @@ mod agents;
 mod auth;
 mod bridge;
 mod chat;
+mod cursor;
 mod library;
 mod probe;
 mod tools;
 mod wire;
-#[cfg(windows)]
 mod workspace;
 
 use bridge::{tool_error, Chrome, ChromeComponent};
@@ -159,14 +159,13 @@ fn host() -> Result<()> {
     let chats = kernel
         .get::<chat::Chats>("chat")
         .ok_or("Chat service failed to initialize")?;
-    #[cfg_attr(not(windows), allow(unused_mut))]
-    let mut ready = json!({"type":"ready","version":VERSION,"capabilities":{"library":1}});
-    #[cfg(windows)]
-    let workspaces = {
-        ready["capabilities"]["workspace"] = json!(1);
-        ready["capabilities"]["workspaceAgents"] = json!(["claude","codex"]);
-        workspace::WorkspaceRequests::new(Arc::clone(&chrome))
-    };
+    let mut ready = json!({"type":"ready","version":VERSION,"capabilities":{
+        "library":1,"workspace":1,"workspaceAgents":["claude","codex","cursor"]}});
+    // A Linux desktop may have no folder dialog, so the panel also takes a typed path.
+    if cfg!(unix) {
+        ready["capabilities"]["workspacePath"] = json!(1);
+    }
+    let workspaces = workspace::WorkspaceRequests::new(Arc::clone(&chrome));
     let libraries = library::Requests::new(Arc::clone(&chrome));
     wire::write_native(&mut io::stdout().lock(), &ready)?;
     let server = Arc::clone(&chrome);
@@ -193,12 +192,9 @@ fn host() -> Result<()> {
     let mut input = io::stdin().lock();
     let result = (|| -> Result<()> {
         while let Some(message) = wire::read_native(&mut input)? {
-            #[cfg(windows)]
             if message["type"] == "workspace" {
                 workspaces.handle(&message);
-                continue;
-            }
-            if message["type"] == "chat" {
+            } else if message["type"] == "chat" {
                 chats.handle(&message);
             } else if message["type"] == "library" {
                 libraries.handle(message);

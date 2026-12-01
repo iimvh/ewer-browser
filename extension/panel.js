@@ -292,7 +292,8 @@ function fill(select, values, current) {
 }
 
 const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible',
-  'claude_missing', 'claude_not_ready', 'claude_incompatible']);
+  'claude_missing', 'claude_not_ready', 'claude_incompatible',
+  'cursor_missing', 'cursor_not_ready', 'cursor_incompatible']);
 // The same match as the worker: a restored chat must not borrow another folder with its id.
 const activeWorkspace = () => panelState?.workspaces?.find(item => item.id === chat?.workspaceId &&
   (!chat.workspace || item.identity === chat.workspace.identity));
@@ -320,6 +321,8 @@ function renderWorkspace(state) {
   $('#workspace-browser').hidden = $('#workspace-replace').hidden = !chat.workspaceId;
   $('#workspace-replace').disabled = !canPick;
   $('#workspace-browser').disabled = locked;
+  $('#workspace-path-form').hidden = !state.workspacePath;
+  $('#workspace-path').disabled = $('#workspace-path-open').disabled = !canPick;
   $('#lost-path').textContent = shown?.path ?? '';
   $('#lost-path').hidden = !shown?.path;
   // The card already explains a moved or changed folder; other failures add their own reason.
@@ -454,7 +457,7 @@ function renderTarget(target) {
 
 function sendBlocked() {
   const agent = selectedAgent();
-  return !chat || !connected || workspaceBusy() ||
+  return !chat || !connected || workspaceBusy() || Boolean(agent?.workspaceOnly && !chat.workspaceId) ||
     Boolean(chat.workspaceId && (!activeWorkspace() || !panelState?.workspaceSupported || panelState.workspaceError ||
       !panelState.workspaceAgents?.includes(chat.agent) || cliErrors.has(panelState.workspaceIssue?.code) ||
       !agent?.available || !agent.models.length || !Number.isInteger(windowId)));
@@ -467,7 +470,8 @@ function renderControls() {
   const status = $('#status-text');
   status.textContent = chat.running ? 'Agent is working…' : connected ? 'Connected' : 'Not connected';
   status.classList.toggle('shimmer', chat.running);
-  const offered = chat.workspaceId ? chat.agents.filter(agent => panelState.workspaceAgents?.includes(agent.name)) : chat.agents;
+  const offered = chat.agents.filter(agent => chat.workspaceId
+    ? panelState.workspaceAgents?.includes(agent.name) : !agent.workspaceOnly);
   const agents = offered.length ? offered : [{name: chat.agent, label: agentName(chat.agent), models: [{id: chat.model, efforts: []}], available: true}];
   const short = label => {
     const name = label.replace(/ CLI$/, '');
@@ -489,7 +493,8 @@ function renderControls() {
   $('#stop').hidden = !chat.running;
   const blocked = sendBlocked();
   input.disabled = blocked;
-  input.placeholder = connected && workspaceLost() ? 'Choose a folder to continue'
+  const needsFolder = selectedAgent()?.workspaceOnly && !chat.workspaceId;
+  input.placeholder = connected && (workspaceLost() || needsFolder) ? 'Choose a folder to continue'
     : narrow.matches ? 'Ask the agent… / for commands' : 'Ask the agent… Type / for commands';
   $('#send').disabled = blocked || !input.value.trim();
   $('#empty-description').textContent = chat.workspaceId ? 'Give the agent a task in the selected workspace.'
@@ -509,23 +514,26 @@ function commandSuggestions() {
   const entry = (value, description, complete = false) => ({value, description, complete});
   const value = input.value.trimStart().toLowerCase();
   const argument = value.match(/^\/(model|effort)[ \t]+([^\s]*)$/);
+  const levels = () => agent.models.find(m => m.id === chat.model)?.efforts ?? [];
   if (argument) {
     const [, name, prefix] = argument;
-    const model = agent.models.find(m => m.id === chat.model);
     const choices = name === 'model' ? agent.models.map(m => m.id)
-      : agent.name === 'claude' && model?.efforts.length ? ['default', ...model.efforts] : [];
+      : agent.name !== 'codex' && levels().length ? ['default', ...levels()] : [];
     return choices.filter(choice => choice.toLowerCase().startsWith(prefix)).map(choice =>
       entry('/' + name + ' ' + choice, name === 'model' && choice === chat.model ? 'In use' : ''));
   }
   if (!/^\/[a-z0-9_.-]*$/.test(value)) return [];
   const offered = [];
   if (agent.models.length) offered.push(entry('/model', 'Change model', true));
+  if (agent.name !== 'codex' && levels().length) offered.push(entry('/effort', 'Change reasoning effort', true));
   if (agent.name === 'claude') {
-    if (agent.models.find(m => m.id === chat.model)?.efforts.length) offered.push(entry('/effort', 'Change reasoning effort', true));
     if (agent.available && agent.commands?.includes('compact')) offered.push(entry('/compact', 'Compact the Claude session context'));
     offered.push(entry('/clear', 'Start a new Claude chat'));
   } else if (agent.name === 'codex') {
     offered.push(entry('/status', 'Show the Codex session settings'), entry('/new', 'Start a new Codex chat'));
+  } else if (agent.name === 'cursor') {
+    offered.push(entry('/new', 'Start a new Cursor chat'), entry('/resume', 'Open a saved chat'),
+      entry('/mcp', 'Turn Cursor’s MCP servers on or off'));
   }
   // A skill is only inserted, so the user can add what it should work on.
   offered.push(...sheets.skills().map(skill => entry('/' + skill.name, skill.description, true)));
@@ -585,10 +593,14 @@ function insertSkill(name) {
   input.setSelectionRange(input.value.length, input.value.length);
 }
 
+// Cursor's commands that open a part of the panel.
+const sheetCommands = {'/resume': 'history', '/mcp': 'mcp'};
 function submit(text) {
   text = text.trim();
   if (!text || sendBlocked()) return;
-  if (!send({action: 'send', text, windowId})) return;
+  const sheet = chat.agent === 'cursor' && sheetCommands[text.toLowerCase()];
+  if (sheet) sheets.open(sheet, $('#open-' + sheet));
+  else if (!send({action: 'send', text, windowId})) return;
   input.value = '';
   updateComposer();
 }
@@ -648,6 +660,13 @@ $('#workspace-close').addEventListener('click', () => setWorkspaceMenu(false, tr
 $('#workspace-add').addEventListener('click', () => {
   setWorkspaceMenu(false);
   send({action: 'workspace.pick'});
+});
+$('#workspace-path-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const path = $('#workspace-path').value.trim();
+  if (!path || !send({action: 'workspace.enter', path})) return;
+  $('#workspace-path').value = '';
+  setWorkspaceMenu(false, true);
 });
 $('#workspace-replace').addEventListener('click', () => {
   setWorkspaceMenu(false, true);
