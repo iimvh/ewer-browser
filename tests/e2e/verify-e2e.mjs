@@ -2,10 +2,10 @@
 // copy of the unpacked extension, the debug native host and fake claude and codex CLIs, all in a
 // temporary home. DevTools clicks and types in the popup and the real side panel.
 //
-// Usage: node verify-e2e.mjs            (builds the host first; --keep leaves the temp folder)
+// Usage: node tests/e2e/verify-e2e.mjs            (builds the host first; --keep leaves the temp folder)
 // Windows only. Adds one key, HKCU\Software\Chromium\NativeMessagingHosts\<test name>, and
 // removes it again. No network, no real agent CLI, no real home directory.
-import {chromium} from './test-chromium.mjs';
+import {chromium} from '../../tools/lib/test-chromium.mjs';
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
 import {createHash, randomBytes} from 'node:crypto';
@@ -19,7 +19,7 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 
-const repo = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const toolchain = 'stable-x86_64-pc-windows-gnu', triple = 'x86_64-pc-windows-gnu';
 const HOST = 'dev.hackid.ewer_browser_e2e';
 const registryParent = 'HKCU\\Software\\Chromium\\NativeMessagingHosts';

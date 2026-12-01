@@ -1,8 +1,8 @@
 // Publish the newest Windows and Linux releases to the product page. Checks that the releases
 // name neither this account nor this project folder, then writes site/downloads (both release
 // archives, an extension-only ZIP and SHA256SUMS.txt) and site/release.json. Safe to run again.
-// Usage: node site-release.mjs [release.zip release.tar.gz]   (default: newest in target/dist)
-//        node site-release.mjs --scan <file>...  (only search files or archives for local names)
+// Usage: node tools/release/site-release.mjs [release.zip release.tar.gz]   (default: newest in target/dist)
+//        node tools/release/site-release.mjs --scan <file>...  (only search files or archives for local names)
 // On a build server (CI set) only folder paths are searched for: its account and computer
 // names, such as "runner", are ordinary words.
 import {execFileSync} from 'node:child_process';
@@ -13,7 +13,7 @@ import {basename, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {gunzipSync, inflateRawSync} from 'node:zlib';
 
-const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
+const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const dist = join(root, 'target', 'dist');
 const site = join(root, 'site');
 // The extension's native host name is public and fixed: renaming it breaks installations.

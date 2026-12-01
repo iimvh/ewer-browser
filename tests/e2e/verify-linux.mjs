@@ -3,7 +3,7 @@
 // host, a workspace chat from the side panel whose agent uses the real browser MCP server,
 // the MCP switches and Stop.
 //
-// Usage: cargo build && node verify-linux.mjs      Linux only. No network, no real agent CLI.
+// Usage: cargo build && node tests/e2e/verify-linux.mjs      Linux only. No network, no real agent CLI.
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -14,9 +14,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
-import {chromium} from './test-chromium.mjs';
+import {chromium} from '../../tools/lib/test-chromium.mjs';
 
-const repo = fileURLToPath(new URL('.', import.meta.url));
+const repo = fileURLToPath(new URL('../../', import.meta.url));
 const root = await mkdtemp(join(tmpdir(), 'ewer-linux-'));
 const home = join(root, 'home'), bin = join(root, 'bin'), release = join(root, 'release');
 const project = join(home, 'work', 'storefront'), profile = join(home, '.config', 'chromium');
@@ -25,7 +25,7 @@ for (const folder of [bin, release, join(project, '.cursor'), profile]) await mk
 
 // Stands in for Cursor CLI's Agent Client Protocol server, and uses the browser tools through the
 // session's MCP server.
-await cp(join(repo, 'tests', 'fixtures', 'fake-cursor-agent.js'), join(bin, 'cursor-agent'));
+await cp(join(repo, 'tests', 'e2e', 'fixtures', 'fake-cursor-agent.js'), join(bin, 'cursor-agent'));
 await writeFile(join(project, '.cursor', 'mcp.json'), JSON.stringify({mcpServers: {search: {command: 'node', args: ['search.js']}}}));
 
 // Only what a desktop session would pass; the stand-ins are on PATH only while installing.

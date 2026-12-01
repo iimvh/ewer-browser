@@ -1,7 +1,7 @@
 // Render the side panel (extension/panel.html) in headless Chromium without the extension:
 // a fake `chrome` stands in for the worker port, fixture states drive panel.js and sheets.js,
 // and screenshots of every design board and remaining state land in target/verification.
-// Usage: node preview-panel.mjs
+// Usage: node tools/preview/preview-panel.mjs
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -10,12 +10,12 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
-import {chromium} from './test-chromium.mjs';
+import {chromium} from '../lib/test-chromium.mjs';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const out = join(root, 'target', 'verification');
 
-for (const file of ['extension/sheets.js', 'extension/markdown.js', 'extension/panel.js', 'extension/chat.js', 'preview-panel.mjs', 'verify-chat.mjs', 'verify-product.mjs']) {
+for (const file of ['extension/sheets.js', 'extension/markdown.js', 'extension/panel.js', 'extension/chat.js', 'tools/preview/preview-panel.mjs', 'tests/e2e/verify-chat.mjs', 'tests/e2e/verify-product.mjs']) {
   execFileSync(process.execPath, ['--check', join(root, file)], {stdio: 'inherit'});
 }
 for (const file of ['extension/sheets.js', 'extension/markdown.js', 'extension/panel.js']) {

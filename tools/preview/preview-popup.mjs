@@ -6,9 +6,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
-import {chromium} from './test-chromium.mjs';
+import {chromium} from '../lib/test-chromium.mjs';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const out = join(root, 'target', 'verification');
 const profile = await mkdtemp(join(tmpdir(), 'ewer-popup-'));
 const browser = spawn(chromium, ['--headless=new', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'});

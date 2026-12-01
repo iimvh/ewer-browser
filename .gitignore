@@ -11,7 +11,7 @@
 /haiku-smoke.txt
 /preflight.json
 /skills-lock.json
-# Written by site-release.mjs and by the Vercel CLI.
+# Written by tools/release/site-release.mjs and by the Vercel CLI.
 /site/downloads/*.zip
 /site/downloads/*.tar.gz
 /site/.vercel/

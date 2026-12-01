@@ -11,7 +11,7 @@ import {createInterface} from 'node:readline';
 import {setTimeout as wait} from 'node:timers/promises';
 import {once} from 'node:events';
 import http from 'node:http';
-import {chromium} from './test-chromium.mjs';
+import {chromium} from '../../tools/lib/test-chromium.mjs';
 
 const home = join(process.env.LOCALAPPDATA, 'EwerBrowser');
 const ext = process.env.EWER_BROWSER_TEST_EXTENSION || join(home, 'app', 'extension'), exe = join(home, 'app', 'ewer-browser.exe');

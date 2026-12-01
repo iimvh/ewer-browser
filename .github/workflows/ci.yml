@@ -18,7 +18,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # Playwright 1.64.0 installs the Chromium build (1248) that test-chromium.mjs looks for.
+  # Playwright 1.64.0 installs the Chromium build (1248) that tools/lib/test-chromium.mjs looks for.
   PLAYWRIGHT_VERSION: 1.64.0
   VERCEL_CLI_VERSION: 68.0.0
 
@@ -45,11 +45,11 @@ jobs:
       - name: Extension in Chromium
         run: node --test tests/browser.test.mjs
       - name: Popup and panel
-        run: node preview-popup.mjs && node preview-panel.mjs
+        run: node tools/preview/preview-popup.mjs && node tools/preview/preview-panel.mjs
       - name: Installer
         run: tests/installer.test.sh
       - name: Installed product with a stand-in agent
-        run: node verify-linux.mjs
+        run: node tests/e2e/verify-linux.mjs
       - name: Package
         run: ./package.sh
       - uses: actions/upload-artifact@v7
@@ -122,11 +122,11 @@ jobs:
           pattern: release-*
           merge-multiple: true
       - name: Build the product page downloads
-        run: node site-release.mjs
+        run: node tools/release/site-release.mjs
       - name: Install Chromium
         run: npx --yes playwright@${PLAYWRIGHT_VERSION} install --with-deps chromium
       - name: Check the product page
-        run: node verify-site.mjs
+        run: node tools/verify/verify-site.mjs
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

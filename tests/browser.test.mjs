@@ -11,7 +11,7 @@ import {join} from 'node:path';
 import {after, before, test} from 'node:test';
 import {setTimeout as wait} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
-import {chromium} from '../test-chromium.mjs';
+import {chromium} from '../tools/lib/test-chromium.mjs';
 
 
 // Big enough that reading it takes seconds, with a component that changes inside a shadow root.

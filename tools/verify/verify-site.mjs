@@ -1,7 +1,7 @@
 // Checks the product page in site/ in headless Chromium, behind a local server that sends the
 // headers from site/vercel.json. Screenshots land in target/verification/site.
-// Usage: node verify-site.mjs          run the checks
-//        node verify-site.mjs --serve  preview the page at http://127.0.0.1:4173
+// Usage: node tools/verify/verify-site.mjs          run the checks
+//        node tools/verify/verify-site.mjs --serve  preview the page at http://127.0.0.1:4173
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -12,10 +12,10 @@ import {tmpdir} from 'node:os';
 import {extname, join, relative, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {setTimeout as wait} from 'node:timers/promises';
-import {scan} from './site-release.mjs';
-import {chromium} from './test-chromium.mjs';
+import {scan} from '../release/site-release.mjs';
+import {chromium} from '../lib/test-chromium.mjs';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const site = join(root, 'site');
 const out = join(root, 'target', 'verification', 'site');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');

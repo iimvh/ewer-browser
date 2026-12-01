@@ -10,7 +10,7 @@ import {join, resolve} from 'node:path';
 import {createServer} from 'node:net';
 import {setTimeout as wait} from 'node:timers/promises';
 import {once} from 'node:events';
-import {chromium} from './test-chromium.mjs';
+import {chromium} from '../../tools/lib/test-chromium.mjs';
 
 const home = join(process.env.LOCALAPPDATA, 'EwerBrowser');
 const workspaceUi = process.argv.includes('--workspace-ui');
