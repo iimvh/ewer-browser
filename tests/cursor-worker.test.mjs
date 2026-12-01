@@ -27,6 +27,7 @@ async function fixture({workspaceId = 'ws', agent = 'cursor'} = {}) {
   const latest = action => packets.findLast(p => p.action === action);
   const request = async (action, props = {}) => { await onMessage({action, ...props}); await settle(); };
   const state = () => messages.findLast(m => m.type === 'state');
+  const event = (turn, body) => chat.chatEvent(turn.chat, body, turn.turnId);
   await chat.chatStatus(true, {workspace: 1, workspaceAgents: ['claude', 'cursor'], workspacePath: 1, library: 1});
   chat.chatEvent('current', {type: 'agents', agents});
   const validated = latest('validate');
@@ -38,7 +39,7 @@ async function fixture({workspaceId = 'ws', agent = 'cursor'} = {}) {
     await settle();
   };
   const lastNote = () => messages.findLast(m => m.type === 'message').message;
-  return {chat, data, packets, latest, request, state, list, lastNote};
+  return {chat, data, packets, latest, request, state, list, lastNote, event};
 }
 
 test('a browser chat never uses Cursor', async () => {
@@ -118,4 +119,39 @@ test('a typed path is validated by the host and saved as a folder', async () => 
   await done;
   await settle();
   assert.ok(f.state().workspaces.some(w => w.name === 'other' && w.identity === 'file:1:3'));
+});
+
+test('Cursor is started ahead of the message, again when its settings change', async () => {
+  const f = await fixture();
+  const first = f.latest('prepare');
+  assert.deepEqual([first.agent, first.model, first.session, first.workspace.path], ['cursor', 'auto', null, workspace.path]);
+  const count = () => f.packets.filter(p => p.action === 'prepare').length;
+  const before = count();
+  await f.request('state.retry');
+  assert.equal(count(), before);
+  await f.request('settings', {agent: 'cursor', model: 'gpt-5.5', effort: 'high'});
+  assert.deepEqual([f.latest('prepare').model, f.latest('prepare').effort, count()], ['gpt-5.5', 'high', before + 1]);
+  await f.request('settings', {agent: 'claude', model: 'haiku', effort: null});
+  assert.equal(count(), before + 1);
+});
+
+test('a question is answered once, and one left open closes with its turn', async () => {
+  const f = await fixture();
+  await f.request('send', {text: 'ask', windowId: 1});
+  const turn = f.latest('send');
+  const question = {type: 'question', id: 'q1', kind: 'questions', title: 'Colour',
+    questions: [{id: 'c', prompt: 'Which?', multiple: false, options: [{id: 'r', label: 'Red'}]}]};
+  f.event(turn, question);
+  const card = () => f.state().chat.messages.findLast(m => m.role === 'question');
+  await f.request('answer', {id: 'q1', answers: [{question: 'c', options: []}]});
+  assert.equal(f.latest('answer'), undefined);
+  await f.request('answer', {id: 'q1', answers: [{question: 'c', options: ['r']}]});
+  const answer = f.latest('answer');
+  assert.deepEqual([answer.id, answer.turnId, answer.skip, answer.answers], ['q1', turn.turnId, false, [{question: 'c', options: ['r']}]]);
+  assert.equal(card().state, 'answered');
+  await f.request('answer', {id: 'q1', answers: [{question: 'c', options: ['r']}]});
+  assert.equal(f.packets.filter(p => p.action === 'answer').length, 1);
+  f.event(turn, {...question, id: 'q2'});
+  f.event(turn, {type: 'end'});
+  assert.equal(card().state, 'closed');
 });

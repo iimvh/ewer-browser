@@ -1,121 +1,103 @@
-//! Cursor CLI. It has no flag that limits its tools or takes system instructions, so it works
-//! only in a workspace, and the instructions open the first prompt of a chat. It keeps the
-//! user's own configuration: its MCP servers, commands and skills. The browser tools arrive
-//! as a plugin written for one turn.
-use crate::agents::{self, Adapter, Model, Parse, Turn, REPLY_LIMIT, SERVER};
+//! Cursor CLI, kept running as an Agent Client Protocol server, one process for each
+//! workspace. It has no setting that limits its tools or takes system instructions, so it works
+//! only in a workspace, and the instructions open a chat's first message. It keeps the user's
+//! own configuration: MCP servers, commands and skills. The browser tools are given to each
+//! session.
+use crate::acp::{self, Connection, Failure, State};
+use crate::agents::{self, Adapter, Model, Parse, Turn, SERVER};
 use crate::{auth, probe};
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::{
-    env,
+    collections::HashMap,
+    env, fs,
     path::{Path, PathBuf},
     process::Command,
-    sync::Mutex,
+    sync::{mpsc::{Receiver, RecvTimeoutError}, Arc, Mutex},
     time::{Duration, Instant},
 };
 
-/// The folder name of the turn's plugin.
-pub const PLUGIN: &str = "ewer";
-/// Listing models asks Cursor's service, so the answer is kept between turns.
+/// How long a listed model catalogue is used before it is asked for again.
 const MODELS_KEPT: Duration = Duration::from_secs(600);
-const MODELS_WAIT: Duration = Duration::from_secs(20);
 /// `mcp list` starts every enabled server before it answers.
 const MCP_WAIT: Duration = Duration::from_secs(40);
-/// Thinking levels as they appear in model names, weakest first.
-const EFFORTS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
-/// GPT-5.5 spells "xhigh" this way.
-const EXTRA_HIGH: &str = "extra-high";
+const START_WAIT: Duration = Duration::from_secs(60);
+/// Opening a session loads the user's configuration and starts their MCP servers.
+const SESSION_WAIT: Duration = Duration::from_secs(120);
+const SETTING_WAIT: Duration = Duration::from_secs(30);
+const POLL: Duration = Duration::from_millis(20);
+/// The JSON-RPC code for "sign in first".
+const AUTH_REQUIRED: i64 = -32000;
 
-/// Models that differ only in thinking level, offered as one.
-#[derive(Clone, Debug, PartialEq)]
-struct Family {
-    name: String,
-    /// The model whose name has no level, if Cursor lists one.
-    plain: Option<String>,
-    /// Level and the model's full name, weakest first.
-    levels: Vec<(String, String)>,
+/// The model catalogue as Cursor last listed it, and when.
+static MODELS: Mutex<Option<(Option<Instant>, Value)>> = Mutex::new(None);
+
+fn catalogue_file() -> PathBuf {
+    crate::chat::workspace().join("cursor-models.json")
 }
 
-impl Family {
-    fn default_level(&self) -> Option<&(String, String)> {
-        ["medium", "high"].iter().find_map(|wanted| self.levels.iter().find(|(level, _)| level == wanted))
-            .or_else(|| self.levels.first())
-    }
-
-    /// The full model name for a level; without one, the plain model or the default level.
-    fn model(&self, effort: Option<&str>) -> Option<&str> {
-        match effort {
-            Some(effort) => self.levels.iter().find(|(level, _)| level == effort),
-            None => match &self.plain {
-                Some(plain) => return Some(plain),
-                None => self.default_level(),
-            },
-        }.map(|(_, id)| id.as_str())
-    }
+/// The kept catalogue: this process's, or the one an earlier run saved.
+fn catalogue() -> Value {
+    let mut kept = acp::lock(&MODELS);
+    kept.get_or_insert_with(|| {
+        let saved = fs::read(catalogue_file()).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        (None, saved.unwrap_or(Value::Null))
+    }).1.clone()
 }
 
-/// Split a model name into its family and level. The level sits at the end, possibly before
-/// "-thinking" or "-fast": `claude-opus-5-thinking-high-fast`, `claude-4.6-opus-max-thinking`.
-fn split_level(id: &str) -> (String, Option<&str>) {
-    let mut stem = id;
-    let mut suffix = String::new();
-    for tag in ["-fast", "-thinking"] {
-        if let Some(rest) = stem.strip_suffix(tag) {
-            stem = rest;
-            suffix.insert_str(0, tag);
-        }
-    }
-    if let Some(rest) = stem.strip_suffix(EXTRA_HIGH).and_then(|rest| rest.strip_suffix('-')) {
-        return (format!("{rest}{suffix}"), Some(EXTRA_HIGH));
-    }
-    match stem.rsplit_once('-') {
-        Some((rest, level)) if EFFORTS.contains(&level) => (format!("{rest}{suffix}"), Some(level)),
-        _ => (id.to_owned(), None),
-    }
+/// Whether the catalogue is missing or old enough to ask for again.
+pub fn models_are_stale() -> bool {
+    catalogue();
+    acp::lock(&MODELS).as_ref().is_none_or(|(at, list)| {
+        list.is_null() || at.is_none_or(|at| at.elapsed() >= MODELS_KEPT)
+    })
 }
 
-/// The families in `cursor-agent models` output, in its order. Lines read `name - Label`.
-fn families(output: &str) -> Vec<Family> {
-    let mut found: Vec<Family> = Vec::new();
-    for line in output.lines() {
-        let Some((id, _)) = line.split_once(" - ") else { continue };
-        let id = id.trim();
-        if id.is_empty() || id.len() > 128 || !id.starts_with(|first: char| first.is_ascii_alphanumeric())
-            || !id.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"-._".contains(&byte)) { continue; }
-        let (name, level) = split_level(id);
-        let index = found.iter().position(|family| family.name == name).unwrap_or_else(|| {
-            found.push(Family { name, plain: None, levels: Vec::new() });
-            found.len() - 1
-        });
-        match level {
-            Some(level) => found[index].levels.push((level.to_owned(), id.to_owned())),
-            None => found[index].plain = Some(id.to_owned()),
-        }
-    }
-    for family in &mut found {
-        family.levels.sort_by_key(|(level, _)| {
-            let level = if level == EXTRA_HIGH { "xhigh" } else { level };
-            EFFORTS.iter().position(|known| *known == level)
-        });
-    }
-    found
+fn keep_catalogue(connection: &Connection) -> Result<(), Failure> {
+    let list = connection.call("cursor/list_available_models", json!({}), SESSION_WAIT)?;
+    if models_from(&list).is_empty() { return Err("Cursor listed no models.".into()); }
+    let _ = auth::private_dir(&crate::chat::workspace());
+    let _ = auth::write_private(&catalogue_file(), list.to_string().as_bytes());
+    *acp::lock(&MODELS) = Some((Some(Instant::now()), list));
+    Ok(())
 }
 
-static MODELS: Mutex<Option<(Instant, Vec<Family>)>> = Mutex::new(None);
+pub fn has_models() -> bool {
+    !models_from(&catalogue()).is_empty()
+}
 
-fn listed() -> Vec<Family> {
-    // Held while asking, so that turns starting together ask once.
-    let mut kept = MODELS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some((at, models)) = kept.as_ref() {
-        if at.elapsed() < MODELS_KEPT { return models.clone(); }
-    }
-    let Some(program) = agents::locate("cursor-agent") else { return Vec::new() };
-    let mut command = command_in(&program, &crate::chat::workspace());
-    command.arg("models");
-    let models = probe::output(&probe::Pool::default(), &mut command, MODELS_WAIT)
-        .ok().filter(|(success, _)| *success).map(|(_, text)| families(&plain(&text))).unwrap_or_default();
-    // A failure is asked again next time.
-    *kept = (!models.is_empty()).then(|| (Instant::now(), models.clone()));
-    models
+/// Ask Cursor for its models. Starts Cursor in the chat folder if needed.
+pub fn refresh_models() -> Result<(), Failure> {
+    let program = agents::locate("cursor-agent").ok_or("Cursor CLI was not found on PATH.")?;
+    let folder = crate::chat::workspace();
+    let _ = auth::private_dir(&folder);
+    let connection = connect(&program, &folder)?;
+    let listed = {
+        let _busy = acp::lock(&connection.busy);
+        keep_catalogue(&connection)
+    };
+    // Turns run in workspaces, which have their own connections.
+    acp::discard(&connection);
+    listed
+}
+
+/// The option that sets how much a model thinks, apart from whether it does at all.
+fn effort_option(options: &Value) -> Option<&Value> {
+    options.as_array()?.iter().find(|option| option["category"] == "thought_level" && option["id"] != "thinking")
+}
+
+/// The panel calls Cursor's own choice "auto", as its CLI does.
+fn panel_id(model: &str) -> &str {
+    if model == "default" { "auto" } else { model }
+}
+
+fn models_from(list: &Value) -> Vec<Model> {
+    list["models"].as_array().into_iter().flatten().filter_map(|model| {
+        let id = panel_id(model["value"].as_str()?).to_owned();
+        let effort = effort_option(&model["configOptions"]);
+        let efforts = effort.and_then(|option| option["options"].as_array()).into_iter().flatten()
+            .filter_map(|level| level["value"].as_str().map(str::to_owned)).collect();
+        Some(Model { id, efforts, effort: effort.and_then(|option| option["currentValue"].as_str().map(str::to_owned)) })
+    }).collect()
 }
 
 /// A Cursor command that does not open a browser to sign in or colour its output.
@@ -184,34 +166,422 @@ fn run_mcp(directory: &Path, arguments: &[&str], pool: &probe::Pool) -> Result<S
     }
 }
 
-/// Write the plugin that gives this turn the browser tools. Cursor passes an MCP server only
-/// a few environment variables, so everything the browser server reads is named here.
-pub fn write_plugin(folder: &Path, chat: &str, turn_id: Option<&str>, program: &Path) -> Result<(), String> {
-    let manifest = folder.join(".cursor-plugin");
-    auth::private_dir(&manifest).map_err(|e| format!("Cannot create {}: {e}", manifest.display()))?;
-    let write = |path: PathBuf, value: Value| {
-        auth::write_private(&path, value.to_string().as_bytes())
-            .map_err(|e| format!("Cannot write {}: {e}", path.display()))
-    };
-    write(manifest.join("plugin.json"),
-        json!({"name":PLUGIN,"version":env!("CARGO_PKG_VERSION"),"description":"Ewer Browser tools"}))?;
-    let mut variables = serde_json::Map::new();
-    variables.insert("EWER_BROWSER_CHAT".into(), json!(chat));
-    if let Some(id) = turn_id {
-        variables.insert("EWER_BROWSER_TURN".into(), json!(id));
-    }
-    // Where the installation token is, on either system.
-    for name in ["EWER_BROWSER_PORT", "LOCALAPPDATA", "XDG_DATA_HOME", "SYSTEMROOT"] {
+/// The command that serves the Agent Client Protocol in a folder. A workspace chat runs without
+/// approval prompts, as the user's terminal would with `--force`.
+fn server_command(program: &Path, folder: &Path) -> Command {
+    let mut command = command_in(program, folder);
+    command.args(["--force", "--sandbox", "disabled", "acp"]);
+    command
+}
+
+fn connect(program: &Path, folder: &Path) -> Result<Arc<Connection>, Failure> {
+    acp::connect(folder, || server_command(program, folder), |connection| {
+        connection.call("initialize", json!({"protocolVersion":1,
+            "clientInfo":{"name":"ewer-browser","version":env!("CARGO_PKG_VERSION")},
+            "clientCapabilities":{"fs":{"readTextFile":false,"writeTextFile":false},"terminal":false,
+                // Models are chosen by name, with their settings apart.
+                "_meta":{"parameterizedModelPicker":true}}}), START_WAIT).map(drop)
+    })
+}
+
+/// The browser tools, for one chat's session. The server outlives turns, so it asks the host
+/// which turn each call belongs to.
+fn browser_server(chat: &str, program: &Path) -> Value {
+    let mut variables = vec![("EWER_BROWSER_CHAT".to_owned(), chat.to_owned()), ("EWER_BROWSER_LIVE".to_owned(), "1".to_owned())];
+    // Where the installation token is on either system, or the token itself.
+    for name in ["EWER_BROWSER_PORT", "EWER_BROWSER_TOKEN", "LOCALAPPDATA", "XDG_DATA_HOME", "SYSTEMROOT"] {
         if let Ok(value) = env::var(name) {
-            variables.insert(name.into(), json!(value));
+            variables.push((name.to_owned(), value));
         }
     }
-    // The token is a secret: Cursor fills it in from its own environment.
-    if env::var_os("EWER_BROWSER_TOKEN").is_some() {
-        variables.insert("EWER_BROWSER_TOKEN".into(), json!("${env:EWER_BROWSER_TOKEN}"));
+    let variables: Vec<_> = variables.into_iter().map(|(name, value)| json!({"name":name,"value":value})).collect();
+    json!([{"name":SERVER,"command":program,"args":["mcp"],"env":variables}])
+}
+
+/// What a message needs from the connection.
+pub struct Target<'a> {
+    pub program: &'a Path,
+    pub workspace: &'a Path,
+    pub chat: &'a str,
+    /// This executable, which serves the browser tools over MCP.
+    pub mcp_program: &'a Path,
+    /// The session of the chat's earlier messages.
+    pub session: Option<&'a str>,
+    pub model: &'a str,
+    pub effort: Option<&'a str>,
+}
+
+struct Session {
+    id: String,
+    /// No message has been sent to it, so it needs the instructions.
+    new: bool,
+    notice: Option<&'static str>,
+}
+
+fn open_session(connection: &Connection, state: &mut State, target: &Target) -> Result<Session, Failure> {
+    let servers = browser_server(target.chat, target.mcp_program);
+    let mut notice = None;
+    if let Some(id) = target.session {
+        let unused = state.unused.get(target.chat).is_some_and(|unused| unused == id);
+        if state.sessions.contains(id) {
+            return Ok(Session { id: id.to_owned(), new: unused, notice: None });
+        }
+        match connection.call("session/load", json!({"sessionId":id,"cwd":target.workspace,"mcpServers":servers}), SESSION_WAIT) {
+            Ok(loaded) => {
+                state.sessions.insert(id.to_owned());                state.options = loaded["configOptions"].clone();
+                return Ok(Session { id: id.to_owned(), new: false, notice: None });
+            }
+            Err(failure) if failure.code == Some(AUTH_REQUIRED) || !connection.alive() => return Err(failure),
+            Err(_) => notice = Some("Cursor could not restore the earlier conversation, so this message starts a new one."),
+        }
     }
-    write(folder.join("mcp.json"),
-        json!({"mcpServers":{SERVER:{"command":program,"args":["mcp"],"env":variables}}}))
+    if let Some(id) = state.unused.get(target.chat) {
+        return Ok(Session { id: id.clone(), new: true, notice });
+    }
+    let opened = connection.call("session/new", json!({"cwd":target.workspace,"mcpServers":servers}), SESSION_WAIT)?;
+    let id = opened["sessionId"].as_str().filter(|id| !id.is_empty() && id.len() <= 128)
+        .ok_or("Cursor did not return a session.")?.to_owned();
+    state.sessions.insert(id.clone());
+    state.unused.insert(target.chat.to_owned(), id.clone());
+    state.options = opened["configOptions"].clone();
+    Ok(Session { id, new: true, notice })
+}
+
+/// The agent's current value of a setting.
+fn current<'a>(options: &'a Value, id: &str) -> Option<&'a str> {
+    options.as_array()?.iter().find(|option| option["id"] == id)?["currentValue"].as_str()
+}
+
+/// Choose the model and thinking level. Each change is a request to Cursor's service, so only
+/// what differs is sent. Cursor keeps the choice as its default.
+fn choose(connection: &Connection, state: &mut State, session: &str, target: &Target) -> Result<(), Failure> {
+    let set = |state: &mut State, id: &str, value: &str| -> Result<(), Failure> {
+        let changed = connection.call("session/set_config_option",
+            json!({"sessionId":session,"configId":id,"value":value}), SETTING_WAIT)?;
+        state.options = changed["configOptions"].clone();
+        Ok(())
+    };
+    let model = if target.model == "auto" { "default" } else { target.model };
+    if current(&state.options, "model") != Some(model) {
+        set(state, "model", model)?;
+    }
+    let default = models_from(&catalogue()).into_iter().find(|m| m.id == target.model).and_then(|m| m.effort);
+    let wanted = target.effort.map(str::to_owned).or(default);
+    let option = effort_option(&state.options).and_then(|option| option["id"].as_str().map(str::to_owned));
+    if let (Some(id), Some(wanted)) = (option, wanted) {
+        if current(&state.options, &id) != Some(&wanted) {
+            set(state, &id, &wanted)?;
+        }
+    }
+    Ok(())
+}
+
+/// Start Cursor and the chat's session ahead of its next message.
+pub fn prepare(target: &Target) -> Result<(), Failure> {
+    let connection = connect(target.program, target.workspace)?;
+    let mut state = acp::lock(&connection.busy);
+    let session = open_session(&connection, &mut state, target)?;
+    choose(&connection, &mut state, &session.id, target)
+}
+
+/// What a running turn needs from the host.
+pub struct Hooks<'a> {
+    pub emit: &'a dyn Fn(Value),
+    pub stopped: &'a dyn Fn() -> bool,
+    /// Given the connection, so that Stop can close it while a request is waiting.
+    pub connected: &'a dyn Fn(&Arc<Connection>),
+    /// The panel's answers to the agent's questions.
+    pub answers: &'a Receiver<Value>,
+    /// What a browser tool returned, which Cursor does not report.
+    pub browser_result: &'a dyn Fn(&str) -> Option<String>,
+}
+
+/// A request from the agent that waits for the user.
+struct Question {
+    /// The id the response goes to.
+    request: Value,
+    kind: &'static str,
+    params: Value,
+}
+
+/// Send one message and stream its turn until the agent ends it.
+pub fn turn(target: &Target, instructions: &str, context: &str, text: &str, parse: &mut Parse, hooks: &Hooks)
+    -> Result<(), Failure> {
+    let started = Instant::now();
+    let stopped = || -> Result<(), Failure> { if (hooks.stopped)() { Err("Stopped.".into()) } else { Ok(()) } };
+    let connection = connect(target.program, target.workspace)?;
+    (hooks.connected)(&connection);
+    stopped()?;
+    let mut state = acp::lock(&connection.busy);
+    let session = open_session(&connection, &mut state, target)?;
+    choose(&connection, &mut state, &session.id, target)?;
+    stopped()?;
+    (hooks.emit)(json!({"type":"session","id":session.id}));
+    if let Some(notice) = session.notice {
+        (hooks.emit)(json!({"type":"notice","text":notice}));
+    }
+    let prompt = Cursor::prompt(session.new.then_some(instructions), context, text);
+    let (_listening, sender, messages) = connection.listen(&session.id);
+    let request = connection.request("session/prompt",
+        json!({"sessionId":session.id,"prompt":[{"type":"text","text":prompt}]}), &sender)?;
+    state.unused.remove(target.chat);
+    let mut questions: HashMap<String, Question> = HashMap::new();
+    let mut asked = 0;
+    let outcome = loop {
+        if (hooks.stopped)() {
+            // Cancelled, then closed: a command the agent started must not keep running.
+            let _ = connection.notify("session/cancel", json!({"sessionId":session.id}));
+            acp::discard(&connection);
+            break Err("Stopped.".into());
+        }
+        while let Ok(answer) = hooks.answers.try_recv() {
+            let Some(id) = answer["id"].as_str() else { continue };
+            let Some(question) = questions.get(id) else { continue };
+            let Some(response) = response(question.kind, &question.params, &answer) else { continue };
+            connection.respond(&question.request, response)?;
+            (hooks.emit)(json!({"type":"question_closed","id":id,"skipped":answer["skip"] == true}));
+            questions.remove(id);
+        }
+        let message = match messages.recv_timeout(POLL) {
+            Ok(message) => message,
+            Err(RecvTimeoutError::Timeout) if connection.alive() => continue,
+            Err(_) => {
+                let errors = parse.secrets.scrub(&connection.errors());
+                break Err(Failure { code: None, message: format!("Cursor stopped during the turn. {}", agents::clip(errors.trim(), 1500)) });
+            }
+        };
+        let Some(method) = message["method"].as_str() else {
+            if message["id"] == request { break acp::result(message); }
+            continue;
+        };
+        if message.get("id").is_none() {
+            if method == "session/update" {
+                for mut event in update(&message["params"]["update"], parse) {
+                    fill_browser_result(&mut event, parse, hooks);
+                    (hooks.emit)(event);
+                }
+            }
+            continue;
+        }
+        let params = &message["params"];
+        let kind = match method {
+            "cursor/ask_question" => "questions",
+            "cursor/create_plan" => "plan",
+            "session/request_permission" => {
+                // Web requests ask although the chat runs without approvals, as the terminal
+                // would not. Anything else that still asks is the user's to decide.
+                let web = params["toolCall"]["toolCallId"].as_str().is_some_and(|id| id.starts_with("web_"));
+                if web {
+                    connection.respond(&message["id"], json!({"outcome":{"outcome":"selected","optionId":"allow-once"}}))?;
+                    continue;
+                }
+                "permission"
+            }
+            // Notes about to-do lists and subtasks need no answer of substance.
+            "cursor/update_todos" | "cursor/task" | "cursor/generate_image" => {
+                connection.respond(&message["id"], json!({}))?;
+                continue;
+            }
+            _ => {
+                connection.refuse(&message["id"], "Ewer Browser does not support this request.")?;
+                continue;
+            }
+        };
+        asked += 1;
+        let id = format!("q{asked}");
+        parse_flush(parse, hooks);
+        (hooks.emit)(question_event(&id, kind, params, parse));
+        questions.insert(id, Question { request: message["id"].clone(), kind, params: params.clone() });
+    };
+    for id in questions.keys() {
+        (hooks.emit)(json!({"type":"question_closed","id":id,"skipped":true}));
+    }
+    // After an error the process may be in any state.
+    let result = outcome.inspect_err(|_| acp::discard(&connection))?;
+    parse_flush(parse, hooks);
+    // Steps the agent never finished.
+    parse.coding_steps.clear();
+    let ok = result["stopReason"] == "end_turn";
+    if !ok {
+        let reason = result["stopReason"].as_str().unwrap_or("unknown");
+        (hooks.emit)(json!({"type":"error","message":format!("Cursor ended the turn: {reason}.")}));
+    }
+    (hooks.emit)(json!({"type":"done","ok":ok,"ms":started.elapsed().as_millis() as u64,"session":session.id}));
+    Ok(())
+}
+
+fn parse_flush(parse: &mut Parse, hooks: &Hooks) {
+    if let Some(event) = parse.flush(false) {
+        (hooks.emit)(event);
+    }
+}
+
+/// Whether the failure means the user must sign in.
+pub fn signed_out(failure: &Failure) -> bool {
+    failure.code == Some(AUTH_REQUIRED)
+}
+
+fn fill_browser_result(event: &mut Value, parse: &mut Parse, hooks: &Hooks) {
+    if event["type"] != "tool_result" { return; }
+    let Some(name) = event["id"].as_str().and_then(|id| parse.browser.remove(id)) else { return };
+    if let Some(text) = (hooks.browser_result)(&name) {
+        event["text"] = json!(parse.clip(&text, 400));
+    }
+}
+
+/// What the panel shows for a request that waits for the user.
+fn question_event(id: &str, kind: &str, params: &Value, parse: &Parse) -> Value {
+    let text = |value: &Value, max| parse.clip(value.as_str().unwrap_or(""), max);
+    let option = |id: &Value, label: &Value| json!({"id":id,"label":text(label, 300)});
+    let mut event = json!({"type":"question","id":id,"kind":kind});
+    match kind {
+        "questions" => {
+            event["title"] = json!(text(&params["title"], 300));
+            event["questions"] = params["questions"].as_array().into_iter().flatten().take(16).map(|question| json!({
+                "id":question["id"],"prompt":text(&question["prompt"], 1000),"multiple":question["allowMultiple"] == true,
+                "options":question["options"].as_array().into_iter().flatten().take(32)
+                    .map(|o| option(&o["id"], &o["label"])).collect::<Vec<_>>()})).collect();
+        }
+        "plan" => {
+            event["title"] = json!(text(&params["name"], 300));
+            let overview = params["overview"].as_str().unwrap_or("");
+            let plan = params["plan"].as_str().unwrap_or("");
+            let joined = [overview, plan].into_iter().filter(|part| !part.trim().is_empty()).collect::<Vec<_>>().join("\n\n");
+            event["plan"] = json!(parse.clip(&joined, 32 * 1024));
+        }
+        _ => {
+            event["title"] = json!(text(&params["toolCall"]["title"], 600));
+            // "Always" would change the user's Cursor permissions for good.
+            let options: Vec<_> = params["options"].as_array().into_iter().flatten()
+                .filter(|o| o["kind"] != "allow_always").map(|o| option(&o["optionId"], &o["name"])).collect();
+            event["questions"] = json!([{"id":"permission","prompt":"Cursor asks for permission.","multiple":false,"options":options}]);
+        }
+    }
+    event
+}
+
+/// The response for the panel's answer, or nothing if the answer does not fit the question.
+fn response(kind: &str, params: &Value, answer: &Value) -> Option<Value> {
+    let skip = answer["skip"] == true;
+    let chosen = |question: &str| -> Vec<&str> {
+        answer["answers"].as_array().into_iter().flatten().filter(|a| a["question"] == question)
+            .flat_map(|a| a["options"].as_array().into_iter().flatten().filter_map(Value::as_str)).collect()
+    };
+    let outcome = match kind {
+        "plan" if skip => json!({"outcome":"rejected","reason":"The user rejected the plan."}),
+        "plan" => json!({"outcome":"accepted"}),
+        "questions" if skip => json!({"outcome":"skipped","reason":"The user skipped the questions."}),
+        "questions" => {
+            let mut answers = Vec::new();
+            for question in params["questions"].as_array()? {
+                let id = question["id"].as_str()?;
+                let selected = chosen(id);
+                let offered = |option: &str| question["options"].as_array().into_iter().flatten().any(|o| o["id"] == option);
+                if !selected.iter().all(|option| offered(option))
+                    || (selected.len() > 1 && question["allowMultiple"] != true) { return None; }
+                if !selected.is_empty() {
+                    answers.push(json!({"questionId":id,"selectedOptionIds":selected}));
+                }
+            }
+            if answers.is_empty() { return None; }
+            json!({"outcome":"answered","answers":answers})
+        }
+        _ if skip => json!({"outcome":"cancelled"}),
+        _ => {
+            let option = *chosen("permission").first()?;
+            if !params["options"].as_array()?.iter().any(|o| o["optionId"] == option && o["kind"] != "allow_always") { return None; }
+            json!({"outcome":"selected","optionId":option})
+        }
+    };
+    Some(json!({"outcome":outcome}))
+}
+
+/// One `session/update`: reply text, or a step the agent takes. A step is announced once its
+/// input is complete.
+fn update(update: &Value, state: &mut Parse) -> Vec<Value> {
+    let mut events = vec![];
+    match update["sessionUpdate"].as_str() {
+        Some("agent_message_chunk") => {
+            events.extend(state.stream(update["content"]["text"].as_str().unwrap_or("")));
+        }
+        Some("tool_call" | "tool_call_update") => {
+            let Some(id) = update["toolCallId"].as_str() else { return events };
+            let call = state.calls.entry(id.to_owned()).or_default();
+            // Updates carry only what changed.
+            for key in ["kind", "title", "rawInput", "rawOutput", "content", "status"] {
+                if !update[key].is_null() { call.insert(key.into(), update[key].clone()); }
+            }
+            let call = Value::Object(call.clone());
+            // Questions and plans appear as cards instead.
+            if matches!(call["rawInput"]["_toolName"].as_str(), Some("askQuestion" | "createPlan")) { return events; }
+            let status = call["status"].as_str().unwrap_or("pending");
+            if status == "pending" { return events; }
+            let complete = matches!(status, "completed" | "failed");
+            let (name, input) = describe(&call, state);
+            if state.coding_steps.insert(id.to_owned()) {
+                events.extend(state.flush(false));
+                if call["rawInput"]["providerIdentifier"].as_str().is_some_and(|server| server.ends_with(SERVER)) {
+                    state.browser.insert(id.to_owned(), name.clone());
+                }
+                events.push(json!({"type":"tool","id":id,"name":name,"input":input}));
+            }
+            if complete {
+                state.coding_steps.remove(id);
+                state.calls.remove(id);
+                events.push(step_result(id, &call, &input, state));
+            }
+        }
+        _ => {}
+    }
+    events
+}
+
+/// The panel's name and input for a step.
+fn describe(call: &Value, state: &Parse) -> (String, Value) {
+    let input = &call["rawInput"];
+    let kind = call["kind"].as_str().unwrap_or("other");
+    if let Some(command) = input["command"].as_str().filter(|_| kind == "execute") {
+        return ("command_execution".into(), json!({"command":state.activity(command, 300)}));
+    }
+    if let Some(path) = input["path"].as_str().filter(|_| matches!(kind, "edit" | "delete")) {
+        let kind = if kind == "edit" { "update" } else { "delete" };
+        return ("file_change".into(), json!({"changes":[{"path":state.activity(path, 300),"kind":kind}]}));
+    }
+    if let Some(tool) = input["toolName"].as_str() {
+        let server = input["providerIdentifier"].as_str().unwrap_or("");
+        let name = if server.ends_with(SERVER) { tool.to_owned() } else { format!("mcp__{server}__{tool}") };
+        return (state.secrets.scrub(&name), state.input(&input["args"]));
+    }
+    let name = input["_toolName"].as_str().unwrap_or_else(|| if kind == "other" {
+        call["title"].as_str().unwrap_or("tool")
+    } else { kind });
+    let mut rest: Map<String, Value> = input.as_object().cloned().unwrap_or_default();
+    rest.remove("_toolName");
+    (state.clip(name, 80), state.input(&Value::Object(rest)))
+}
+
+fn step_result(id: &str, call: &Value, input: &Value, state: &Parse) -> Value {
+    let output = &call["rawOutput"];
+    let command = call["kind"] == "execute";
+    let failure = ["error", "rejected", "permissionDenied"].iter().find(|key| !output[**key].is_null() && output[**key] != false);
+    let ok = call["status"] != "failed" && failure.is_none()
+        && output["exitCode"].as_i64().is_none_or(|code| code == 0);
+    let text = if command {
+        let printed = |key: &str| output[key].as_str().unwrap_or("");
+        format!("{}{}", printed("stdout"), printed("stderr"))
+    } else if let Some(key) = failure {
+        output["reason"].as_str().or(output[*key].as_str()).map_or_else(|| format!("The step ended with: {key}"), str::to_owned)
+    } else {
+        output["content"].as_str().unwrap_or("").to_owned()
+    };
+    let text = if command || matches!(call["kind"].as_str(), Some("edit" | "delete")) { state.activity(&text, 400) }
+        else { state.clip(&text, 400) };
+    let mut event = json!({"type":"tool_result","id":id,"ok":ok,"text":text});
+    if command {
+        event["input"] = input.clone();
+        if !output["exitCode"].is_null() { event["exitCode"] = output["exitCode"].clone(); }
+    }
+    event
 }
 
 /// Cursor runs a command or skill for every `/name` that starts the prompt or follows a space.
@@ -260,153 +630,21 @@ impl Adapter for Cursor {
     fn workspace_only(&self) -> bool {
         true
     }
+    /// What Cursor last listed. The host asks again in the background when it is old.
     fn models(&self) -> Vec<Model> {
-        listed().iter().map(|family| Model {
-            id: family.name.clone(),
-            efforts: family.levels.iter().map(|(level, _)| level.clone()).collect(),
-            effort: family.plain.is_none().then(|| family.default_level().map(|(level, _)| level.clone())).flatten(),
-        }).collect()
+        models_from(&catalogue())
     }
-    fn resolve(&self, model: &str, effort: Option<&str>) -> (String, Option<String>) {
-        let full = listed().iter().find(|family| family.name == model)
-            .and_then(|family| family.model(effort).map(str::to_owned));
-        (full.unwrap_or_else(|| model.to_owned()), None)
-    }
+    /// The server that turns go through, rather than one command for each.
     fn command(&self, program: &Path, turn: &Turn) -> Command {
-        let mut command = Command::new(program);
-        // A workspace chat runs without approval prompts. `--approve-mcps` is left out: it would
-        // approve a project's servers for good.
-        command.args(["-p", "--output-format", "stream-json", "--stream-partial-output",
-            "--force", "--sandbox", "disabled", "--model", turn.model]);
-        command.arg("--plugin-dir").arg(turn.mcp_config);
-        if let Some(session) = turn.session {
-            command.args(["--resume", session]);
-        }
-        command.env("NO_OPEN_BROWSER", "1");
-        command
+        server_command(program, turn.workspace.unwrap_or_else(|| Path::new(".")))
     }
+    /// One message of the server.
     fn parse(&self, line: &str, state: &mut Parse) -> Vec<Value> {
-        let Ok(message) = serde_json::from_str::<Value>(line) else {
-            return vec![];
-        };
-        let mut events = vec![];
-        match message["type"].as_str() {
-            Some("system") if message["subtype"] == "init" => {
-                events.push(json!({"type":"session","id":message["session_id"],"model":message["model"]}));
-            }
-            Some("assistant") => {
-                let text: String = message["message"]["content"].as_array().into_iter().flatten()
-                    .filter_map(|part| part["text"].as_str()).collect();
-                // With partial output, each block is sent in pieces and then again whole. The
-                // whole copy names its model call or has no time; after a reconnect it is only
-                // recognised by repeating the pieces.
-                let repeat = message.get("timestamp_ms").is_none() || message.get("model_call_id").is_some()
-                    || (state.pieces > 1 && text == state.segment);
-                if !repeat {
-                    state.pieces += 1;
-                    state.segment.push_str(&text);
-                    events.extend(state.stream(&text));
-                } else if state.pieces > 0 {
-                    end_block(state, &mut events, false);
-                } else if !text.is_empty() {
-                    events.push(json!({"type":"text","text":state.clip(&text, REPLY_LIMIT)}));
-                }
-            }
-            Some("tool_call") => tool_call(&message, state, &mut events),
-            Some("result") => {
-                let ok = message["is_error"] != true && message["subtype"] == "success";
-                end_block(state, &mut events, !ok);
-                if !ok {
-                    let reason = message["result"].as_str().or(message["subtype"].as_str()).unwrap_or("Agent failed");
-                    events.push(json!({"type":"error","message":state.clip(reason, 2000)}));
-                }
-                events.push(json!({"type":"done","ok":ok,"ms":message["duration_ms"],"session":message["session_id"]}));
-            }
-            _ => {}
+        match serde_json::from_str::<Value>(line) {
+            Ok(message) if message["method"] == "session/update" => update(&message["params"]["update"], state),
+            _ => vec![],
         }
-        events
     }
-}
-
-fn end_block(state: &mut Parse, events: &mut Vec<Value>, cut: bool) {
-    events.extend(state.flush(cut));
-    state.segment.clear();
-    state.pieces = 0;
-}
-
-/// One step of the agent. `tool_call` holds a single entry named after the tool, such as
-/// `shellToolCall`, with its `args` and, once complete, a `result` keyed by the outcome.
-fn tool_call(message: &Value, state: &mut Parse, events: &mut Vec<Value>) {
-    let Some(id) = message["call_id"].as_str() else { return };
-    let Some((kind, call)) = message["tool_call"].as_object()
-        .and_then(|call| call.iter().find_map(|(key, value)| Some((key.strip_suffix("ToolCall")?, value)))) else { return };
-    // Cursor looking up what a server offers is not a step the user asked for.
-    if kind == "getMcpTools" { return; }
-    let complete = message["subtype"] == "completed";
-    let args = &call["args"];
-    let (name, input) = match kind {
-        "shell" => ("command_execution".to_owned(),
-            json!({"command":state.activity(args["command"].as_str().unwrap_or(""), 300)})),
-        "edit" | "delete" => ("file_change".to_owned(), json!({"changes":[{
-            "path":state.activity(args["path"].as_str().unwrap_or(""), 300),
-            "kind":if kind == "edit" { "update" } else { "delete" }}]})),
-        "mcp" => {
-            let server = args["providerIdentifier"].as_str().unwrap_or("");
-            let tool = args["toolName"].as_str().or(args["name"].as_str()).unwrap_or("");
-            // A plugin's server is named `plugin-<plugin folder>-<server>`.
-            let browser = server.starts_with("plugin-") && server.ends_with(&format!("-{SERVER}"));
-            let name = if browser { tool.to_owned() }
-                else { format!("mcp__{server}__{tool}") };
-            (state.secrets.scrub(&name), state.input(&args["args"]))
-        }
-        _ => {
-            let mut args = args.clone();
-            if let Some(map) = args.as_object_mut() { map.remove("toolCallId"); }
-            (kind.to_owned(), state.input(&args))
-        }
-    };
-    if !complete {
-        if state.coding_steps.insert(id.to_owned()) {
-            events.push(json!({"type":"tool","id":id,"name":name,"input":input}));
-        }
-        return;
-    }
-    if !state.coding_steps.remove(id) {
-        events.push(json!({"type":"tool","id":id,"name":name,"input":input}));
-    }
-    // The outcome is the object among the result's entries; others, such as `isBackground`, are
-    // flags.
-    let Some((outcome, result)) = call["result"].as_object()
-        .and_then(|result| result.iter().find(|(_, value)| value.is_object())) else {
-        events.push(json!({"type":"tool_result","id":id,"ok":false,"text":""}));
-        return;
-    };
-    let ok = outcome == "success" && result["isError"] != true;
-    let text = match kind {
-        "shell" => result["interleavedOutput"].as_str().or(result["stdout"].as_str()).unwrap_or("").to_owned(),
-        "mcp" => result["content"].as_array().into_iter().flatten().filter_map(|part| {
-            let part = &part["text"];
-            // A long answer is saved to a file that the agent reads.
-            match part["outputLocation"]["lineCount"].as_str() {
-                Some(lines) => Some(format!("Long output ({lines} lines) saved for the agent to read.")),
-                None => part["text"].as_str().map(str::to_owned),
-            }
-        }).collect::<Vec<_>>().join("\n"),
-        _ => result["message"].as_str().or(result["content"].as_str()).unwrap_or("").to_owned(),
-    };
-    // Failures describe themselves in one of these.
-    let text = if text.is_empty() && !ok {
-        ["error", "errorMessage", "message", "reason"].iter().find_map(|key| result[*key].as_str())
-            .map_or_else(|| format!("The step ended with: {outcome}"), str::to_owned)
-    } else { text };
-    let shown = if matches!(kind, "shell" | "edit" | "delete") { state.activity(&text, 400) }
-        else { state.clip(&text, 400) };
-    let mut event = json!({"type":"tool_result","id":id,"ok":ok,"text":shown});
-    if kind == "shell" {
-        event["input"] = input;
-        event["exitCode"] = result["exitCode"].clone();
-    }
-    events.push(event);
 }
 
 #[cfg(test)]
@@ -414,105 +652,84 @@ mod tests {
     use super::*;
     use crate::library::Secrets;
 
-    /// Recorded from Cursor CLI 2026.11.30, with paths and ids replaced.
-    const TURN: &str = include_str!("../tests/fixtures/cursor/turn.jsonl");
-    const RESUME: &str = include_str!("../tests/fixtures/cursor/resume.jsonl");
-
-    fn run(text: &str, state: &mut Parse) -> Vec<Value> {
-        text.lines().flat_map(|line| Cursor.parse(line, state)).collect()
-    }
-
-    /// The prose the panel ends up showing.
-    fn prose(events: &[Value]) -> String {
-        events.iter().filter(|e| e["type"] == "delta" || e["type"] == "text")
-            .map(|e| e["text"].as_str().unwrap()).collect()
+    fn run(updates: &[Value], state: &mut Parse) -> Vec<Value> {
+        updates.iter().flat_map(|u| Cursor.parse(&json!({"method":"session/update","params":{"update":u}}).to_string(), state)).collect()
     }
 
     #[test]
-    fn a_recorded_turn_becomes_panel_events() {
-        let events = run(TURN, &mut Parse::default());
-        assert_eq!(events[0], json!({"type":"session","id":"session-1","model":"Auto"}));
-        let done = events.last().unwrap();
-        assert_eq!((done["type"].as_str(), done["ok"].as_bool()), (Some("done"), Some(true)));
-        assert!(done["ms"].is_u64());
-        // Whole copies of streamed blocks are not shown again.
-        let said = prose(&events);
-        assert_eq!(said.matches("SKILL-OK-55").count(), 1, "{said}");
-        assert_eq!(said.matches("Đang thực hiện").count(), 1, "{said}");
-        let tools: Vec<_> = events.iter().filter(|e| e["type"] == "tool").collect();
-        let names: Vec<_> = tools.iter().map(|e| e["name"].as_str().unwrap()).collect();
-        for name in ["ping", "big", "command_execution", "file_change", "read"] {
-            assert!(names.contains(&name), "{names:?}");
-        }
-        assert!(!names.contains(&"getMcpTools"));
-        let result = |name: &str| {
-            let id = &tools.iter().find(|e| e["name"] == name).unwrap()["id"];
-            events.iter().find(|e| e["type"] == "tool_result" && &e["id"] == id).unwrap()
-        };
-        assert_eq!(result("ping")["text"], "pong spikechat");
-        assert_eq!(result("big")["text"], "Long output (3001 lines) saved for the agent to read.");
-        assert_eq!(result("command_execution")["exitCode"], 0);
-        assert_eq!(result("command_execution")["input"]["command"], "echo xin-chao-tu-spike");
-        assert_eq!(result("file_change")["ok"], true);
-        assert_eq!(tools.len(), events.iter().filter(|e| e["type"] == "tool_result").count());
-    }
-
-    #[test]
-    fn a_failed_command_is_reported() {
-        let events = run(RESUME, &mut Parse::default());
-        let failed = events.iter().find(|e| e["type"] == "tool_result" && e["exitCode"] == 2).unwrap();
-        assert_eq!(failed["ok"], false);
-        assert!(failed["text"].as_str().unwrap().contains("khong-ton-tai"));
-        assert_eq!(prose(&events).matches("SKILL-OK-55").count(), 2);
-    }
-
-    #[test]
-    fn repeated_pieces_after_a_reconnect_are_dropped() {
-        let line = |text: &str| json!({"type":"assistant","timestamp_ms":1,
-            "message":{"content":[{"type":"text","text":text}]}}).to_string();
+    fn replies_and_steps_become_panel_events() {
+        let chunk = |text: &str| json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}});
         let mut state = Parse::default();
-        // The same piece twice in a row is part of the text; the whole block again is not.
-        let events: Vec<_> = [line("ha"), line("ha"), line("haha")].iter()
-            .flat_map(|l| Cursor.parse(l, &mut state)).collect();
-        assert_eq!(prose(&events), "haha");
-        let mut state = Parse::default();
-        let whole = json!({"type":"assistant","message":{"content":[{"type":"text","text":"Whole"}]}}).to_string();
-        assert_eq!(Cursor.parse(&whole, &mut state), [json!({"type":"text","text":"Whole"})]);
+        let events = run(&[
+            chunk("Let me look."),
+            json!({"sessionUpdate":"tool_call","toolCallId":"s","kind":"execute","status":"pending","rawInput":{"command":"ls"}}),
+            json!({"sessionUpdate":"tool_call","toolCallId":"m","kind":"other","status":"pending",
+                "rawInput":{"providerIdentifier":"ewer-browser","toolName":"list_tabs","args":{}}}),
+            json!({"sessionUpdate":"tool_call_update","toolCallId":"s","status":"in_progress"}),
+            json!({"sessionUpdate":"tool_call_update","toolCallId":"m","status":"completed","rawOutput":{"success":true}}),
+            json!({"sessionUpdate":"tool_call_update","toolCallId":"s","status":"completed",
+                "rawOutput":{"exitCode":2,"stdout":"","stderr":"no such file"}}),
+            json!({"sessionUpdate":"tool_call","toolCallId":"e","kind":"edit","status":"pending","rawInput":{"path":"/w/a.rs"}}),
+            json!({"sessionUpdate":"tool_call_update","toolCallId":"e","status":"completed","content":[{"type":"diff"}]}),
+            json!({"sessionUpdate":"tool_call","toolCallId":"q","status":"in_progress","rawInput":{"_toolName":"askQuestion"}}),
+            json!({"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"hidden"}}),
+        ], &mut state);
+        let kinds: Vec<_> = events.iter().map(|e| e["type"].as_str().unwrap()).collect();
+        assert_eq!(kinds, ["delta", "tool", "tool", "tool_result", "tool_result", "tool", "tool_result"], "{events:?}");
+        assert_eq!(events[1], json!({"type":"tool","id":"s","name":"command_execution","input":{"command":"ls"}}));
+        assert_eq!(events[2]["name"], "list_tabs");
+        assert_eq!(state.browser.get("m").map(String::as_str), Some("list_tabs"));
+        assert_eq!((events[4]["ok"].as_bool(), events[4]["exitCode"].as_i64(), events[4]["text"].as_str()),
+            (Some(false), Some(2), Some("no such file")));
+        assert_eq!(events[5]["input"]["changes"][0], json!({"path":"/w/a.rs","kind":"update"}));
+        assert_eq!(events[6]["ok"], true);
+        let failed = run(&[json!({"sessionUpdate":"tool_call_update","toolCallId":"x","status":"completed",
+            "rawInput":{"providerIdentifier":"db","toolName":"query","args":{}},"rawOutput":{"error":"refused"}})], &mut state);
+        assert_eq!(failed[0]["name"], "mcp__db__query");
+        assert_eq!((failed[1]["ok"].as_bool(), failed[1]["text"].as_str()), (Some(false), Some("refused")));
     }
 
     #[test]
-    fn secrets_split_between_pieces_stay_hidden() {
-        let mut secrets = Secrets::default();
-        secrets.extend(&Secrets::of("super-secret-value"));
-        let mut state = Parse::new(false, secrets);
-        let line = |text: &str| json!({"type":"assistant","timestamp_ms":1,
-            "message":{"content":[{"type":"text","text":text}]}}).to_string();
-        let mut events: Vec<_> = [line("key super-sec"), line("ret-value end")].iter()
-            .flat_map(|l| Cursor.parse(l, &mut state)).collect();
-        events.extend(Cursor.parse(&json!({"type":"result","subtype":"success"}).to_string(), &mut state));
-        assert_eq!(prose(&events), "key [redacted] end");
+    fn secrets_split_between_chunks_stay_hidden() {
+        let chunk = |text: &str| json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}});
+        let mut state = Parse::new(false, Secrets::of("super-secret-value"));
+        let mut events = run(&[chunk("key super-sec"), chunk("ret-value end")], &mut state);
+        events.extend(state.flush(false));
+        let said: String = events.iter().map(|e| e["text"].as_str().unwrap()).collect();
+        assert_eq!(said, "key [redacted] end");
     }
 
     #[test]
-    fn models_are_grouped_by_thinking_level() {
-        let output = "Available models\n\nauto - Auto (current, default)\ngpt-5.3-codex-low - L\ngpt-5.3-codex - Codex\n\
-            gpt-5.3-codex-high-fast - HF\ngpt-5.3-codex-high - H\nclaude-opus-5-thinking-high - A\nclaude-opus-5-thinking-max - B\n\
-            claude-4.6-opus-high-thinking - C\ngpt-5.5-extra-high - D\ngpt-5.5-medium - E\n\nTip: use --model <id> (or /model <id>) - see\n";
-        let found = families(output);
-        let names: Vec<_> = found.iter().map(|f| f.name.as_str()).collect();
-        assert_eq!(names, ["auto", "gpt-5.3-codex", "gpt-5.3-codex-fast", "claude-opus-5-thinking",
-            "claude-4.6-opus-thinking", "gpt-5.5"]);
-        let family = |name: &str| found.iter().find(|f| f.name == name).unwrap();
-        assert_eq!(family("auto").model(None), Some("auto"));
-        assert_eq!(family("gpt-5.3-codex").model(None), Some("gpt-5.3-codex"));
-        assert_eq!(family("gpt-5.3-codex").model(Some("high")), Some("gpt-5.3-codex-high"));
-        assert_eq!(family("gpt-5.3-codex-fast").model(None), Some("gpt-5.3-codex-high-fast"));
-        assert_eq!(family("claude-opus-5-thinking").model(None), Some("claude-opus-5-thinking-high"));
-        assert_eq!(family("claude-4.6-opus-thinking").model(Some("high")), Some("claude-4.6-opus-high-thinking"));
-        let levels: Vec<_> = family("gpt-5.5").levels.iter().map(|(level, _)| level.as_str()).collect();
-        assert_eq!(levels, ["medium", "extra-high"]);
-        assert_eq!(family("gpt-5.5").model(Some("extra-high")), Some("gpt-5.5-extra-high"));
-        assert_eq!(family("gpt-5.5").model(Some("max")), None);
+    fn models_take_their_levels_from_the_catalogue() {
+        let list = json!({"models":[
+            {"value":"default","name":"Auto","configOptions":[]},
+            {"value":"opus","configOptions":[
+                {"id":"thinking","category":"thought_level","currentValue":"true","options":[{"value":"false"},{"value":"true"}]},
+                {"id":"effort","category":"thought_level","currentValue":"high","options":[{"value":"low"},{"value":"high"}]},
+                {"id":"fast","category":"model_config","options":[{"value":"false"}]}]}]});
+        let models = models_from(&list);
+        assert_eq!((models[0].id.as_str(), models[0].efforts.len(), models[0].effort.as_deref()), ("auto", 0, None));
+        assert_eq!((models[1].id.as_str(), &models[1].efforts[..], models[1].effort.as_deref()),
+            ("opus", &["low".to_owned(), "high".to_owned()][..], Some("high")));
+    }
+
+    #[test]
+    fn answers_must_fit_the_question() {
+        let asked = json!({"questions":[{"id":"a","allowMultiple":false,"options":[{"id":"1"},{"id":"2"}]},
+            {"id":"b","allowMultiple":true,"options":[{"id":"3"},{"id":"4"}]}]});
+        let answer = |a: Value| response("questions", &asked, &json!({"answers":a}));
+        assert_eq!(answer(json!([{"question":"a","options":["2"]},{"question":"b","options":["3","4"]}])),
+            Some(json!({"outcome":{"outcome":"answered","answers":[{"questionId":"a","selectedOptionIds":["2"]},
+                {"questionId":"b","selectedOptionIds":["3","4"]}]}})));
+        assert_eq!(answer(json!([{"question":"a","options":["1","2"]}])), None);
+        assert_eq!(answer(json!([{"question":"a","options":["9"]}])), None);
+        assert_eq!(answer(json!([])), None);
+        assert_eq!(response("questions", &asked, &json!({"skip":true})).unwrap()["outcome"]["outcome"], "skipped");
+        assert_eq!(response("plan", &Value::Null, &json!({})).unwrap()["outcome"]["outcome"], "accepted");
+        let permission = json!({"options":[{"optionId":"allow-once","kind":"allow_once"},{"optionId":"allow-always","kind":"allow_always"}]});
+        let choose = |option: &str| response("permission", &permission, &json!({"answers":[{"question":"permission","options":[option]}]}));
+        assert_eq!(choose("allow-once").unwrap()["outcome"], json!({"outcome":"selected","optionId":"allow-once"}));
+        assert_eq!(choose("allow-always"), None);
     }
 
     #[test]

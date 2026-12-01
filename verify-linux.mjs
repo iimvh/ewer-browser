@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
-import {chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -23,56 +23,9 @@ const project = join(home, 'work', 'storefront'), profile = join(home, '.config'
 const app = join(home, '.local', 'share', 'ewer-browser', 'app');
 for (const folder of [bin, release, join(project, '.cursor'), profile]) await mkdir(folder, {recursive: true});
 
-// Stands in for Cursor CLI. Like Cursor, it starts the plugin's MCP server with only a few
-// variables of its own plus those the plugin names.
-await writeFile(join(bin, 'cursor-agent'), `#!/usr/bin/env node
-const fs = require('fs'), path = require('path'), {spawn} = require('child_process');
-const args = process.argv.slice(2);
-const say = message => process.stdout.write(JSON.stringify(message) + '\\n');
-if (args[0] === 'models') { console.log('auto - Auto\\ngpt-9-low - Low\\ngpt-9-high - High'); process.exit(0); }
-if (args[0] === 'mcp') {
-  const file = path.join(process.cwd(), 'mcp-state');
-  if (args[1] === 'list') console.log('search: ' + (fs.existsSync(file) ? 'ready' : 'disabled'));
-  else if (args[1] === 'enable') fs.writeFileSync(file, '');
-  else fs.rmSync(file, {force: true});
-  process.exit(0);
-}
-const prompt = fs.readFileSync(0, 'utf8');
-const done = () => say({type: 'result', subtype: 'success', is_error: false, duration_ms: 5, session_id: 's1'});
-say({type: 'system', subtype: 'init', session_id: 's1', model: 'Auto'});
-if (prompt.includes('hang')) {
-  const child = spawn('sleep', ['600']);
-  fs.writeFileSync('child.pid', String(child.pid));
-  setInterval(() => {}, 1000);
-} else {
-  const plugin = args[args.indexOf('--plugin-dir') + 1];
-  const server = JSON.parse(fs.readFileSync(path.join(plugin, 'mcp.json'))).mcpServers['ewer-browser'];
-  const env = {HOME: process.env.HOME, PATH: process.env.PATH};
-  for (const [name, value] of Object.entries(server.env)) env[name] = value.replace(/\\$\\{env:(\\w+)\\}/g, (_, n) => process.env[n]);
-  const mcp = spawn(server.command, server.args, {env, stdio: ['pipe', 'pipe', 'inherit']});
-  const url = /http:\\S+/.exec(prompt.split('[User]').pop())[0];
-  let text = '';
-  mcp.stdout.on('data', data => {
-    text += data;
-    let end;
-    while ((end = text.indexOf('\\n')) >= 0) {
-      const reply = JSON.parse(text.slice(0, end)); text = text.slice(end + 1);
-      if (reply.id !== 2) continue;
-      const call = {mcpToolCall: {args: {providerIdentifier: 'plugin-ewer-ewer-browser', toolName: 'open_tab', args: {url}}}};
-      say({type: 'tool_call', subtype: 'started', call_id: 'c1', tool_call: call});
-      call.mcpToolCall.result = {success: {isError: !!reply.result?.isError, content: [{text: {text: reply.result?.content?.[0]?.text ?? JSON.stringify(reply)}}]}};
-      say({type: 'tool_call', subtype: 'completed', call_id: 'c1', tool_call: call});
-      say({type: 'assistant', timestamp_ms: 1, message: {content: [{type: 'text', text: 'Opened the page.'}]}});
-      mcp.stdin.end();
-      done();
-    }
-  });
-  const send = message => mcp.stdin.write(JSON.stringify(message) + '\\n');
-  send({jsonrpc: '2.0', id: 1, method: 'initialize', params: {protocolVersion: '2025-06-18', capabilities: {}, clientInfo: {name: 'fake', version: '1'}}});
-  send({jsonrpc: '2.0', id: 2, method: 'tools/call', params: {name: 'open_tab', arguments: {url}}});
-}
-`);
-await chmod(join(bin, 'cursor-agent'), 0o755);
+// Stands in for Cursor CLI's Agent Client Protocol server, and uses the browser tools through the
+// session's MCP server.
+await cp(join(repo, 'tests', 'fixtures', 'fake-cursor-agent.js'), join(bin, 'cursor-agent'));
 await writeFile(join(project, '.cursor', 'mcp.json'), JSON.stringify({mcpServers: {search: {command: 'node', args: ['search.js']}}}));
 
 // Only what a desktop session would pass; the stand-ins are on PATH only while installing.
@@ -155,14 +108,29 @@ try {
     await type('#input', text);
     await ui('document.querySelector("#composer").requestSubmit()');
   };
-  await send('open ' + origin + '/shop');
-  await until(() => ui('document.querySelector("#log").textContent.includes("Opened the page.") && !chat.running'), 'no reply');
-  const messages = await ui('chat.messages');
-  const step = messages.find(m => m.role === 'tool');
-  assert.deepEqual([step.name, step.state], ['open_tab', 'ok'], JSON.stringify(messages));
-  assert((await cdp('Target.getTargets')).targetInfos.some(t => t.url === origin + '/shop'), 'the tab did not open');
+  for (const [turn, page] of [[1, '/shop'], [2, '/cart']]) {
+    await send('open ' + origin + page);
+    await until(() => ui('!chat.running && chat.messages.filter(m => m.role === "meta").length === ' + turn), 'no reply');
+    const step = (await ui('chat.messages')).findLast(m => m.role === 'tool');
+    assert.deepEqual([step.name, step.state], ['open_tab', 'ok'], JSON.stringify(step));
+    // The host adds what the browser returned, which Cursor does not report.
+    assert.match(step.result, /"tab"/);
+    assert((await cdp('Target.getTargets')).targetInfos.some(t => t.url === origin + page), 'the tab did not open');
+  }
   assert.equal(await ui('chat.session'), 's1');
-  pass('a workspace turn: CLI -> plugin -> ewer-browser MCP -> host -> extension -> new tab');
+  assert.equal(readFileSync(join(project, 'starts'), 'utf8'), 'x', 'Cursor started more than once');
+  assert.equal(await ui('document.querySelectorAll("#log .assistant table td").length'), 4);
+  assert.equal(await ui('document.querySelector("#log .assistant h4").textContent'), 'Opened');
+  pass('two workspace turns on one agent: ACP -> ewer-browser MCP -> host -> extension -> new tabs, replies as Markdown');
+
+  await send('ask me');
+  await until(() => ui('document.querySelectorAll(".question.pending .question-option").length === 2'), 'no question card');
+  assert.equal(await ui('document.querySelector("#status-text").textContent'), 'Waiting for your answer');
+  await ui('document.querySelectorAll(".question-option")[1].click()');
+  await ui('document.querySelector(".question-actions .primary").click()');
+  await until(() => ui('!chat.running && document.querySelector("#log").textContent.includes("You chose blue.")'), 'no answer reached the agent');
+  assert.equal(await ui('document.querySelector(".question-state").textContent'), 'Answered');
+  pass('a question card takes the answer to the waiting agent');
 
   await send('/mcp');
   await until(() => ui('document.querySelectorAll(".server .switch").length === 1'), 'MCP sheet');

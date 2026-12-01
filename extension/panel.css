@@ -146,6 +146,42 @@ main > * {flex-shrink: 0}
 .assistant pre {margin: 0 0 8px; padding: 9px 11px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #000; font-size: 11px; line-height: 1.6}
 .assistant pre code {padding: 0; background: none; font-size: inherit}
 .assistant a {color: var(--text); text-underline-offset: 2px}
+.question {display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid rgba(255,255,255,.2); border-radius: 14px; background: var(--card-gradient); overflow-wrap: anywhere}
+.question.pending {border-color: rgba(255,255,255,.6)}
+.question h3 {font-size: 13px}
+.question-plan {max-height: 320px; overflow-y: auto; font-size: 12px}
+.question-group {display: flex; flex-direction: column; gap: 6px}
+.question-group p {line-height: 1.5}
+.question small {color: var(--text-3); font-size: 11px}
+.question-option {min-height: 34px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised-gradient); color: var(--text); text-align: left; line-height: 1.4}
+.question-option:enabled:hover {border-color: var(--line-hover)}
+.question-option[aria-pressed=true] {border-color: rgba(255,255,255,.9); background: var(--gloss); color: #08080a; font-weight: 600}
+.question-option:disabled {cursor: default}
+.question:not(.pending) .question-option[aria-pressed=false] {color: var(--text-3)}
+.question-actions {display: flex; gap: 8px}
+.question-actions button {flex: 1; min-height: 36px; font-size: 12px}
+.assistant :is(h3, h4, h5, h6) {margin: 12px 0 6px; line-height: 1.35}
+.assistant > :first-child {margin-top: 0}
+.assistant h3 {font-size: 15px}
+.assistant h4 {font-size: 14px}
+.assistant :is(h5, h6) {font-size: 13px; color: var(--text-2)}
+.assistant :is(ul, ol) {margin: 0 0 8px; padding-left: 20px}
+.assistant li {margin: 2px 0}
+.assistant li > :is(ul, ol, p, pre) {margin: 4px 0}
+.assistant li::marker {color: var(--text-3)}
+.assistant li.task {list-style: none; position: relative}
+.task-mark {position: absolute; left: -18px; top: 4px; display: grid; place-items: center; width: 12px; height: 12px; border: 1px solid var(--line-hover); border-radius: 3px; font-size: 9px; line-height: 1}
+.task-mark.done {background: var(--gloss); color: #08080a; border-color: rgba(255,255,255,.9)}
+.assistant blockquote {margin: 0 0 8px; padding: 2px 0 2px 12px; border-left: 2px solid var(--line-hover); color: var(--text-2)}
+.assistant blockquote > :last-child {margin-bottom: 0}
+.assistant hr {height: 1px; margin: 12px 0; border: 0; background: var(--line)}
+.table-scroll {margin: 0 0 8px; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px}
+.assistant table {width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.45}
+.assistant :is(th, td) {min-width: 64px; padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top}
+.assistant th {background: var(--surface); font-weight: 600}
+.assistant tbody tr:last-child td {border-bottom: 0}
+.assistant .align-center {text-align: center}
+.assistant .align-right {text-align: right}
 .assistant.streaming > :last-child::after {content: ''; display: inline-block; width: 6px; height: 13px; margin-left: 3px; vertical-align: -2px;
   background: var(--text); animation: blink .9s ease-in-out infinite}
 @keyframes blink {50% {opacity: .2}}

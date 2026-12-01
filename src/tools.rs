@@ -16,7 +16,16 @@ struct Tool {
     optional: &'static [&'static str],
 }
 
+/// Answered by the side panel rather than the browser, so only the panel's chats are offered it.
+pub const ASK: &str = "ask_user";
+
 const TOOLS: &[Tool] = &[
+    Tool {
+        name: ASK,
+        description: "Ask the user to choose before you continue. Shows your question with its options in the side panel and waits for the answer. Use it whenever a decision is the user's, instead of asking in your reply. Give 2 to 8 short options; set `multiple` to true if several may be chosen.",
+        required: &["question", "options"],
+        optional: &["multiple"],
+    },
     Tool {
         name: "open_tab",
         description: "Open an HTTP(S) URL in a new tab of your tab group. Waits for the page and returns the tab handle and a snapshot.",
@@ -106,6 +115,9 @@ fn schema(field: &str) -> Value {
         "find" => json!({"type":"string","description":"Text to search for"}),
         "key" => json!({"type":"string","description":"Key name, optionally with modifiers joined by +"}),
         "path" => json!({"type":"string","description":"Absolute path of the local file to attach"}),
+        "question" => json!({"type":"string","description":"The question, in the user's language"}),
+        "options" => json!({"type":"array","items":{"type":"string"},"minItems":2,"maxItems":8,"description":"The answers to choose from"}),
+        "multiple" => json!({"type":"boolean"}),
         _ => json!({"type":"string"}),
     }
 }
@@ -114,9 +126,11 @@ pub fn names() -> Vec<&'static str> {
     TOOLS.iter().map(|t| t.name).collect()
 }
 
-pub fn list() -> Value {
+/// The tools of a connection. Only a chat has a panel to ask the user in.
+pub fn list(chat: bool) -> Value {
     let tools = TOOLS
         .iter()
+        .filter(|tool| chat || tool.name != ASK)
         .map(|tool| {
             let properties: Map<String, Value> = tool
                 .required
@@ -141,7 +155,11 @@ fn http_url(s: &str) -> bool {
 fn valid(tool: &str, field: &str, value: &Value) -> bool {
     match field {
         "pixels" => value.as_i64().is_some_and(|i| (-5000..=5000).contains(&i)),
-        "submit" => value.is_boolean(),
+        "submit" | "multiple" => value.is_boolean(),
+        "question" => value.as_str().is_some_and(|s| !s.trim().is_empty() && s.len() <= 2000),
+        "options" => value.as_array().is_some_and(|options| (2..=8).contains(&options.len())
+            && options.iter().enumerate().all(|(at, option)| option.as_str()
+                .is_some_and(|s| !s.trim().is_empty() && s.len() <= 300) && !options[..at].contains(option))),
         "url" => value
             .as_str()
             .is_some_and(|s| http_url(s) || (tool == "navigate" && matches!(s, "back" | "forward"))),

@@ -39,7 +39,7 @@ jobs:
       - name: Rust tests
         run: cargo test --locked
       - name: Worker tests
-        run: node --test tests/workspace-worker.test.mjs tests/library-worker.test.mjs tests/cursor-worker.test.mjs
+        run: node --test tests/workspace-worker.test.mjs tests/library-worker.test.mjs tests/cursor-worker.test.mjs tests/markdown.test.mjs
       - name: Install Chromium
         run: npx --yes playwright@${PLAYWRIGHT_VERSION} install --with-deps chromium
       - name: Extension in Chromium

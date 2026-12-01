@@ -13,6 +13,8 @@ let needsValidation = false, needsAgentList = false;
 let history = [];
 let librarySupported = false, library = null, listing = null;
 let mcpEnabled = {}, consentSaved = Promise.resolve();
+// What the host was last asked to start ahead of a message.
+let prepared = null;
 const libraryRequests = new Map(), latestToggles = new Map();
 const historyLimit = 50, historyBytes = 4 * 1024 * 1024;
 // The host accepts this many servers with one message.
@@ -110,7 +112,8 @@ function historyEntry(current, workspace) {
 function archiveBody(current, workspace) {
   const body = {...persisted(current, workspace), agents: [], running: false, turnTarget: null,
     updatedAt: current.updatedAt || Date.now()};
-  body.messages = body.messages.map(m => m.state === 'running' ? {...m, state: 'error'} : m);
+  body.messages = body.messages.map(m => m.state === 'running' ? {...m, state: 'error'}
+    : m.state === 'pending' ? {...m, state: 'closed'} : m);
   const size = () => new TextEncoder().encode(JSON.stringify(body)).length;
   let bytes = size();
   while (bytes > historyBytes && body.messages.length) {
@@ -144,7 +147,23 @@ function save() {
 function broadcast(message) {
   for (const port of panels) port.postMessage(message);
 }
+// Cursor takes seconds to start, so the host starts it while the user is still typing.
+function prepare() {
+  if (!chat || !panels.size || !host.connected() || !workspaceSupported || chat.running || operation || needsValidation
+      || workspaceError || !chat.workspaceId || !workspaceAgents.includes('cursor') || chat.agent !== 'cursor') return;
+  const item = selected(), agent = chat.agents.find(a => a.name === 'cursor');
+  if (!item || !agent?.available || !agent.models.some(m => m.id === chat.model)) return;
+  const {model, effort, session} = chat;
+  const packet = {type: 'chat', action: 'prepare', chat: chat.id, agent: 'cursor', model, effort, session,
+    workspace: workspaceRef(item)};
+  const key = JSON.stringify(packet);
+  if (key === prepared) return;
+  prepared = key;
+  host.post(packet);
+}
+
 const publish = () => {
+  prepare();
   if (chat) broadcast({type: 'state', chat, connected: host.connected(), workspaces,
     stateReady, workspaceSupported, workspaceAgents, workspacePath, workspaceError, workspaceIssue,
     workspacePending: operation?.phase ?? null,
@@ -166,10 +185,13 @@ export function setupChat(options) {
   host = options;
 }
 
+// A turn that ended leaves no step running and no question waiting.
 function finishSteps(notify = true) {
   for (const m of chat.messages) {
-    if (m.role !== 'tool' || m.state !== 'running') continue;
-    m.state = 'error';
+    const ended = m.role === 'tool' && m.state === 'running' ? 'error'
+      : m.role === 'question' && m.state === 'pending' ? 'closed' : null;
+    if (!ended) continue;
+    m.state = ended;
     if (notify) patch(m);
   }
 }
@@ -179,6 +201,8 @@ function finishTurn(message) {
   activeTurn = null;
   chat.running = false;
   chat.turnTarget = null;
+  // A stopped or failed turn closes the host's agent, so it is started again.
+  prepared = null;
   finishSteps();
   publish();
   save();
@@ -193,6 +217,7 @@ export function chatStatus(connected, capabilities = {}, detail = '') {
     ? (Array.isArray(capabilities.workspaceAgents) ? capabilities.workspaceAgents : ['codex']) : [];
   needsValidation = workspaceSupported;
   needsAgentList = connected;
+  prepared = null;
   if (!connected && chat) {
     if (operation) {
       operation.cancelled = true;
@@ -286,6 +311,20 @@ export function chatEvent(id, event, turnId) {
       }
       break;
     }
+    case 'question': {
+      if (last?.role === 'assistant') last.closed = true;
+      const {id, kind, title, questions, plan} = event;
+      push({role: 'question', id, kind, title, questions, plan, state: 'pending'});
+      break;
+    }
+    case 'question_closed': {
+      const question = pendingQuestion(event.id);
+      if (!question) break;
+      question.state = event.skipped ? 'skipped' : 'answered';
+      patch(question);
+      save();
+      break;
+    }
     case 'done':
       if (event.session) chat.session = event.session;
       push({role: 'meta', model: chat.model, effort: chat.effort, ms: event.ms, cost: event.cost});
@@ -300,6 +339,26 @@ export function chatEvent(id, event, turnId) {
       finishTurn();
       break;
   }
+}
+
+const pendingQuestion = id => chat.messages.findLast(m => m.role === 'question' && m.id === id && m.state === 'pending');
+
+// The user's choice goes to the agent that is waiting for it.
+function answerQuestion({id, answers, skip}) {
+  const question = activeTurn && pendingQuestion(id);
+  if (!question) return;
+  const chosen = (Array.isArray(answers) ? answers : [])
+    .map(a => ({question: String(a.question), options: (a.options ?? []).map(String)}))
+    .filter(a => a.options.length);
+  if (!skip && question.kind !== 'plan' && !chosen.length) return;
+  const packet = {type: 'chat', action: 'answer', chat: activeTurn.chatId, id, answers: chosen, skip: skip === true};
+  if (activeTurn.tagged) packet.turnId = activeTurn.id;
+  if (!host.post(packet)) return;
+  question.state = skip ? 'skipped' : 'answered';
+  question.answers = chosen;
+  patch(question);
+  publish();
+  save();
 }
 
 function nativeWorkspace(op, action, path) {
@@ -603,6 +662,8 @@ function toggleCursor(server, fingerprint, enabled) {
     if (packet?.status === 'ok') current.mcp = packet.library.mcp.map(listedServer)
       .map(next => current.mcp.find(s => s.id === next.id && s.pending) ?? next);
     else current.mcpNotice = packet?.error?.message ?? 'Could not change the server.';
+    // The host closed Cursor so that it reads the change.
+    prepared = null;
     publish();
   });
   // A message sent right after the click waits until Cursor has recorded it.
@@ -861,6 +922,7 @@ async function act(request, port) {
     case 'target.watch': return host.watch?.(port, chat.id, request.windowId);
     case 'send': return sendTurn(request, port);
     case 'stop': return stopTurn();
+    case 'answer': return answerQuestion(request);
     case 'connect':
       if (host.connected()) return chatStatus(true, {workspace: workspaceSupported ? 1 : 0, workspaceAgents,
         workspacePath: workspacePath ? 1 : 0, library: librarySupported ? 1 : 0});

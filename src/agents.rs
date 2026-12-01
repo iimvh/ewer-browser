@@ -58,9 +58,10 @@ pub struct Parse {
     started: Option<Instant>,
     /// Steps announced but not finished.
     pub(crate) coding_steps: HashSet<String>,
-    /// The streamed text of the current block, and how many pieces it came in.
-    pub(crate) segment: String,
-    pub(crate) pieces: usize,
+    /// What each unfinished step is known to be, for agents that report it in parts.
+    pub(crate) calls: HashMap<String, serde_json::Map<String, Value>>,
+    /// The browser tool each unfinished step calls, by step id.
+    pub(crate) browser: HashMap<String, String>,
     compact: bool,
     compacted: bool,
     /// What the turn's servers were given. Events are scrubbed of it here, before any clipping.
@@ -122,10 +123,6 @@ pub trait Adapter: Sync {
     fn commands(&self) -> &'static [&'static str] { &[] }
     /// Whether this CLI cannot be limited to the browser tools, so it only works in a folder.
     fn workspace_only(&self) -> bool { false }
-    /// The model and thinking level as the command takes them.
-    fn resolve(&self, model: &str, effort: Option<&str>) -> (String, Option<String>) {
-        (model.to_owned(), effort.map(str::to_owned))
-    }
 }
 
 pub const SERVER: &str = "ewer-browser";
@@ -488,6 +485,8 @@ impl Adapter for Codex {
             (format!("{server}.env"), format!("{{{}}}", vars.join(","))),
             (format!("{server}.enabled_tools"), toml(turn.tools.to_vec())),
             (format!("{server}.default_tools_approval_mode"), toml("approve")),
+            // A question waits for a person.
+            (format!("{server}.tool_timeout_sec"), (crate::chat::ASK_WAIT.as_secs() + 60).to_string()),
         ];
         // The token is a secret: Codex forwards it from its own environment.
         if env::var_os("EWER_BROWSER_TOKEN").is_some() {
@@ -732,7 +731,8 @@ fn descendants(root: u32) -> Vec<u32> {
     found.split_off(1)
 }
 
-pub fn list() -> Value {
+/// `waiting` names an agent whose model list is still being fetched.
+pub fn list(waiting: Option<&str>) -> Value {
     Value::Array(
         ADAPTERS
             .iter()
@@ -742,6 +742,9 @@ pub fn list() -> Value {
                     "available":locate(a.program()).is_some(),"commands":a.commands()});
                 if a.workspace_only() {
                     agent["workspaceOnly"] = json!(true);
+                }
+                if waiting == Some(a.name()) {
+                    agent["loading"] = json!(true);
                 }
                 agent
             })

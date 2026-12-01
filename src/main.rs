@@ -1,3 +1,4 @@
+mod acp;
 mod agents;
 mod auth;
 mod bridge;
@@ -28,6 +29,8 @@ use wire::{read_line, write_line, Result, MAX_REQUEST, MAX_RESPONSE};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const TIMEOUT: Duration = Duration::from_secs(5);
+/// Longer than the host's 45 s Chrome deadline.
+const REPLY_WAIT: Duration = Duration::from_secs(55);
 fn address() -> Result<SocketAddrV4> {
     let port = match env::var("EWER_BROWSER_PORT") {
         Ok(port) => port.parse::<u16>()?,
@@ -63,7 +66,8 @@ fn dispatch(request: Value, chrome: &Chrome, session: &str, turn_id: Option<&str
             json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"ewer-browser","version":VERSION},"instructions":tools::INSTRUCTIONS})
         }
         "ping" => json!({}),
-        "tools/list" => tools::list(),
+        // Chat sessions are named for their chat.
+        "tools/list" => tools::list(session.starts_with("chat-")),
         "tools/call" => {
             let Some(name) = request["params"]["name"].as_str() else {
                 return Some(error(-32602, "Missing tool name"));
@@ -76,14 +80,19 @@ fn dispatch(request: Value, chrome: &Chrome, session: &str, turn_id: Option<&str
             if let Err(e) = tools::arguments(name, obj) {
                 return Some(error(-32602, &e.to_string()));
             }
-            chrome.call_for_turn(session, turn_id, name, args).unwrap_or_else(tool_error)
+            // A chat's questions are answered before they reach here.
+            if name == tools::ASK {
+                tool_error("Only a side panel chat can ask the user.")
+            } else {
+                chrome.call_for_turn(session, turn_id, name, args).unwrap_or_else(tool_error)
+            }
         }
         _ => return Some(error(-32601, "Method not found")),
     };
     Some(json!({"jsonrpc":"2.0","id":id,"result":result}))
 }
 
-fn client(mut stream: TcpStream, key: &str, chrome: &Chrome) -> Result<()> {
+fn client(mut stream: TcpStream, key: &str, chrome: &Chrome, chats: &chat::Chats) -> Result<()> {
     stream.set_read_timeout(Some(TIMEOUT))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut input = BufReader::new(stream.try_clone()?);
@@ -106,6 +115,9 @@ fn client(mut stream: TcpStream, key: &str, chrome: &Chrome) -> Result<()> {
     // the client so tabs and handles carry over to the next turn.
     let mut chat = false;
     let mut turn_id = None;
+    // A server that outlives turns, whose calls belong to whichever turn is running.
+    let mut live = false;
+    let mut chat_id = String::new();
     let result = (|| -> Result<()> {
         let mut first = true;
         while let Some(request) = read_line(&mut input, MAX_REQUEST)? {
@@ -120,9 +132,37 @@ fn client(mut stream: TcpStream, key: &str, chrome: &Chrome) -> Result<()> {
                 };
                 session = format!("chat-{id}");
                 chat = true;
+                live = request["params"]["live"] == true;
+                chat_id = id.to_owned();
+                continue;
+            }
+            let tool = (request["method"] == "tools/call").then(|| request["params"]["name"].as_str()).flatten()
+                .map(str::to_owned);
+            if live && tool.is_some() {
+                match chats.live_turn(&chat_id) {
+                    Some(running) => turn_id = running,
+                    None => {
+                        if let Some(request_id) = request.get("id") {
+                            let ended = tool_error("This Ewer Browser turn has ended.");
+                            write_line(&mut stream, &json!({"jsonrpc":"2.0","id":request_id,"result":ended}))?;
+                        }
+                        continue;
+                    }
+                }
+            }
+            if chat && tool.as_deref() == Some(tools::ASK) {
+                if let Some(response) = ask(&request, chats, &chat_id, turn_id.as_deref()) {
+                    if live {
+                        chats.browser_result(&chat_id, tools::ASK, response["result"]["content"][0]["text"].as_str().unwrap_or(""));
+                    }
+                    write_line(&mut stream, &response)?;
+                }
                 continue;
             }
             if let Some(response) = dispatch(request, chrome, &session, turn_id.as_deref()) {
+                if let Some(tool) = tool.as_deref().filter(|_| live) {
+                    chats.browser_result(&chat_id, tool, response["result"]["content"][0]["text"].as_str().unwrap_or(""));
+                }
                 write_line(&mut stream, &response)?;
             }
         }
@@ -132,6 +172,21 @@ fn client(mut stream: TcpStream, key: &str, chrome: &Chrome) -> Result<()> {
         let _ = chrome.call(&session, "disconnect", &json!({}));
     }
     result
+}
+
+/// Put the agent's question to the user and wait for the answer.
+fn ask(request: &Value, chats: &chat::Chats, chat: &str, turn_id: Option<&str>) -> Option<Value> {
+    let id = request.get("id")?;
+    let arguments = request["params"]["arguments"].as_object();
+    let checked = arguments.ok_or_else(|| "Expected arguments object".to_owned()).and_then(|arguments| {
+        tools::arguments(tools::ASK, arguments).map_err(|e| e.to_string())?;
+        chats.ask(chat, turn_id, arguments)
+    });
+    let result = match checked {
+        Ok(text) => json!({"content":[{"type":"text","text":text}]}),
+        Err(message) => tool_error(message),
+    };
+    Some(json!({"jsonrpc":"2.0","id":id,"result":result}))
 }
 
 fn listen() -> Result<(String, TcpListener)> {
@@ -169,6 +224,7 @@ fn host() -> Result<()> {
     let libraries = library::Requests::new(Arc::clone(&chrome));
     wire::write_native(&mut io::stdout().lock(), &ready)?;
     let server = Arc::clone(&chrome);
+    let running = Arc::clone(&chats);
     thread::spawn(move || {
         let clients = Arc::new(AtomicUsize::new(0));
         for stream in listener.incoming() {
@@ -179,10 +235,10 @@ fn host() -> Result<()> {
                 continue;
             }
             clients.fetch_add(1, Ordering::Relaxed);
-            let (clients, chrome, key) =
-                (Arc::clone(&clients), Arc::clone(&server), Arc::clone(&key));
+            let (clients, chrome, key, chats) =
+                (Arc::clone(&clients), Arc::clone(&server), Arc::clone(&key), Arc::clone(&running));
             thread::spawn(move || {
-                if let Err(e) = client(stream, &key, &chrome) {
+                if let Err(e) = client(stream, &key, &chrome, &chats) {
                     eprintln!("Local client disconnected: {e}");
                 }
                 clients.fetch_sub(1, Ordering::Relaxed);
@@ -225,10 +281,13 @@ fn mcp() -> Result<()> {
         if let Ok(turn) = env::var("EWER_BROWSER_TURN") {
             params["turnId"] = json!(turn);
         }
+        if env::var_os("EWER_BROWSER_LIVE").is_some() {
+            params["live"] = json!(true);
+        }
         write_line(&mut stream, &json!({"jsonrpc":"2.0","method":"ewer/chat","params":params}))?;
     }
-    // Longer than the host's 45 s Chrome deadline, set on the cloned handle that reads.
-    input.get_ref().set_read_timeout(Some(Duration::from_secs(55)))?;
+    // Set on the cloned handle that reads.
+    input.get_ref().set_read_timeout(Some(REPLY_WAIT))?;
     let mut stdin = io::stdin().lock();
     let mut stdout = io::stdout().lock();
     while let Some(mut request) = read_line(&mut stdin, MAX_REQUEST)? {
@@ -246,8 +305,16 @@ fn mcp() -> Result<()> {
             }
         }
         write_line(&mut stream, &request)?;
+        // A question waits for a person.
+        let asking = request["method"] == "tools/call" && request["params"]["name"] == tools::ASK;
+        if asking {
+            input.get_ref().set_read_timeout(Some(chat::ASK_WAIT + TIMEOUT))?;
+        }
         let response = read_line(&mut input, MAX_RESPONSE + MAX_REQUEST)?
             .ok_or("Chrome session disconnected")?;
+        if asking {
+            input.get_ref().set_read_timeout(Some(REPLY_WAIT))?;
+        }
         write_line(&mut stdout, &response)?;
     }
     Ok(())

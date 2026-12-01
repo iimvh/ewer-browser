@@ -10,6 +10,8 @@ let slashIndex = 0, slashItems = [], slashDismissed = false;
 // Block key -> {sig, node} for what is on screen. Expanded step groups (by block key) and
 // opened step results (by tool id) survive a block being rebuilt.
 const rendered = new Map(), expanded = new Set(), openResults = new Set();
+// Options picked in a question that has not been sent yet, by block key and question id.
+const picks = new Map();
 
 function connectPort() {
   const connection = chrome.runtime.connect({name: 'chat'});
@@ -65,18 +67,20 @@ function onMessage(message) {
     return;
   } else if (message.type === 'message' && chat) {
     chat.messages[message.index] = message.message;
+    // The status line says when the agent waits for an answer.
+    if (message.message.role === 'question') renderControls();
   } else return;
   renderLog(stick);
 }
 
 const verbs = {open_tab: 'Open page', snapshot: 'Read page', click: 'Click', hover: 'Hover', fill: 'Enter', select_option: 'Select',
   press_key: 'Press key', scroll: 'Scroll', screenshot: 'Take screenshot', navigate: 'Navigate', close_tab: 'Close tab',
-  list_tabs: 'List tabs', upload_file: 'Upload file', command_execution: 'Run command', file_change: 'Edit file'};
+  list_tabs: 'List tabs', upload_file: 'Upload file', ask_user: 'Ask you', command_execution: 'Run command', file_change: 'Edit file'};
 // The head of a running group reads as an action in progress: [with a target, without one].
 const doing = {open_tab: ['Opening', 'Opening page'], snapshot: ['Reading', 'Reading page'], click: ['Clicking', 'Clicking'],
   hover: ['Hovering over', 'Hovering'], fill: ['Entering', 'Entering text'], select_option: ['Selecting', 'Selecting'],
   press_key: ['Pressing', 'Pressing a key'], scroll: ['Scrolling', 'Scrolling'], screenshot: ['Capturing', 'Taking a screenshot'],
-  navigate: ['Going to', 'Navigating'], close_tab: ['Closing', 'Closing tab'], list_tabs: ['Listing', 'Listing tabs'],
+  navigate: ['Going to', 'Navigating'], close_tab: ['Closing', 'Closing tab'], list_tabs: ['Listing', 'Listing tabs'], ask_user: ['Asking', 'Asking you'],
   upload_file: ['Uploading', 'Uploading a file'], command_execution: ['Running', 'Running a command'], file_change: ['Editing', 'Editing files']};
 function toolTarget(m) {
   const i = m.input || {};
@@ -96,41 +100,6 @@ function toolTarget(m) {
   return i.url?.replace(/^https?:\/\//, '') || i.key || i.uid || '';
 }
 
-// Minimal Markdown: paragraphs, fenced code, inline code, bold and http(s) links. Built with
-// DOM nodes, never innerHTML, because the text comes from web pages through the agent.
-function inline(parent, text) {
-  const pattern = /(`[^`]+`)|\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
-  let at = 0;
-  for (const m of text.matchAll(pattern)) {
-    parent.append(text.slice(at, m.index));
-    if (m[1]) parent.append(el('code', '', m[1].slice(1, -1)));
-    else if (m[2]) parent.append(el('strong', '', m[2]));
-    else parent.append(Object.assign(el('a', '', m[3] || m[5]), {href: m[4] || m[5], target: '_blank', rel: 'noreferrer'}));
-    at = m.index + m[0].length;
-  }
-  parent.append(text.slice(at));
-}
-function markdown(node, text) {
-  const parts = text.split(/```[^\n]*\n?/);
-  parts.forEach((part, i) => {
-    if (i % 2) {
-      const pre = el('pre');
-      pre.append(el('code', '', part.replace(/\n$/, '')));
-      node.append(pre);
-      return;
-    }
-    for (const block of part.split(/\n{2,}/)) {
-      if (!block.trim()) continue;
-      const p = el('p');
-      block.trim().split('\n').forEach((line, j) => {
-        if (j) p.append(el('br'));
-        inline(p, line.replace(/^#{1,6}\s+/, ''));
-      });
-      node.append(p);
-    }
-  });
-}
-
 // The worker keeps a flat message list; the view groups consecutive tool calls into one
 // 'steps' block. A block's key is the index of its first message, so it stays stable while
 // later messages arrive. While a turn runs, the last block shows that it is live.
@@ -146,7 +115,8 @@ function toBlocks(messages, running) {
   const last = blocks.at(-1);
   if (last?.kind === 'steps') last.running = true;
   else if (last?.kind === 'assistant' && !last.message.closed) last.streaming = true;
-  else blocks.push({kind: 'thinking', key: 'thinking'});
+  // An agent waiting for an answer is not thinking.
+  else if (!messages.some(m => m.role === 'question' && m.state === 'pending')) blocks.push({kind: 'thinking', key: 'thinking'});
   return blocks;
 }
 
@@ -185,7 +155,71 @@ function renderStep(tool) {
   return row;
 }
 
+// A question, plan or permission request from the agent, answered by picking options.
+function renderQuestion({key, message: m}) {
+  const node = el('section', 'question ' + m.state);
+  const plan = m.kind === 'plan';
+  const heading = m.title || (plan ? 'Plan' : m.kind === 'permission' ? 'Permission' : 'Question');
+  node.setAttribute('aria-label', heading);
+  node.append(el('h3', '', heading));
+  if (plan && m.plan) {
+    const body = el('div', 'assistant question-plan');
+    markdown(body, m.plan);
+    node.append(body);
+  }
+  const pending = m.state === 'pending';
+  const chosen = id => pending ? picks.get(key + ' ' + id) ?? []
+    : m.answers?.find(a => a.question === String(id))?.options ?? [];
+  const questions = m.questions ?? [];
+  const send = el('button', 'primary', plan ? 'Approve' : 'Send answer');
+  send.type = 'button';
+  const ready = () => plan || questions.every(q => chosen(q.id).length);
+  for (const question of questions) {
+    const group = el('div', 'question-group');
+    group.setAttribute('role', 'group');
+    const prompt = el('p', '', question.prompt);
+    group.setAttribute('aria-label', question.prompt);
+    group.append(prompt);
+    if (question.multiple && pending) group.append(el('small', '', 'Pick one or more.'));
+    for (const option of question.options) {
+      const id = String(option.id);
+      const button = el('button', 'question-option', option.label);
+      button.type = 'button';
+      button.disabled = !pending;
+      button.setAttribute('aria-pressed', chosen(question.id).includes(id));
+      button.addEventListener('click', () => {
+        const before = chosen(question.id);
+        const next = !question.multiple ? [id] : before.includes(id) ? before.filter(o => o !== id) : [...before, id];
+        picks.set(key + ' ' + question.id, next);
+        const options = [...group.querySelectorAll('.question-option')];
+        options.forEach((other, i) => other.setAttribute('aria-pressed', next.includes(String(question.options[i].id))));
+        send.disabled = !ready();
+      });
+      group.append(button);
+    }
+    node.append(group);
+  }
+  if (pending) {
+    send.disabled = !ready();
+    send.addEventListener('click', () => submitAnswer(m.id, questions.map(q =>
+      ({question: String(q.id), options: chosen(q.id)}))));
+    const skip = el('button', 'ghost', plan || m.kind === 'permission' ? 'Reject' : 'Skip');
+    skip.type = 'button';
+    skip.addEventListener('click', () => submitAnswer(m.id, [], true));
+    const actions = el('div', 'question-actions');
+    actions.append(skip, send);
+    node.append(actions);
+  } else {
+    node.append(el('small', 'question-state', {answered: plan ? 'Approved' : 'Answered',
+      skipped: plan || m.kind === 'permission' ? 'Rejected' : 'Skipped'}[m.state] ?? 'Closed without an answer'));
+  }
+  return node;
+}
+const submitAnswer = (id, answers, skip = false) => send({action: 'answer', id, answers, skip});
+const waitingForAnswer = () => chat?.running && chat.messages.some(m => m.role === 'question' && m.state === 'pending');
+
 const renderers = {
+  question: renderQuestion,
   user: ({message}) => el('div', 'user', message.text),
   assistant({message, streaming}) {
     const node = el('div', streaming ? 'assistant streaming' : 'assistant');
@@ -242,6 +276,7 @@ function reset() {
   rendered.clear();
   expanded.clear();
   openResults.clear();
+  picks.clear();
 }
 function nearBottom() {
   return log.scrollHeight - log.scrollTop - log.clientHeight < 80;
@@ -340,7 +375,7 @@ function renderWorkspace(state) {
     switch: 'Opening a new chat…', confirm: 'Waiting for your confirmation…'};
   const cliIssue = active && connected && workspaceSupported && agent &&
     (!agent.available ? agent.label + ' is not installed. Install it and sign in to work in a workspace.'
-      : !agent.models.length ? agent.label + ' isn’t ready. Sign in and load the model list.' : '');
+      : agent.models.length || agent.loading ? '' : agent.label + ' isn’t ready. Sign in and load the model list.');
   const cliIncompatible = workspaceIssue?.code?.endsWith('_incompatible') && agent ? agent.label + ' is incompatible. ' : '';
   // The offline card speaks for a lost connection, and the lost-folder card for its error.
   const issue = workspaceIssue?.message && !(!connected && workspaceIssue.code === 'disconnected') &&
@@ -468,8 +503,10 @@ function renderControls() {
   document.body.classList.toggle('online', connected);
   document.body.classList.toggle('busy', chat.running);
   const status = $('#status-text');
-  status.textContent = chat.running ? 'Agent is working…' : connected ? 'Connected' : 'Not connected';
-  status.classList.toggle('shimmer', chat.running);
+  const waiting = waitingForAnswer();
+  status.textContent = waiting ? 'Waiting for your answer' : chat.running ? 'Agent is working…'
+    : connected ? 'Connected' : 'Not connected';
+  status.classList.toggle('shimmer', chat.running && !waiting);
   const offered = chat.agents.filter(agent => chat.workspaceId
     ? panelState.workspaceAgents?.includes(agent.name) : !agent.workspaceOnly);
   const agents = offered.length ? offered : [{name: chat.agent, label: agentName(chat.agent), models: [{id: chat.model, efforts: []}], available: true}];
@@ -495,6 +532,7 @@ function renderControls() {
   input.disabled = blocked;
   const needsFolder = selectedAgent()?.workspaceOnly && !chat.workspaceId;
   input.placeholder = connected && (workspaceLost() || needsFolder) ? 'Choose a folder to continue'
+    : selectedAgent()?.loading && !selectedAgent().models.length ? 'Loading models…'
     : narrow.matches ? 'Ask the agent… / for commands' : 'Ask the agent… Type / for commands';
   $('#send').disabled = blocked || !input.value.trim();
   $('#empty-description').textContent = chat.workspaceId ? 'Give the agent a task in the selected workspace.'

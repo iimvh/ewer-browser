@@ -1,6 +1,6 @@
 //! Local MCP and skill definitions. Executable definitions and their secrets stay in the
 //! host; the panel gets a masked view and refers to servers by id and fingerprint.
-use crate::{agents, bridge::Chrome, chat, cursor, probe, wire};
+use crate::{acp, agents, bridge::Chrome, chat, cursor, probe, wire};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -874,6 +874,51 @@ fn toml_value(value: &DeValue<'_>, canonical: bool) -> Value {
     }
 }
 
+/// The text after a leading YAML block.
+fn without_frontmatter(text: &str) -> &str {
+    let mut lines = text.split_inclusive('\n');
+    let Some(first) = lines.next().filter(|line| line.trim_end() == "---") else { return text };
+    let mut read = first.len();
+    for line in lines {
+        read += line.len();
+        if line.trim_end() == "---" { return &text[read..]; }
+    }
+    text
+}
+
+/// A command's text with `$ARGUMENTS` and `$1`, `$2`, ... replaced, as Cursor does. Without any
+/// of them, the arguments follow the text.
+fn fill_command(content: &str, arguments: &str) -> String {
+    let words: Vec<&str> = arguments.split_whitespace().collect();
+    let mut result = String::new();
+    let mut used = false;
+    let mut rest = content;
+    while let Some(at) = rest.find('$') {
+        let after = &rest[at + 1..];
+        let digits = after.len() - after.trim_start_matches(|ch: char| ch.is_ascii_digit()).len();
+        let word = |ch: char| ch.is_alphanumeric() || ch == '_';
+        let boundary = !result.chars().chain(rest[..at].chars()).next_back().is_some_and(word);
+        result.push_str(&rest[..at]);
+        if let Some(tail) = after.strip_prefix("ARGUMENTS") {
+            result.push_str(arguments);
+            (rest, used) = (tail, true);
+        } else if boundary && (1..=2).contains(&digits) && !after[digits..].starts_with(word) {
+            let number: usize = after[..digits].parse().unwrap_or(0);
+            result.push_str(number.checked_sub(1).and_then(|index| words.get(index)).unwrap_or(&""));
+            (rest, used) = (&after[digits..], true);
+        } else {
+            result.push('$');
+            rest = after;
+        }
+    }
+    result.push_str(rest);
+    if !used && !arguments.is_empty() {
+        result.push_str("\n\n");
+        result.push_str(arguments);
+    }
+    result
+}
+
 /// The `description` of a SKILL.md YAML frontmatter.
 fn description(text: &str) -> String {
     let mut lines = text.lines();
@@ -1094,7 +1139,20 @@ impl Library {
                 .ok_or_else(|| Error::new("not_found", "The MCP server was not found."))?.name.clone()
         };
         cursor::mcp_toggle(&self.cursor_directory(), &name, enabled, pool)
-            .map_err(|message| Error::new("unavailable", message))
+            .map_err(|message| Error::new("unavailable", message))?;
+        // A running Cursor read the servers when it started.
+        acp::reset();
+        Ok(())
+    }
+
+    /// The text of the Cursor command a message starts with, with its arguments filled in.
+    pub fn command_text(&self, text: &str) -> Option<String> {
+        let message = text.trim_start().strip_prefix('/')?;
+        let end = message.find(char::is_whitespace).unwrap_or(message.len());
+        let (name, arguments) = (&message[..end], message[end..].trim());
+        let command = self.skills.iter().find(|skill| skill.command && skill.name == name)?;
+        let content = file_text(&command.folder, SKILL_LIMIT).ok()?;
+        Some(fill_command(without_frontmatter(&content).trim(), arguments))
     }
 
     fn problem(&mut self, scope: &str, kind: &str, path: &Path, message: &str) {
@@ -1441,6 +1499,16 @@ mod tests {
             assert_eq!(shown, expected, "{pieces:?}");
         }
         assert_eq!(secrets.remainder("abcde", true), "[redacted]");
+    }
+
+    #[test]
+    fn commands_take_their_arguments() {
+        assert_eq!(fill_command("Review $ARGUMENTS now", "a b"), "Review a b now");
+        assert_eq!(fill_command("$1 then $2, not $3; cost$1 and $x", "a b"), "a then b, not ; cost$1 and $x");
+        assert_eq!(fill_command("Steps", "src"), "Steps\n\nsrc");
+        assert_eq!(fill_command("Steps", ""), "Steps");
+        assert_eq!(without_frontmatter("---\ndescription: x\n---\nBody"), "Body");
+        assert_eq!(without_frontmatter("--- not closed\nBody"), "--- not closed\nBody");
     }
 
     #[test]

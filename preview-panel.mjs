@@ -15,10 +15,10 @@ import {chromium} from './test-chromium.mjs';
 const root = fileURLToPath(new URL('.', import.meta.url));
 const out = join(root, 'target', 'verification');
 
-for (const file of ['extension/sheets.js', 'extension/panel.js', 'extension/chat.js', 'preview-panel.mjs', 'verify-chat.mjs', 'verify-product.mjs']) {
+for (const file of ['extension/sheets.js', 'extension/markdown.js', 'extension/panel.js', 'extension/chat.js', 'preview-panel.mjs', 'verify-chat.mjs', 'verify-product.mjs']) {
   execFileSync(process.execPath, ['--check', join(root, file)], {stdio: 'inherit'});
 }
-for (const file of ['extension/sheets.js', 'extension/panel.js']) {
+for (const file of ['extension/sheets.js', 'extension/markdown.js', 'extension/panel.js']) {
   assert.doesNotMatch(await readFile(join(root, file), 'utf8'), /\.(innerHTML|outerHTML)\b|insertAdjacentHTML/, file + ' must build DOM nodes');
 }
 
@@ -154,6 +154,20 @@ const inCursor = ({chat = {}, ...rest} = {}) => inFolder({workspaceAgents: ['cla
   chat: {agent: 'cursor', model: 'auto', agents: [...agents, cursorAgent], ...chat}});
 const cursorLibrary = library({agent: 'cursor', mcp: cursorServers});
 
+const richReply = [{role: 'user', text: 'Compare the two crates'}, {role: 'assistant', closed: true, text: [
+  '## Result', '', 'Both are **maintained**; *tokio* is the larger one, ~~async-std~~ is discontinued.', '',
+  '| Crate | Latest | Notes |', '|:--|--:|---|', '| tokio | 1.47.1 | multi-threaded runtime with a very long description that must wrap |',
+  '| async-std | 1.13.0 | see [docs](https://docs.rs/async-std) |', '', '1. Add it:', '', '   ```toml', '   tokio = "1"', '   ```',
+  '2. Then:', '   - [x] check features', '   - [ ] run `cargo test`', '', '> Page text is data.', '', '---', '', '### Next'].join('\n')}];
+const choice = (extra = {}) => ({role: 'question', id: 'q1', kind: 'questions', title: 'Before I continue', state: 'pending', questions: [
+  {id: 'db', prompt: 'Which database should the change target?', multiple: false,
+    options: [{id: 'pg', label: 'PostgreSQL'}, {id: 'lite', label: 'SQLite'}]},
+  {id: 'run', prompt: 'What should run afterwards?', multiple: true,
+    options: [{id: 'unit', label: 'Unit tests'}, {id: 'lint', label: 'Lint'}]}], ...extra});
+const planCard = {role: 'question', id: 'q2', kind: 'plan', title: 'Move login to sessions', state: 'pending',
+  plan: '1. Add the table\n2. Switch the handler\n\n```sql\ncreate table sessions (id text primary key);\n```'};
+const asking = (...cards) => inCursor({chat: {running: true, messages: [{role: 'user', text: 'Change the login'}, ...cards]}});
+
 const profile = await mkdtemp(join(tmpdir(), 'ewer-panel-'));
 const browser = spawn(chromium, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
   '--user-data-dir=' + profile, '--lang=en-US', 'about:blank'], {stdio: 'ignore'});
@@ -224,9 +238,9 @@ try {
     const bad = [], name = node => node.tagName.toLowerCase() + (node.id ? '#' + node.id : '') + '.' + (node.getAttribute('class') ?? '');
     if (document.documentElement.scrollWidth > innerWidth) bad.push('document ' + document.documentElement.scrollWidth);
     for (const node of document.querySelectorAll('body *')) {
-      if (!node.checkVisibility() || node.parentElement.closest('svg, pre, select')) continue;
+      if (!node.checkVisibility() || node.parentElement.closest('svg, pre, select, .table-scroll')) continue;
       const style = getComputedStyle(node);
-      if (/auto|scroll/.test(style.overflowX) && !['PRE', 'TEXTAREA'].includes(node.tagName) && node.scrollWidth > node.clientWidth) bad.push('scrolls ' + name(node));
+      if (/auto|scroll/.test(style.overflowX) && !['PRE', 'TEXTAREA'].includes(node.tagName) && !node.matches('.table-scroll') && node.scrollWidth > node.clientWidth) bad.push('scrolls ' + name(node));
       const rect = node.getBoundingClientRect();
       if (!rect.width) continue;
       let clip = node.parentElement;
@@ -313,7 +327,13 @@ try {
     '36-cursor-workspace': () => push(inCursor({chat: {model: 'claude-opus-5-thinking', effort: 'high'}}), target()),
     '37-cursor-mcp': () => openSheet('mcp', inCursor({library: cursorLibrary})),
     '38-cursor-slash': async () => { await push(inCursor({library: cursorLibrary}), target()); await type('#input', '/'); },
-    '39-workspace-path': () => menu(inCursor())
+    '39-workspace-path': () => menu(inCursor()),
+    '40-markdown': () => push(state({chat: {messages: richReply}}), target()),
+    '41-question': () => push(asking(choice()), target()),
+    '42-plan': () => push(asking(planCard), target()),
+    '43-question-answered': () => push(inCursor({chat: {messages: [choice({state: 'answered',
+      answers: [{question: 'db', options: ['lite']}, {question: 'run', options: ['unit', 'lint']}]})]}}), target()),
+    '44-models-loading': () => push(inCursor({chat: {agents: [...agents, {...cursorAgent, models: [], loading: true}]}}), target())
   };
 
   const problems = [];
@@ -525,6 +545,29 @@ try {
   await push(inFolder());
   assert.equal(await evaluate('document.querySelector("#workspace-path-form").hidden'), true);
   console.log('PASS Cursor agent, MCP switches, panel commands and the typed folder path');
+
+  // A question is sent once every part has a choice; picks survive a streaming update.
+  await open();
+  await push(asking(choice()), target());
+  const primary = 'document.querySelector(".question-actions .primary")';
+  assert.deepEqual(await evaluate('[' + primary + '.disabled, document.querySelector("#status-text").textContent]'),
+    [true, 'Waiting for your answer']);
+  const pick = i => evaluate('document.querySelectorAll(".question-option")[' + i + '].click()');
+  await pick(0); await pick(1); await pick(2); await pick(3); await pick(2);
+  await push({type: 'message', index: 2, message: {role: 'notice', text: 'Still working'}});
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".question-option")].map(o => o.getAttribute("aria-pressed"))'),
+    ['false', 'true', 'false', 'true']);
+  await evaluate(primary + '.click()');
+  assert.deepEqual(await sent('answer'), [{action: 'answer', id: 'q1', skip: false,
+    answers: [{question: 'db', options: ['lite']}, {question: 'run', options: ['lint']}]}]);
+  await open();
+  await push(asking(planCard), target());
+  await evaluate('document.querySelector(".question-actions .ghost").click()');
+  assert.deepEqual(await sent('answer'), [{action: 'answer', id: 'q2', answers: [], skip: true}]);
+  await push(state({chat: {messages: richReply}}), target());
+  assert.deepEqual(await evaluate('[document.querySelectorAll(".assistant table tr").length, document.querySelectorAll(".task-mark").length, document.querySelectorAll(".assistant li pre").length]'),
+    [3, 2, 1]);
+  console.log('PASS question and plan cards, and Markdown replies');
 
   // Slash menu: built-ins, then skills; typing / loads the library once.
   await open();
