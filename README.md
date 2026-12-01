@@ -48,7 +48,7 @@ This project was named Browser Kernel. The new installer uses a different instal
 
 ## Chat in Chrome
 
-Click the Ewer Browser icon and choose **Open agent chat** to open the side panel. Type a request, for example "Open github.com/trending and summarize the first 5 repositories". The reply streams in. The panel groups consecutive agent actions. Expand a group, then click a row to see its result. Browser actions happen in the tab you share or in a tab in the agent's group. **Stop** ends the running turn and **New chat** starts a new conversation. Follow-up questions continue the same conversation, and closing the panel keeps its content.
+Click the Ewer Browser icon and choose **Open agent chat** to open the side panel. Type a request, for example "Open github.com/trending and summarize the first 5 repositories". The reply streams in, formatted from Markdown: headings, lists, tables, quotes, code and links. Images show as links and HTML shows as text. The panel groups consecutive agent actions. Expand a group, then click a row to see its result. Browser actions happen in the tab you share or in a tab in the agent's group. **Stop** ends the running turn and **New chat** starts a new conversation. Follow-up questions continue the same conversation, and closing the panel keeps its content.
 
 Each time you send a message, Ewer Browser shares the tab you are viewing in that window with the chat. The agent can then act on the page you have open, for example "find tokio on this page". Your tab stays outside the agent's group. Tabs the agent opens go into a single **Chat** group. Tabs, tab handles and element handles stay valid across turns of the same chat. **New chat** releases the tabs from the agent and removes the group. The tabs stay open.
 
@@ -57,6 +57,10 @@ The panel uses the Claude Code CLI (`claude`), the Codex CLI (`codex`) or, in a 
 Type `/` at the start of the chat box to see the selected agent's commands, followed by your [local skills](#local-skills). Pick one with the Up, Down and Enter keys, or click it. Claude and Codex have `/model`. Codex has `/status` and `/new`. Claude has `/effort`, `/clear` and `/compact`. `/compact` acts on the current Claude session. `/new` and `/clear` start a new chat in the same workspace.
 
 Without a selected workspace, the host runs Claude Code or Codex in `%LOCALAPPDATA%\EwerBrowser\chat` (`~/.local/share/ewer-browser/chat` on Linux) with the Ewer Browser tools and the [local MCP servers](#local-mcp-servers) you turned on. This mode turns off the shell and gives Codex read permissions. In both modes, Codex gets an explicit MCP configuration and `--ignore-user-config`. **Stop** ends the turn's process tree, including a CLI started through an npm `.cmd` launcher.
+
+### Questions
+
+In a panel chat, the agent has one more tool, `ask_user`. When a choice is yours, the agent calls it and the panel shows the question with its options: pick one or several and choose **Send answer**, or **Skip**. The turn waits up to 30 minutes. Whether an agent asks is the model's decision; you can tell it to. Other MCP clients are not offered the tool.
 
 ### Code in a workspace
 
@@ -80,11 +84,14 @@ Open a step in the log to see file edits, commands, output, exit codes and brows
 
 Cursor works only in a workspace: it has no option that limits it to the browser tools. It runs with `--force` and without Cursor's sandbox.
 
-Cursor keeps its own setup. It reads your MCP servers, rules, commands, skills, plugins and permission settings, and its chats are saved with Cursor's other chats. Ewer Browser adds its browser tools as a plugin that exists for one turn. Cursor has no option for system instructions, so the first message of a chat carries them.
+Ewer Browser keeps one Cursor process per workspace, using the Agent Client Protocol server of Cursor CLI (`cursor-agent acp`, a command its help does not list, so an update of Cursor could change it). It starts while you are still typing and closes after 10 minutes without a message, so only the first message after a pause can wait for Cursor to start. **Stop** ends the process and everything it started; the next message starts it again and reopens the conversation.
 
-- **Models** come from `cursor-agent models`. Models that differ only in thinking level appear as one, with the level under **Thinking**. Your choice also becomes Cursor CLI's default model. Which models you can use depends on your Cursor plan.
-- **MCP servers** shows the servers in `.cursor/mcp.json` of the folder and of your home, with the state Cursor reports. A switch runs `cursor-agent mcp enable` or `disable`, so it changes Cursor's setting for this folder, also in its terminal. Listing the states starts the servers that are on. Servers that come from Cursor plugins are used but not listed. Remove any server named `ewer-browser` from Cursor's configuration, or turn it off, so the agent keeps one browser session.
-- **Commands and skills** from the `.cursor`, `.claude`, `.agents` and `.codex` folders appear in the `/` menu. Cursor expands them itself. A `/name` in a tab title or page address is neutralised and starts nothing.
+Cursor keeps its own setup. It reads your MCP servers, rules, commands, skills, plugins and permission settings. Each chat's session receives the browser tools, which work only while a turn of that chat runs. Cursor has no option for system instructions, so the first message of a chat carries them. A chat started with an earlier version of Ewer Browser begins a new Cursor conversation.
+
+- **Models** come from Cursor, with the thinking level under **Thinking**. Other model settings, such as fast mode and context size, keep Cursor's defaults. Your choice also becomes Cursor CLI's default model. Which models you can use depends on your Cursor plan.
+- **Plans and permissions.** When Cursor proposes a plan or asks for a permission, the panel shows a card. Cursor CLI 2026.11.30 did not offer its own question tool to the model in our checks; questions come through [`ask_user`](#questions).
+- **MCP servers** shows the servers in `.cursor/mcp.json` of the folder and of your home, with the state Cursor reports. A switch runs `cursor-agent mcp enable` or `disable`, so it changes Cursor's setting for this folder, also in its terminal. Listing the states starts the servers that are on. Servers that come from Cursor plugins are used but not listed. A switch restarts Cursor, so it applies to your next message. Remove any server named `ewer-browser` from Cursor's configuration, or turn it off, so the agent keeps one browser session.
+- **Commands and skills** from the `.cursor`, `.claude`, `.agents` and `.codex` folders appear in the `/` menu. A command must start the message; Ewer Browser fills in its `$ARGUMENTS` and sends its text. Cursor expands skills itself. A `/name` in a tab title or page address is neutralised and starts nothing.
 - `/model`, `/effort`, `/new`, `/clear`, `/resume` (chat history) and `/mcp` work in the panel. Commands that only exist in Cursor's terminal, such as `/summarize` and `/plan`, are refused.
 
 **Prompt injection risk:** every server that is on in Cursor, and Cursor's shell and file tools, can be used without approval prompts while the agent reads web pages. Use Cursor with pages you trust.
@@ -161,6 +168,7 @@ Run these checks from the repository:
 - `node --test tests/workspace-worker.test.mjs` tests worker coordination.
 - `node --test tests/library-worker.test.mjs` tests chat history, MCP consent and skill commands.
 - `node --test tests/cursor-worker.test.mjs` tests the panel's side of a Cursor chat.
+- `node --test tests/markdown.test.mjs` tests how replies are formatted.
 - `node preview-popup.mjs` and `node preview-panel.mjs` render the popup and panel in headless Chromium with fixture data, check layout and behavior, and save screenshots to `target/verification`.
 - `node --test tests/browser.test.mjs` runs the extension in headless Chromium against local pages.
 - `node verify-linux.mjs` (Linux, after `cargo build`) installs into a temporary home and runs headless Chromium, the installed extension and host, and a fake Cursor CLI that uses the browser tools.
