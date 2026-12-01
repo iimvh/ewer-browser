@@ -17,3 +17,5 @@
 /apps/site/.vercel/
 .vercel
 .env*
+# Transcripts of tools/eval/run.mjs hold local paths.
+/tools/eval/runs/

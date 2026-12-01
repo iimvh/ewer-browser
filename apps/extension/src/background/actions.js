@@ -1,4 +1,5 @@
 import {drawPointer, cursorPosition, mutationAge, showControlIndicator, removeOverlays} from './cursor.js';
+import {harvest, summarize} from './collect.js';
 
 const attached = new Map();
 const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
@@ -709,6 +710,78 @@ export async function act(tabId,name,args,signal) {
   }
 }
 
+// Stays under the host's 45 s deadline.
+const COLLECT_TIME = 36000;
+async function collect(tabId,state,args) {
+  const started=Date.now(), maxPages=args.max_pages||30;
+  const all=[], visited=new Set();
+  // Records of the open page by text. The largest number seen at once survives lists that
+  // drop old rows, and keeps real duplicates.
+  let skippedHere=0, skipped=0;
+  let here=new Map(), lock=null, header=null, declared=null, pages=1, quiet=0, stop='', natural=false;
+  const merge=found=>{
+    lock??=found.lock; header??=found.header; declared??=found.declared;
+    skippedHere=Math.max(skippedHere,found.skipped);
+    const counts=new Map();
+    for (const r of found.records) {
+      const entry=counts.get(r.text)??{n:0,cells:r.cells};
+      entry.n++; counts.set(r.text,entry);
+    }
+    let added=0;
+    for (const [text,entry] of counts) {
+      const before=here.get(text)?.n??0;
+      if (entry.n>before) { added+=entry.n-before; here.set(text,entry); }
+    }
+    return added;
+  };
+  const flush=()=>{ skipped+=skippedHere; skippedHere=0; for (const [text,{n,cells}] of here) for (let i=0; i<n; i++) all.push({text,cells,page:pages}); here=new Map(); };
+  await caption(tabId,state,'Collect items');
+  await ready(tabId,state);
+  const start=(await pageInfo(tabId,state)).url;
+  while (true) {
+    if (state.signal?.aborted) throw Error('Browser control stopped.');
+    const found=await evaluate(tabId,state,harvest,lock);
+    merge(found);
+    if (!lock) throw Error('No list or table with repeated items on this page.');
+    if (Date.now()-started>COLLECT_TIME) { stop='time limit reached'; break; }
+    if (found.next) {
+      if (visited.has(found.next)) { stop='the Next link leads to a page already read'; natural=true; break; }
+      if (pages>=maxPages) { stop='max_pages reached'; break; }
+      visited.add(found.next);
+      flush();
+      const since=Date.now();
+      const result=await navigateTo(tabId,found.next);
+      await currentFrame(tabId,result.loaderId);
+      await settle(tabId,state,since);
+      await ready(tabId,state);
+      pages++;
+      continue;
+    }
+    const since=Date.now();
+    await evaluate(tabId,state,harvest,lock,found.more?'more':'scroll');
+    await wait(500);
+    await settle(tabId,state,since);
+    const added=merge(await evaluate(tabId,state,harvest,lock));
+    if (added) { quiet=0; continue; }
+    if (++quiet>=(found.more?1:2)) {
+      stop=found.more?'the Load more button added nothing':visited.size?'no further Next link':'scrolling added nothing';
+      natural=true;
+      break;
+    }
+  }
+  flush();
+  const set=lock.child+' inside '+lock.parent;
+  // A second call must see the whole list again, so leave the tab where the list begins.
+  if (visited.size) {
+    const since=Date.now();
+    const result=await navigateTo(tabId,start);
+    await currentFrame(tabId,result.loaderId);
+    await settle(tabId,state,since);
+  }
+  state.outline=null; state.last=null;
+  return message('The tab is on the page where the list starts: '+start+'\n'+summarize({records:all,header,pages,stop,natural,declared,set,skipped},args));
+}
+
 async function runAction(tabId,state,name,args) {
   // Values typed into fields and focus changes do not mutate the DOM, so writes always re-read.
   if (!['snapshot','scroll','screenshot'].includes(name)) state.outline=null;
@@ -773,6 +846,7 @@ async function runAction(tabId,state,name,args) {
     await settle(tabId,state,since);
     return report(tabId,state,'Scrolled.',true);
   }
+  if (name==='collect') return collect(tabId,state,args);
   if (name==='screenshot') {
     const {data}=await command(tabId,'Page.captureScreenshot',{format:'jpeg',quality:80,captureBeyondViewport:false});
     if (data.length>7*1024*1024) throw Error('Screenshot exceeds the transport limit.');

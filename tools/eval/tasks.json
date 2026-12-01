@@ -1,0 +1,10 @@
+{
+  "quotes": "On https://quotes.toscrape.com, count the quotes by Albert Einstein across all pages of the site. Report: 1) the count, 2) the page numbers on which they appear.",
+  "scroll": "Open https://quotes.toscrape.com/scroll, where more quotes appear as you scroll. Report: 1) the total number of quotes once all have loaded, 2) how many of them are by J.K. Rowling.",
+  "loadmore": "Open https://webscraper.io/test-sites/e-commerce/more/computers/laptops. Considering every laptop the page or its pages can show, report: 1) the total number of laptops, 2) how many cost more than $1000, 3) the name and price of the most expensive one.",
+  "laptops": "Open https://webscraper.io/test-sites/e-commerce/static/computers/laptops. Considering every laptop the page or its pages can show, report: 1) the total number of laptops, 2) how many cost more than $1000, 3) the name and price of the most expensive one.",
+  "fiction": "On https://books.toscrape.com open the Fiction category. Across all of its pages, report: 1) the number of books, 2) how many cost more than £50, 3) the cheapest book and its price.",
+  "range": "Open https://en.wikipedia.org/wiki/List_of_countries_by_population_(United_Nations). List every country in the table whose 2023 population is between 50,000,000 and 60,000,000, with its 2023 population.",
+  "catalog": "On https://books.toscrape.com open the Travel category. Report: 1) how many books it lists, 2) the cheapest book and its price, 3) the price of 'The Hobbit' in this category.",
+  "wiki": "Open https://en.wikipedia.org/wiki/List_of_countries_by_population_(United_Nations). Report: 1) the 2023 population of Vietnam, 2) the country in the table row directly above Vietnam and its 2023 population, 3) the country in the row directly below Vietnam and its 2023 population."
+}
