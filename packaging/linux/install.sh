@@ -3,15 +3,16 @@
 set -euo pipefail
 source_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$source_dir/deployment.sh"
+find_layout "$source_dir"
 
 binary="$source_dir/ewer-browser"
 if [ ! -f "$binary" ]; then
-    [ -f "$source_dir/Cargo.toml" ] || die 'Extract the complete release archive first.'
+    $in_source || die 'Extract the complete release archive first.'
     command -v cargo >/dev/null || die 'This folder is the source code. Download the release archive, or install Rust and run install.sh again.'
-    (cd "$source_dir" && cargo build --release --locked)
-    binary="${CARGO_TARGET_DIR:-$source_dir/target}/release/ewer-browser"
+    (cd "$root_dir" && cargo build --release --locked)
+    binary="${CARGO_TARGET_DIR:-$root_dir/target}/release/ewer-browser"
 fi
-origin=$(extension_origin "$source_dir/extension/manifest.json")
+origin=$(extension_origin "$extension_dir/manifest.json")
 
 root="$(data_home)/ewer-browser"
 app="$root/app"
@@ -60,8 +61,9 @@ rm -rf -- "$stage"
 mkdir "$stage"
 cp -- "$binary" "$stage/ewer-browser"
 chmod 700 "$stage/ewer-browser"
-for file in README.md deployment.sh install.sh uninstall.sh; do cp -- "$source_dir/$file" "$stage/$file"; done
-cp -R -- "$source_dir/extension" "$stage/extension"
+cp -- "$root_dir/README.md" "$stage/README.md"
+for file in deployment.sh install.sh uninstall.sh; do cp -- "$source_dir/$file" "$stage/$file"; done
+cp -R -- "$extension_dir" "$stage/extension"
 # Chrome started from the desktop does not read the shell profile, so the host keeps the PATH
 # of this install to find the agent CLIs and what they run, such as Node.
 {

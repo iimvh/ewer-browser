@@ -20,7 +20,7 @@ const artifacts = resolve('target','verification');
 await mkdir(artifacts, {recursive:true});
 const {key} = JSON.parse(await readFile(join(ext,'manifest.json'),'utf8'));
 const extensionId = createHash('sha256').update(Buffer.from(key,'base64')).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));
-const popupUrl = 'chrome-extension://' + extensionId + '/popup.html';
+const popupUrl = 'chrome-extension://' + extensionId + '/popup/popup.html';
 const listener = createServer().listen(0,'127.0.0.1');
 await once(listener,'listening');
 const port = listener.address().port;
@@ -80,7 +80,7 @@ try {
     pending.set(seq,msg=>{clearTimeout(timer);msg.error?j(Error(msg.error.message)):r(msg.result)});
     socket.send(JSON.stringify({id:seq,method,params,sessionId}));
   });
-  const worker=await until(async()=>(await cdp('Target.getTargets')).targetInfos.find(t=>t.url===popupUrl.replace('popup.html','worker.js')),'Extension worker missing');
+  const worker=await until(async()=>(await cdp('Target.getTargets')).targetInfos.find(t=>t.url===popupUrl.replace('popup/popup.html','background/worker.js')),'Extension worker missing');
   const workerSession=(await cdp('Target.attachToTarget',{targetId:worker.targetId,flatten:true})).sessionId;
   const popupTarget=await cdp('Target.createTarget',{url:popupUrl});
   const popup=(await cdp('Target.attachToTarget',{...popupTarget,flatten:true})).sessionId;

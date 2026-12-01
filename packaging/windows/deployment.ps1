@@ -47,13 +47,30 @@ function Get-PayloadFiles($Directory) {
     }
 }
 
-function Copy-Payload($Source, $Destination, $Binary) {
+# The scripts run either from an extracted release, where everything they copy sits beside
+# them, or from packaging\windows in the source tree.
+function Get-Layout($ScriptDirectory) {
+    $root = [IO.Path]::GetFullPath((Join-Path $ScriptDirectory '..\..'))
+    $extension = Join-Path $root 'apps\extension\src'
+    $isSource = !(Test-Path -LiteralPath (Join-Path $ScriptDirectory 'ewer-browser.exe')) -and
+        (Test-Path -LiteralPath (Join-Path $root 'Cargo.toml')) -and
+        (Test-Path -LiteralPath (Join-Path $extension 'manifest.json'))
+    if (!$isSource) {
+        $root = $ScriptDirectory
+        $extension = Join-Path $ScriptDirectory 'extension'
+    }
+    [pscustomobject]@{ IsSource = $isSource; Root = $root; Readme = (Join-Path $root 'README.md'); Extension = $extension }
+}
+
+# Writes a release folder: the program, the README, the installer scripts and the extension.
+function Copy-Payload($Scripts, $Layout, $Destination, $Binary) {
     New-Item -Path $Destination -ItemType Directory -ErrorAction Stop | Out-Null
     Copy-Item -LiteralPath $Binary -Destination (Join-Path $Destination 'ewer-browser.exe')
-    foreach ($file in @('README.md', 'deployment.ps1', 'install.ps1', 'uninstall.ps1', 'mcp-config.example.json')) {
-        Copy-Item -LiteralPath (Join-Path $Source $file) -Destination $Destination
+    Copy-Item -LiteralPath $Layout.Readme -Destination $Destination
+    foreach ($file in @('deployment.ps1', 'install.ps1', 'uninstall.ps1', 'mcp-config.example.json')) {
+        Copy-Item -LiteralPath (Join-Path $Scripts $file) -Destination $Destination
     }
-    $extension = Join-Path $Source 'extension'
+    $extension = $Layout.Extension
     foreach ($entry in Get-PayloadFiles $extension) {
         $relative = $entry.FullName.Substring($extension.Length + 1)
         $target = Join-Path (Join-Path $Destination 'extension') $relative

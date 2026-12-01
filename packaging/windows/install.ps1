@@ -3,20 +3,21 @@
 param()
 . (Join-Path $PSScriptRoot 'deployment.ps1')
 
+$layout = Get-Layout $PSScriptRoot
 $binary = Join-Path $PSScriptRoot 'ewer-browser.exe'
 if (!(Test-Path -LiteralPath $binary -PathType Leaf)) {
-    if (!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Cargo.toml'))) { throw 'Extract the complete release ZIP first.' }
+    if (!$layout.IsSource) { throw 'Extract the complete release ZIP first.' }
     if (!(Get-Command cargo -ErrorAction SilentlyContinue)) {
         throw 'This folder is the source code. Download the release ZIP, or install Rust and run install.ps1 again.'
     }
-    Push-Location -LiteralPath $PSScriptRoot
+    Push-Location -LiteralPath $layout.Root
     try {
         & cargo +stable-x86_64-pc-windows-gnu build --release --locked
         if ($LASTEXITCODE -ne 0) { throw 'Rust release build failed.' }
     } finally { Pop-Location }
-    $binary = Join-Path $PSScriptRoot 'target\release\ewer-browser.exe'
+    $binary = Join-Path $layout.Root 'target\release\ewer-browser.exe'
 }
-$origin = Get-ExtensionOrigin (Join-Path $PSScriptRoot 'extension\manifest.json')
+$origin = Get-ExtensionOrigin (Join-Path $layout.Extension 'manifest.json')
 $null = Get-HostRegistration
 
 Assert-PlainPath $installRoot
@@ -64,7 +65,7 @@ try {
     if ($rules.Count -ne 1 -or $rules[0].IdentityReference -ne $sid -or $rules[0].AccessControlType -ne 'Allow') {
         throw "The token ACL must grant access only to the current user: $tokenPath"
     }
-    Copy-Payload $PSScriptRoot $stage $binary
+    Copy-Payload $PSScriptRoot $layout $stage $binary
     $exe = Join-Path $appPath 'ewer-browser.exe'
     Write-JsonFile (Join-Path $stage "$nativeHostName.json") ([ordered]@{
         name = $nativeHostName; description = 'Ewer Browser native host'; type = 'stdio'

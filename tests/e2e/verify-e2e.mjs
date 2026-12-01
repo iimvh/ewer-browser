@@ -266,10 +266,10 @@ await skill(join(workspace, '.claude', 'skills'), 'e2e-both', 'Workspace copy');
 await skill(join(codexHome, 'skills'), 'e2e-codex', 'Codex fixture skill');
 await skill(join(home, '.agents', 'skills'), 'e2e-shared', 'Shared agents skill');
 
-await cp(join(repo, 'extension'), extension, {recursive: true});
-const workerSource = await readFile(join(extension, 'worker.js'), 'utf8');
+await cp(join(repo, 'apps', 'extension', 'src'), extension, {recursive: true});
+const workerSource = await readFile(join(extension, 'background', 'worker.js'), 'utf8');
 assert(workerSource.includes("const HOST = 'dev.hackid.ewer_browser';"), 'host name line changed');
-await writeFile(join(extension, 'worker.js'), workerSource.replace("'dev.hackid.ewer_browser'", "'" + HOST + "'"));
+await writeFile(join(extension, 'background', 'worker.js'), workerSource.replace("'dev.hackid.ewer_browser'", "'" + HOST + "'"));
 const {key} = JSON.parse(await readFile(join(extension, 'manifest.json'), 'utf8'));
 const id = createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex').slice(0, 32)
   .replace(/[0-9a-f]/g, c => String.fromCharCode(97 + parseInt(c, 16)));
@@ -499,8 +499,8 @@ const expect = (condition, finding) => {
   return false;
 };
 async function openPopup() {
-  const {targetId} = await cdp('Target.createTarget', {url: base + 'popup.html'});
-  const session = await attach({targetId, url: base + 'popup.html'});
+  const {targetId} = await cdp('Target.createTarget', {url: base + 'popup/popup.html'});
+  const session = await attach({targetId, url: base + 'popup/popup.html'});
   await cdp('Emulation.setDeviceMetricsOverride', {width: 360, height: 520, deviceScaleFactor: 1, mobile: false}, session);
   await until(() => evaluate(session, 'document.querySelector("#toggle")?.disabled===false'), 'popup did not load');
   return {session, targetId};
@@ -575,7 +575,7 @@ try {
     if (message.id) { pending.get(message.id)?.(message); pending.delete(message.id); } else onEvent(message);
   };
   await cdp('Target.setDiscoverTargets', {discover: true, filter: [{}]});
-  await attach(await findTarget(base + 'worker.js', 'Extension worker missing'));
+  await attach(await findTarget(base + 'background/worker.js', 'Extension worker missing'));
 
   const first = (await targets()).find(t => t.type === 'page');
   const userTab = (await cdp('Target.attachToTarget', {targetId: first.targetId, flatten: true})).sessionId;
@@ -599,7 +599,7 @@ try {
 
   // -------------------------------------------------------------- side panel
   await click(popup.session, '#chat');
-  const panelTarget = await findTarget(base + 'panel.html', 'Open agent chat did not open the side panel');
+  const panelTarget = await findTarget(base + 'panel/panel.html', 'Open agent chat did not open the side panel');
   panel = await attach(panelTarget);
   await until(() => ui('typeof chat === "object" && !!chat && document.body.classList.contains("online")'), 'panel did not connect');
   await cdp('Emulation.setDeviceMetricsOverride', {width: 376, height: 720, deviceScaleFactor: 1, mobile: false}, panel);
@@ -957,7 +957,7 @@ try {
   await until(() => spawned().length === 0, 'processes survived the final Disconnect', 15000);
 
   // The error watch must see an error before its silence means anything.
-  const worker = await attach(await findTarget(base + 'worker.js', 'Extension worker missing'));
+  const worker = await attach(await findTarget(base + 'background/worker.js', 'Extension worker missing'));
   for (const session of [worker, panel, popup.session]) await evaluate(session, 'console.error("e2e-canary"); 1');
   await until(() => consoleProblems.filter(p => p.includes('e2e-canary')).length === 3, 'the console watch missed a canary', 5000);
   const errors = [...new Set(consoleProblems.filter(p => !p.includes('e2e-canary')))];

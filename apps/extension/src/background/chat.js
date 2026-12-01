@@ -984,7 +984,7 @@ async function act(request, port) {
 }
 
 chrome.runtime.onConnect.addListener(port => {
-  if (port.name !== 'chat' || port.sender?.id !== chrome.runtime.id || port.sender?.url !== chrome.runtime.getURL('panel.html')) return;
+  if (port.name !== 'chat' || port.sender?.id !== chrome.runtime.id || port.sender?.url !== chrome.runtime.getURL('panel/panel.html')) return;
   panels.add(port);
   port.onDisconnect.addListener(() => {
     panels.delete(port);

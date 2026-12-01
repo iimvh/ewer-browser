@@ -19,10 +19,10 @@ async function fixture({workspaceId = 'ws', agent = 'cursor'} = {}) {
   let onConnect, onMessage;
   globalThis.chrome = {runtime: {id: 'test', getURL: path => path, onConnect: {addListener: fn => { onConnect = fn; }}},
     storage: {local: {get: async () => structuredClone(data), set: async values => Object.assign(data, structuredClone(values)), remove: async () => {}}}};
-  const chat = await import('../extension/chat.js?cursor=' + ++serial);
+  const chat = await import('../src/background/chat.js?cursor=' + ++serial);
   const packets = [], messages = [];
   chat.setupChat({connected: () => true, post: packet => (packets.push(packet), true), end: async () => {}, context: async () => ''});
-  onConnect({name: 'chat', sender: {id: 'test', url: 'panel.html'}, onMessage: {addListener: fn => { onMessage = fn; }},
+  onConnect({name: 'chat', sender: {id: 'test', url: 'panel/panel.html'}, onMessage: {addListener: fn => { onMessage = fn; }},
     onDisconnect: {addListener() {}}, postMessage: message => messages.push(structuredClone(message))});
   const latest = action => packets.findLast(p => p.action === action);
   const request = async (action, props = {}) => { await onMessage({action, ...props}); await settle(); };

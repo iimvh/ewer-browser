@@ -3,19 +3,21 @@
 set -euo pipefail
 source_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$source_dir/deployment.sh"
-cd "$source_dir"
-extension_origin extension/manifest.json >/dev/null
-version=$(sed -n 's/^ *"version": *"\([0-9.]*\)".*/\1/p' extension/manifest.json)
+find_layout "$source_dir"
+$in_source || die 'Run package.sh from the source tree.'
+cd "$root_dir"
+extension_origin "$extension_dir/manifest.json" >/dev/null
+version=$(sed -n 's/^ *"version": *"\([0-9.]*\)".*/\1/p' "$extension_dir/manifest.json")
 [[ $version =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || die 'Invalid extension version.'
 # Panic messages carry source paths. Replace this computer's folders in them, so the release
 # does not name the account or the project folder. The last matching rule wins.
 cargo_home=${CARGO_HOME:-$HOME/.cargo}
 rustup_home=${RUSTUP_HOME:-$HOME/.rustup}
-target_dir=${CARGO_TARGET_DIR:-$source_dir/target}
+target_dir=${CARGO_TARGET_DIR:-$root_dir/target}
 flags=()
 if [ -n "${CARGO_ENCODED_RUSTFLAGS:-}" ]; then IFS=$'\x1f' read -r -a flags <<< "$CARGO_ENCODED_RUSTFLAGS"
 elif [ -n "${RUSTFLAGS:-}" ]; then read -r -a flags <<< "$RUSTFLAGS"; fi
-for remap in "$HOME=home" "$cargo_home=cargo" "$rustup_home=rustup" "$source_dir=ewer-browser" "$target_dir=target"; do
+for remap in "$HOME=home" "$cargo_home=cargo" "$rustup_home=rustup" "$root_dir=ewer-browser" "$target_dir=target"; do
     flags+=("--remap-path-prefix=$remap")
 done
 # Cargo separates encoded flags with U+001F, which allows spaces in the paths.
@@ -28,8 +30,9 @@ trap 'rm -rf -- "$stage"' EXIT
 rm -rf -- "$stage"
 mkdir -p "$stage/payload"
 payload="$stage/payload"
-cp -- "$target_dir/release/ewer-browser" README.md deployment.sh install.sh uninstall.sh "$payload/"
-cp -R -- extension "$payload/extension"
+cp -- "$target_dir/release/ewer-browser" README.md "$source_dir/deployment.sh" "$source_dir/install.sh" \
+    "$source_dir/uninstall.sh" "$payload/"
+cp -R -- "$extension_dir" "$payload/extension"
 chmod -R u=rwX,go=rX "$payload"
 chmod 755 "$payload/ewer-browser" "$payload/install.sh" "$payload/uninstall.sh"
 (cd "$payload" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | tr '\n' '\0' | xargs -0 sha256sum > ../SHA256SUMS.txt)

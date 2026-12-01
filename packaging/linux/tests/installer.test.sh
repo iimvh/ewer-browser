@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs install.sh and uninstall.sh against disposable home folders. Needs a built binary.
-# Usage: tests/installer.test.sh [path to ewer-browser]
+# Usage: packaging/linux/tests/installer.test.sh [path to ewer-browser]
 set -uo pipefail
-repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
+scripts="$repo/packaging/linux"
 binary=${1:-$repo/target/debug/ewer-browser}
 [ -x "$binary" ] || { echo "Build the program first: $binary" >&2; exit 1; }
 work=$(mktemp -d)
@@ -14,8 +15,8 @@ check() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; failed=$((fail
 release="$work/release"
 mkdir -p "$release"
 cp -- "$binary" "$release/ewer-browser"
-cp -- "$repo/README.md" "$repo/deployment.sh" "$repo/install.sh" "$repo/uninstall.sh" "$release/"
-cp -R -- "$repo/extension" "$release/extension"
+cp -- "$repo/README.md" "$scripts/deployment.sh" "$scripts/install.sh" "$scripts/uninstall.sh" "$release/"
+cp -R -- "$repo/apps/extension/src" "$release/extension"
 
 new_home() {
     home="$work/$1/Dự án 'có' dấu"
@@ -64,5 +65,30 @@ check 'does not uninstall a folder it does not own' '! run uninstall.sh && [ -f 
 new_home linked
 mkdir -p "$home/.local/share" "$work/elsewhere" && ln -s "$work/elsewhere" "$root"
 check 'refuses a linked installation folder' '! run install.sh && [ -z "$(ls -A "$work/elsewhere")" ]'
+
+# A release folder that lost its program is not taken for the source tree.
+new_home broken
+mv "$release/ewer-browser" "$work/program"
+check 'a release without the program asks for the whole archive' '! run install.sh && grep -q "Extract the complete release archive" "$work/log"'
+mv "$work/program" "$release/ewer-browser"
+
+# The source tree builds in its root and installs a flat app folder. A stand-in cargo copies
+# the built program.
+source="$work/source"
+mkdir -p "$source/packaging/linux" "$source/apps/extension" "$work/tools"
+cp -- "$scripts/deployment.sh" "$scripts/install.sh" "$scripts/uninstall.sh" "$source/packaging/linux/"
+cp -R -- "$repo/apps/extension/src" "$source/apps/extension/src"
+cp -- "$repo/README.md" "$source/"
+: > "$source/Cargo.toml"
+printf '#!/bin/sh
+mkdir -p target/release && cp "%s" target/release/ewer-browser
+' "$(readlink -f "$binary")" > "$work/tools/cargo"
+chmod 755 "$work/tools/cargo"
+run_source() {
+    env -u XDG_DATA_HOME -u XDG_CONFIG_HOME -u CHROME_CONFIG_HOME -u CARGO_TARGET_DIR HOME="$home" PATH="$work/tools:$PATH"         bash "$source/packaging/linux/$1" >"$work/log" 2>&1
+}
+new_home source
+check 'the source tree builds and installs' 'run_source install.sh && [ -x "$root/app/ewer-browser" ] && [ -f "$root/app/README.md" ] && [ -f "$root/app/extension/manifest.json" ] && [ -f "$root/app/extension/background/worker.js" ]'
+check 'the source tree uninstalls' 'run_source uninstall.sh && [ ! -e "$root" ]'
 
 [ "$failed" -eq 0 ] || { echo "$failed failed"; cat "$work/log"; exit 1; }

@@ -12,6 +12,19 @@ data_home() {
     esac
 }
 
+# The scripts run either from an extracted release, where everything they copy sits beside
+# them, or from packaging/linux in the source tree. Takes the script folder; sets in_source,
+# root_dir (README, Cargo.toml) and extension_dir.
+find_layout() {
+    local root
+    root=$(cd "$1/../.." && pwd)
+    if [ ! -f "$1/ewer-browser" ] && [ -f "$root/Cargo.toml" ] && [ -f "$root/apps/extension/src/manifest.json" ]; then
+        in_source=true root_dir=$root extension_dir="$root/apps/extension/src"
+    else
+        in_source=false root_dir=$1 extension_dir="$1/extension"
+    fi
+}
+
 # The folders where Chrome and Chromium look up native hosts.
 browser_folders() {
     local config="${CHROME_CONFIG_HOME:-${XDG_CONFIG_HOME:-${HOME:?HOME is not set}/.config}}"

@@ -42,7 +42,7 @@ try {
     const fake = `window.chrome = {runtime:{sendMessage:async () => (${JSON.stringify({status, sessions})})}, windows:{getCurrent:async () => ({id:1})}, sidePanel:${error ? '{}' : '{open:async () => {}}'}}`;
     const {identifier} = await page('Page.addScriptToEvaluateOnNewDocument', {source: fake});
     await page('Emulation.setDeviceMetricsOverride', {width:360, height:700, deviceScaleFactor:2, mobile:false});
-    await page('Page.navigate', {url:pathToFileURL(join(root, 'extension', 'popup.html')).href});
+    await page('Page.navigate', {url:pathToFileURL(join(root, 'apps', 'extension', 'src', 'popup', 'popup.html')).href});
     for (let i = 0; i < 100 && !(await evaluate('document.readyState === "complete" && document.querySelector("#status")?.textContent === ' + JSON.stringify(status === 'Offline' ? 'Not connected' : status))); i++) await wait(50);
     assert.equal(await evaluate('document.querySelector("#status").textContent'), status === 'Offline' ? 'Not connected' : status);
     if (error) await evaluate('document.querySelector("#chat").click()');

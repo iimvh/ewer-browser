@@ -1,6 +1,6 @@
 // Publish the newest Windows and Linux releases to the product page. Checks that the releases
-// name neither this account nor this project folder, then writes site/downloads (both release
-// archives, an extension-only ZIP and SHA256SUMS.txt) and site/release.json. Safe to run again.
+// name neither this account nor this project folder, then writes apps/site/downloads (both release
+// archives, an extension-only ZIP and SHA256SUMS.txt) and apps/site/release.json. Safe to run again.
 // Usage: node tools/release/site-release.mjs [release.zip release.tar.gz]   (default: newest in target/dist)
 //        node tools/release/site-release.mjs --scan <file>...  (only search files or archives for local names)
 // On a build server (CI set) only folder paths are searched for: its account and computer
@@ -15,7 +15,7 @@ import {gunzipSync, inflateRawSync} from 'node:zlib';
 
 const root = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const dist = join(root, 'target', 'dist');
-const site = join(root, 'site');
+const site = join(root, 'apps', 'site');
 // The extension's native host name is public and fixed: renaming it breaks installations.
 // It is left out of the account-name search only, and the number of places is printed.
 const hostName = 'dev.hackid.ewer_browser';
@@ -173,8 +173,8 @@ async function main(args) {
     console.log('PASS no local names in', files.length, 'file(s)');
     return;
   }
-  const windows = args[0] ? resolve(args[0]) : await newestRelease(/^ewer-browser-windows-x64-.+\.zip$/, 'package.ps1');
-  const linux = args[1] ? resolve(args[1]) : await newestRelease(/^ewer-browser-linux-x64-.+\.tar\.gz$/, 'package.sh');
+  const windows = args[0] ? resolve(args[0]) : await newestRelease(/^ewer-browser-windows-x64-.+\.zip$/, 'packaging/windows/package.ps1');
+  const linux = args[1] ? resolve(args[1]) : await newestRelease(/^ewer-browser-linux-x64-.+\.tar\.gz$/, 'packaging/linux/package.sh');
   const zip = await verified(windows);
   const archive = await verified(linux);
   const entries = unzip(zip);

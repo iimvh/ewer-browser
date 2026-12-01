@@ -24,7 +24,7 @@ class Node {
   setAttribute(name, value) { this.attributes[name] = value; }
 }
 const context = vm.createContext({document: {createElement: tag => new Node(tag)}});
-vm.runInContext(await readFile(new URL('../extension/markdown.js', import.meta.url), 'utf8') + ';globalThis.render = markdown;', context);
+vm.runInContext(await readFile(new URL('../src/panel/markdown.js', import.meta.url), 'utf8') + ';globalThis.render = markdown;', context);
 
 // HTML-like text of what was built; attributes only where they matter.
 const show = node => 'text' in node ? node.text.replace(/</g, '&lt;') : (() => {

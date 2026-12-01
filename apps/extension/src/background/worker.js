@@ -380,7 +380,7 @@ chrome.runtime.onStartup.addListener(async () => {
   if ((await chrome.storage.local.get('enabled')).enabled) start();
 });
 chrome.runtime.onMessage.addListener((request, sender, reply) => {
-  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup.html')) return;
+  if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('popup/popup.html')) return;
   (async () => {
     if (request.action === 'connect') {
       await stopping;

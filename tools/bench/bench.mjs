@@ -13,11 +13,11 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from '../lib/test-chromium.mjs';
 
 const home = join(process.env.LOCALAPPDATA, 'EwerBrowser');
-const ext = resolve(process.argv[2] || fileURLToPath(new URL('../../extension', import.meta.url))), exe = join(home, 'app', 'ewer-browser.exe');
+const ext = resolve(process.argv[2] || fileURLToPath(new URL('../../apps/extension/src', import.meta.url))), exe = join(home, 'app', 'ewer-browser.exe');
 const profile = await mkdtemp(join(tmpdir(), 'ewer-bench-'));
 const {key} = JSON.parse(await readFile(join(ext,'manifest.json'),'utf8'));
 const extensionId = createHash('sha256').update(Buffer.from(key,'base64')).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));
-const popupUrl = 'chrome-extension://' + extensionId + '/popup.html';
+const popupUrl = 'chrome-extension://' + extensionId + '/popup/popup.html';
 const l = createServer().listen(0,'127.0.0.1'); await once(l,'listening'); const port=l.address().port; await new Promise(r=>l.close(r));
 const env = {...process.env, EWER_BROWSER_PORT:String(port), EWER_BROWSER_TOKEN:randomBytes(32).toString('hex')};
 const browser = spawn(chromium, ['--headless=new','--window-size=1280,800','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',
@@ -37,7 +37,7 @@ try {
   const pend=new Map(); let id=0;
   socket.onmessage=e=>{const m=JSON.parse(e.data);pend.get(m.id)?.(m);pend.delete(m.id)};
   cdp=(method,params={},sessionId)=>new Promise((r,j)=>{const s=++id;pend.set(s,m=>m.error?j(Error(m.error.message)):r(m.result));socket.send(JSON.stringify({id:s,method,params,sessionId}))});
-  await until(async()=>(await cdp('Target.getTargets')).targetInfos.find(t=>t.url===popupUrl.replace('popup.html','worker.js')),'worker missing');
+  await until(async()=>(await cdp('Target.getTargets')).targetInfos.find(t=>t.url===popupUrl.replace('popup/popup.html','background/worker.js')),'worker missing');
   const pt=await cdp('Target.createTarget',{url:popupUrl});
   const popup=(await cdp('Target.attachToTarget',{...pt,flatten:true})).sessionId;
   const ev=async x=>(await cdp('Runtime.evaluate',{expression:x,returnByValue:true,awaitPromise:true},popup)).result.value;

@@ -1,8 +1,11 @@
 # Runs install.ps1 and uninstall.ps1 against disposable installations under a temporary
 # LOCALAPPDATA. They register the native host in HKCU, so run this on an account without
 # Ewer Browser installed. Run it with powershell.exe and with pwsh.
-param([string]$Repo = (Split-Path $PSScriptRoot), [string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ('ewer-installer-' + [Guid]::NewGuid().ToString('N'))))
+param([string]$Repo = (Split-Path (Split-Path (Split-Path $PSScriptRoot))), [string]$Work = (Join-Path ([IO.Path]::GetTempPath()) ('ewer-installer-' + [Guid]::NewGuid().ToString('N'))))
 $ErrorActionPreference = 'Stop'
+$scripts = Join-Path $Repo 'packaging\windows'
+$extensionSource = Join-Path $Repo 'apps\extension\src'
+$payloadScripts = 'deployment.ps1', 'install.ps1', 'uninstall.ps1', 'mcp-config.example.json'
 # The scripts write HKCU. Refuse to run if a real installation registered the host.
 if (Test-Path 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\dev.hackid.ewer_browser') {
     throw 'A real Ewer Browser registration exists. Not running the test.'
@@ -34,7 +37,7 @@ function Add-File($Path) {
 
 function Invoke-Uninstall($Base) {
     $env:LOCALAPPDATA = $Base
-    try { & (Join-Path $Repo 'uninstall.ps1') 2>$null; return $null }
+    try { & (Join-Path $scripts 'uninstall.ps1') 2>$null; return $null }
     catch { return "$_" }
     finally { $env:LOCALAPPDATA = $realLocal }
 }
@@ -96,10 +99,9 @@ $hostKey = 'HKCU:\Software\Google\Chrome\NativeMessagingHosts\dev.hackid.ewer_br
 $viet = 'Nguy' + [char]0x1EC5 + 'n [x] ' + [char]0x0110 + [char]0x1EAF + 'k'
 $payload = Join-Path $Work "release $viet"
 New-Item -ItemType Directory -Force -Path $payload | Out-Null
-foreach ($file in 'README.md', 'deployment.ps1', 'install.ps1', 'uninstall.ps1', 'mcp-config.example.json') {
-    Copy-Item -LiteralPath (Join-Path $Repo $file) -Destination $payload
-}
-Copy-Item -LiteralPath (Join-Path $Repo 'extension') -Destination $payload -Recurse
+Copy-Item -LiteralPath (Join-Path $Repo 'README.md') -Destination $payload
+foreach ($file in $payloadScripts) { Copy-Item -LiteralPath (Join-Path $scripts $file) -Destination $payload }
+Copy-Item -LiteralPath $extensionSource -Destination (Join-Path $payload 'extension') -Recurse
 # A stand-in executable that can keep running, like a connected host.
 Copy-Item -LiteralPath (Join-Path $env:SystemRoot 'System32\PING.EXE') -Destination (Join-Path $payload 'ewer-browser.exe')
 $shellPath = (Get-Process -Id $PID).Path
@@ -200,15 +202,42 @@ try {
         Check "Windows PowerShell started under pwsh uninstalls ($($run.Text))" ($run.Code -eq 0 -and !(Test-Path -LiteralPath $root))
     }
 
+    # A release folder that lost its program is not taken for the source tree.
+    $broken = Join-Path $Work "broken $viet"
+    Copy-Item -LiteralPath $payload -Destination $broken -Recurse
+    Remove-Item -LiteralPath (Join-Path $broken 'ewer-browser.exe')
+    $run = Invoke-Script (Join-Path $broken 'install.ps1') $base
+    Check "release without the program asks for the whole archive ($($run.Text))" ($run.Code -ne 0 -and
+        $run.Text -match 'Extract the complete release ZIP')
+
     # A source download without Rust says what to do.
     $source = Join-Path $Work "source $viet"
-    Copy-Item -LiteralPath $payload -Destination $source -Recurse
-    Remove-Item -LiteralPath (Join-Path $source 'ewer-browser.exe')
+    $sourceScripts = Join-Path $source 'packaging\windows'
+    [IO.Directory]::CreateDirectory($sourceScripts) | Out-Null
+    [IO.Directory]::CreateDirectory((Join-Path $source 'apps\extension')) | Out-Null
+    Copy-Item -LiteralPath $extensionSource -Destination (Join-Path $source 'apps\extension\src') -Recurse
+    foreach ($file in $payloadScripts) { Copy-Item -LiteralPath (Join-Path $scripts $file) -Destination $sourceScripts }
+    Copy-Item -LiteralPath (Join-Path $Repo 'README.md') -Destination $source
     [IO.File]::WriteAllText((Join-Path $source 'Cargo.toml'), '')
     $realPath = $env:PATH
     $env:PATH = Join-Path $env:SystemRoot 'System32'
-    try { $run = Invoke-Script (Join-Path $source 'install.ps1') $base } finally { $env:PATH = $realPath }
+    try { $run = Invoke-Script (Join-Path $sourceScripts 'install.ps1') $base } finally { $env:PATH = $realPath }
     Check "source install without Rust points to the release ($($run.Text))" ($run.Code -ne 0 -and $run.Text -match 'release ZIP')
+
+    # With Rust, the source install builds in the root and installs a flat app folder. A
+    # stand-in cargo writes the program.
+    $tools = Join-Path $Work 'tools'
+    New-Item -ItemType Directory -Force -Path $tools | Out-Null
+    [IO.File]::WriteAllText((Join-Path $tools 'cargo.cmd'),
+        "@echo off`r`nmkdir target\release`r`ncopy /y `"%SystemRoot%\System32\PING.EXE`" target\release\ewer-browser.exe >nul`r`n")
+    $env:PATH = "$tools;" + (Join-Path $env:SystemRoot 'System32')
+    try { $run = Invoke-Script (Join-Path $sourceScripts 'install.ps1') $base } finally { $env:PATH = $realPath }
+    $app = Join-Path $root 'app'
+    $missing = @('ewer-browser.exe', 'README.md', 'install.ps1', 'uninstall.ps1', 'deployment.ps1',
+        'extension\manifest.json', 'extension\background\worker.js' | Where-Object { !(Test-Path -LiteralPath (Join-Path $app $_)) })
+    Check "source install builds and installs ($($run.Text))" ($run.Code -eq 0 -and $missing.Count -eq 0)
+    $run = Invoke-Script (Join-Path $sourceScripts 'uninstall.ps1') $base
+    Check "uninstall from the source tree works ($($run.Text))" ($run.Code -eq 0 -and !(Test-Path -LiteralPath $root))
 } finally {
     Stop-Installed
     if (Test-Path -LiteralPath $hostKey) {

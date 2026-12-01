@@ -31,8 +31,9 @@ await writeFile(join(project, '.cursor', 'mcp.json'), JSON.stringify({mcpServers
 // Only what a desktop session would pass; the stand-ins are on PATH only while installing.
 const base = {HOME: home, LANG: 'C.UTF-8'};
 await cp(join(repo, 'target', 'debug', 'ewer-browser'), join(release, 'ewer-browser'));
-for (const file of ['README.md', 'deployment.sh', 'install.sh', 'uninstall.sh']) await cp(join(repo, file), join(release, file));
-await cp(join(repo, 'extension'), join(release, 'extension'), {recursive: true});
+await cp(join(repo, 'README.md'), join(release, 'README.md'));
+for (const file of ['deployment.sh', 'install.sh', 'uninstall.sh']) await cp(join(repo, 'packaging', 'linux', file), join(release, file));
+await cp(join(repo, 'apps', 'extension', 'src'), join(release, 'extension'), {recursive: true});
 execFileSync('bash', [join(release, 'install.sh')], {env: {...base, PATH: bin + ':' + process.env.PATH}, stdio: 'inherit'});
 
 const site = createServer((request, response) => response.end('<!doctype html><title>Shop</title><button>Greet</button>')).listen(0, '127.0.0.1');
@@ -82,13 +83,13 @@ try {
   };
   await until(async () => (await cdp('Target.getTargets')).targetInfos.some(t => t.url.startsWith('chrome-extension://' + id)), 'extension');
 
-  const popup = await open('popup.html');
+  const popup = await open('popup/popup.html');
   await until(() => evaluate(popup, 'document.querySelector("#toggle").disabled === false'), 'popup');
   await evaluate(popup, 'document.querySelector("#toggle").click()');
   await until(() => evaluate(popup, 'document.querySelector("#status").textContent === "Connected"'), 'the popup did not connect');
   pass('Chromium finds the installed native host and connects');
 
-  const panel = await open('panel.html');
+  const panel = await open('panel/panel.html');
   const ui = expression => evaluate(panel, expression);
   const type = (selector, value) => ui(`(() => { const node = document.querySelector(${JSON.stringify(selector)});
     node.value = ${JSON.stringify(value)}; node.dispatchEvent(new Event('input')); })()`);

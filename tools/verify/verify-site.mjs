@@ -1,5 +1,5 @@
-// Checks the product page in site/ in headless Chromium, behind a local server that sends the
-// headers from site/vercel.json. Screenshots land in target/verification/site.
+// Checks the product page in apps/site/ in headless Chromium, behind a local server that sends the
+// headers from apps/site/vercel.json. Screenshots land in target/verification/site.
 // Usage: node tools/verify/verify-site.mjs          run the checks
 //        node tools/verify/verify-site.mjs --serve  preview the page at http://127.0.0.1:4173
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import {scan} from '../release/site-release.mjs';
 import {chromium} from '../lib/test-chromium.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const site = join(root, 'site');
+const site = join(root, 'apps', 'site');
 const out = join(root, 'target', 'verification', 'site');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const types = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -52,7 +52,7 @@ else await check();
 async function checkFiles() {
   const release = JSON.parse(await readFile(join(site, 'release.json'), 'utf8'));
   const html = await readFile(join(site, 'index.html'), 'utf8');
-  const manifest = JSON.parse(await readFile(join(root, 'extension', 'manifest.json'), 'utf8'));
+  const manifest = JSON.parse(await readFile(join(root, 'apps', 'extension', 'src', 'manifest.json'), 'utf8'));
   assert.equal(release.version, manifest.version);
   assert.equal(release.minimumChromeVersion, manifest.minimum_chrome_version);
   assert.deepEqual([...new Set([...html.matchAll(/data-field="chrome">(\d+)</g)].map(m => m[1]))], [manifest.minimum_chrome_version]);
@@ -85,7 +85,7 @@ async function checkFiles() {
     }
   }
   for (const name of ['Geist.woff2', 'GeistMono.woff2', 'Geist-OFL.txt', 'GeistMono-OFL.txt']) {
-    assert.equal(sha256(await readFile(join(site, 'fonts', name))), sha256(await readFile(join(root, 'extension', 'fonts', name))), name);
+    assert.equal(sha256(await readFile(join(site, 'fonts', name))), sha256(await readFile(join(root, 'apps', 'extension', 'src', 'shared', 'fonts', name))), name);
   }
   console.log('PASS install steps match the README, versions match the manifest, no local names, other sites or image metadata in', files.size, 'files');
   return release;

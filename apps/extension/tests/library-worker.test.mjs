@@ -20,13 +20,13 @@ async function fixture({supported = true, activeWorkspace = null, enabled = {}, 
       await save(values);
       Object.assign(data, structuredClone(values));
     }}}};
-  const chat = await import('../extension/chat.js?library=' + ++serial);
+  const chat = await import('../src/background/chat.js?library=' + ++serial);
   const packets = [], messages = [];
   let connected = true;
   const capabilities = {workspace: 1, workspaceAgents: ['claude', 'codex'], library: supported ? 1 : 0};
   chat.setupChat({connected: () => connected, post: packet => (packets.push(packet), true),
     end: async () => {}, context: async () => ''});
-  onConnect({name: 'chat', sender: {id: 'test', url: 'panel.html'},
+  onConnect({name: 'chat', sender: {id: 'test', url: 'panel/panel.html'},
     onMessage: {addListener: fn => { onMessage = fn; }}, onDisconnect: {addListener: () => {}},
     postMessage: message => messages.push(structuredClone(message))});
   const state = () => messages.findLast(m => m.type === 'state');

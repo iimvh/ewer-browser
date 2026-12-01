@@ -43,7 +43,7 @@ try {
   socket.onmessage=e=>{const m=JSON.parse(e.data); pending.get(m.id)?.(m); pending.delete(m.id)};
   cdp=(method,params={},sessionId)=>new Promise((r,j)=>{const s=++seq; pending.set(s,m=>m.error?j(Error(m.error.message)):r(m.result)); socket.send(JSON.stringify({id:s,method,params,sessionId}))});
   const open=async url=>{
-    await until(async()=>(await cdp('Target.getTargets')).targetInfos.some(t=>t.url===base+'worker.js'),'Extension worker missing');
+    await until(async()=>(await cdp('Target.getTargets')).targetInfos.some(t=>t.url===base+'background/worker.js'),'Extension worker missing');
     const target=await cdp('Target.createTarget',{url});
     return (await cdp('Target.attachToTarget',{...target,flatten:true})).sessionId;
   };
@@ -61,8 +61,8 @@ try {
   const userTab=(await cdp('Target.attachToTarget',{targetId:user.targetId,flatten:true})).sessionId;
   await cdp('Page.navigate',{url:'https://docs.rs/releases/search?query=serde'},userTab);
   await wait(2500);
-  await until(async()=>(await cdp('Target.getTargets')).targetInfos.some(t=>t.url===base+'worker.js'),'Extension worker missing');
-  const panelTarget=await cdp('Target.createTarget',{url:base+'panel.html',newWindow:true});
+  await until(async()=>(await cdp('Target.getTargets')).targetInfos.some(t=>t.url===base+'background/worker.js'),'Extension worker missing');
+  const panelTarget=await cdp('Target.createTarget',{url:base+'panel/panel.html',newWindow:true});
   const panel=(await cdp('Target.attachToTarget',{...panelTarget,flatten:true})).sessionId;
   await until(()=>evaluate(panel,'typeof windowId==="number"'),'panel did not load');
   await until(()=>evaluate(panel,'chrome.tabs.query({url:"https://docs.rs/*"}).then(([t])=>t && (windowId=t.windowId, true))'),'user tab not visible to the extension');
@@ -128,8 +128,8 @@ try {
   console.log('PASS stop ended the running turn');
 
   // Closing and reopening the panel keeps the conversation.
-  await cdp('Target.closeTarget',{targetId:(await cdp('Target.getTargets')).targetInfos.find(t=>t.url===base+'panel.html').targetId});
-  const again=await open(base+'panel.html');
+  await cdp('Target.closeTarget',{targetId:(await cdp('Target.getTargets')).targetInfos.find(t=>t.url===base+'panel/panel.html').targetId});
+  const again=await open(base+'panel/panel.html');
   await until(async()=>/tokio/i.test(await evaluate(again,'document.querySelector("#log").innerText')),'conversation lost after reopening');
   const shot=await cdp('Page.captureScreenshot',{format:'png'},again);
   await writeFile(join(artifacts,'chat-panel.png'),Buffer.from(shot.data,'base64'));
@@ -192,7 +192,7 @@ try {
 }
 
 async function verifyWorkspacePanel(open, evaluate) {
-  const panel = await open(base + 'panel.html');
+  const panel = await open(base + 'panel/panel.html');
   const evalPanel = expression => evaluate(panel, expression);
   const text = () => evalPanel('document.querySelector("#log").innerText');
   const size = width => cdp('Emulation.setDeviceMetricsOverride', {width, height: 704, deviceScaleFactor: 1, mobile: false}, panel);

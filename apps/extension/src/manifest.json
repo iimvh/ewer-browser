@@ -15,14 +15,14 @@
     "sidePanel"
   ],
   "action": {
-    "default_popup": "popup.html",
+    "default_popup": "popup/popup.html",
     "default_title": "Ewer Browser"
   },
   "background": {
-    "service_worker": "worker.js",
+    "service_worker": "background/worker.js",
     "type": "module"
   },
   "side_panel": {
-    "default_path": "panel.html"
+    "default_path": "panel/panel.html"
   }
 }

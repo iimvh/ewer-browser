@@ -12,8 +12,8 @@
 /preflight.json
 /skills-lock.json
 # Written by tools/release/site-release.mjs and by the Vercel CLI.
-/site/downloads/*.zip
-/site/downloads/*.tar.gz
-/site/.vercel/
+/apps/site/downloads/*.zip
+/apps/site/downloads/*.tar.gz
+/apps/site/.vercel/
 .vercel
 .env*

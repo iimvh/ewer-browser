@@ -1,4 +1,4 @@
-// Render the side panel (extension/panel.html) in headless Chromium without the extension:
+// Render the side panel (apps/extension/src/panel/panel.html) in headless Chromium without the extension:
 // a fake `chrome` stands in for the worker port, fixture states drive panel.js and sheets.js,
 // and screenshots of every design board and remaining state land in target/verification.
 // Usage: node tools/preview/preview-panel.mjs
@@ -15,10 +15,13 @@ import {chromium} from '../lib/test-chromium.mjs';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const out = join(root, 'target', 'verification');
 
-for (const file of ['extension/sheets.js', 'extension/markdown.js', 'extension/panel.js', 'extension/chat.js', 'tools/preview/preview-panel.mjs', 'tests/e2e/verify-chat.mjs', 'tests/e2e/verify-product.mjs']) {
+const src = 'apps/extension/src/';
+const panelScripts = ['panel/sheets.js', 'panel/markdown.js', 'panel/panel.js'].map(file => src + file);
+
+for (const file of [...panelScripts, src + 'background/chat.js', 'tools/preview/preview-panel.mjs', 'tests/e2e/verify-chat.mjs', 'tests/e2e/verify-product.mjs']) {
   execFileSync(process.execPath, ['--check', join(root, file)], {stdio: 'inherit'});
 }
-for (const file of ['extension/sheets.js', 'extension/markdown.js', 'extension/panel.js']) {
+for (const file of panelScripts) {
   assert.doesNotMatch(await readFile(join(root, file), 'utf8'), /\.(innerHTML|outerHTML)\b|insertAdjacentHTML/, file + ' must build DOM nodes');
 }
 
@@ -223,7 +226,7 @@ try {
 
   async function open() {
     await evaluate('window.stale = true');
-    await page('Page.navigate', {url: pathToFileURL(join(root, 'extension', 'panel.html')).href});
+    await page('Page.navigate', {url: pathToFileURL(join(root, 'apps', 'extension', 'src', 'panel', 'panel.html')).href});
     for (let i = 0; i < 100 && !(await evaluate('!window.stale && document.readyState === "complete" && typeof push === "function"').catch(() => false)); i++) await wait(50);
     await page('Input.dispatchMouseEvent', {type: 'mouseMoved', x: 1, y: 1});
     await evaluate('document.fonts.ready.then(() => true)');

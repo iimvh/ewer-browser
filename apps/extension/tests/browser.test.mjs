@@ -1,5 +1,5 @@
 // Runs the real extension in a disposable headless Chromium against local pages.
-// Usage: node --test tests/browser.test.mjs
+// Usage: node --test apps/extension/tests/browser.test.mjs
 // Set EWER_BROWSER_TEST_CHROMIUM if Chromium is not in the default Playwright location.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -11,7 +11,7 @@ import {join} from 'node:path';
 import {after, before, test} from 'node:test';
 import {setTimeout as wait} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
-import {chromium} from '../tools/lib/test-chromium.mjs';
+import {chromium} from '../../../tools/lib/test-chromium.mjs';
 
 
 // Big enough that reading it takes seconds, with a component that changes inside a shadow root.
@@ -108,9 +108,9 @@ async function attachPage(path) {
 before(async () => {
   profile = await mkdtemp(join(tmpdir(), 'ewer-browser-test-'));
   const extension = join(profile, 'extension');
-  await cp(fileURLToPath(new URL('../extension', import.meta.url)), extension, {recursive: true});
+  await cp(fileURLToPath(new URL('../src', import.meta.url)), extension, {recursive: true});
   // One added line lets the test reach the worker's functions.
-  await appendFile(join(extension, 'worker.js'), `
+  await appendFile(join(extension, 'background', 'worker.js'), `
 globalThis.__test = {dispatch, sessions, owners, state,
   connect: port => { chrome.runtime.connectNative = () => port; start(); },
   // What a message from the side panel does with the tab the user is viewing.
@@ -144,7 +144,7 @@ globalThis.__test = {dispatch, sessions, owners, state,
   const id = createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex').slice(0, 32)
     .replace(/[0-9a-f]/g, c => String.fromCharCode(97 + parseInt(c, 16)));
   base = 'chrome-extension://' + id + '/';
-  const target = await until(async () => (await cdp('Target.getTargets')).targetInfos.find(t => t.url === base + 'worker.js'), 'Extension worker missing');
+  const target = await until(async () => (await cdp('Target.getTargets')).targetInfos.find(t => t.url === base + 'background/worker.js'), 'Extension worker missing');
   worker = (await cdp('Target.attachToTarget', {targetId: target.targetId, flatten: true})).sessionId;
   await until(() => sw('!!globalThis.__test'), 'Worker hook missing');
 });
@@ -270,7 +270,7 @@ test('going back from the first page says there is no page', async () => {
 test('a quoted element name does not break the side panel log', async () => {
   const {tab, text} = await open('quote', '/quote');
   const result = (await call('quote', 'click', {tab, uid: uid(text, /button/)})).text.slice(0, 400);
-  const {targetId} = await cdp('Target.createTarget', {url: base + 'panel.html'});
+  const {targetId} = await cdp('Target.createTarget', {url: base + 'panel/panel.html'});
   const panel = (await cdp('Target.attachToTarget', {targetId, flatten: true})).sessionId;
   await until(() => evaluate(panel, '!!chat'), 'panel did not load');
   const state = {type: 'state', connected: true, stateReady: true, workspaces: [], workspaceSupported: false, workspaceAgents: [],
@@ -380,7 +380,7 @@ for (const name of ['white', 'black']) {
     assert.equal(clicked.error, false, clicked.text);
     const page = await attachPage('/' + name);
     const {data} = await cdp('Page.captureScreenshot', {format: 'png'}, page);
-    const out = fileURLToPath(new URL('../target/verification', import.meta.url));
+    const out = fileURLToPath(new URL('../../../target/verification', import.meta.url));
     await mkdir(out, {recursive: true});
     await writeFile(join(out, 'overlay-' + name + '.png'), Buffer.from(data, 'base64'));
     const seen = await evaluate(page, measure(data));

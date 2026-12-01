@@ -46,7 +46,7 @@ function chromeFixture(stored = {}, {failReads = 0} = {}) {
   globalThis.chrome = {runtime, storage: {local: storage}};
   function panel() {
     const messages = [];
-    const port = {name: 'chat', sender: {id: runtime.id, url: runtime.getURL('panel.html')},
+    const port = {name: 'chat', sender: {id: runtime.id, url: runtime.getURL('panel/panel.html')},
       onMessage: event(), onDisconnect: event(), postMessage: message => messages.push(structuredClone(message))};
     runtime.onConnect.emit(port);
     return {
@@ -62,7 +62,7 @@ function chromeFixture(stored = {}, {failReads = 0} = {}) {
 let serial = 0;
 async function chatFixture(stored, {capabilities = {workspace: 1}, context = async () => 'tabs'} = {}) {
   const fixture = chromeFixture(stored);
-  const chat = await import('../extension/chat.js?state=' + ++serial);
+  const chat = await import('../src/background/chat.js?state=' + ++serial);
   const packets = [], ended = [];
   let connected = true;
   chat.setupChat({connected: () => connected, context, post: packet => (packets.push(packet), true),
@@ -179,7 +179,7 @@ test('workspace state preserves the saved profile when the first storage reads f
   const savedWorkspace = {id: 'saved', name: 'storefront', ...storefront};
   const stored = {chat: {...savedChat, agent: 'codex', workspaceId: savedWorkspace.id, messages: history}, workspaces: [savedWorkspace]};
   const f = chromeFixture(stored, {failReads: 2});
-  const chat = await import('../extension/chat.js?state=' + ++serial);
+  const chat = await import('../src/background/chat.js?state=' + ++serial);
   const packets = [];
   chat.setupChat({connected: () => true, context: async () => '', post: p => (packets.push(p), true),
     end: async () => {}, connect: () => {}});
@@ -515,7 +515,7 @@ test('workspace target pins the sending window, handles closed tabs and rejects 
     for (const item of tabs.values()) if (item.windowId === windowId) item.active = item.id === id;
     chrome.tabs.onActivated.emit({tabId: id, windowId});
   };
-  await import('../extension/worker.js');
+  await import('../src/background/worker.js');
   const a = f.panel(), b = f.panel(), c = f.panel();
   a.emit({action: 'connect'});
   await until(() => f.stored.enabled, 'native connection');
