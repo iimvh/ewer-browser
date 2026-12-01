@@ -18,7 +18,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # Playwright 1.64.0 installs the Chromium build (1248) that test-chromium.mjs looks for.
+  # Playwright 1.64.0 installs the Chromium build (1248) that tools/lib/test-chromium.mjs looks for.
   PLAYWRIGHT_VERSION: 1.64.0
   VERCEL_CLI_VERSION: 68.0.0
 
@@ -39,19 +39,19 @@ jobs:
       - name: Rust tests
         run: cargo test --locked
       - name: Worker tests
-        run: node --test tests/workspace-worker.test.mjs tests/library-worker.test.mjs tests/cursor-worker.test.mjs tests/markdown.test.mjs
+        run: node --test apps/extension/tests/{workspace-worker,library-worker,cursor-worker,markdown}.test.mjs
       - name: Install Chromium
         run: npx --yes playwright@${PLAYWRIGHT_VERSION} install --with-deps chromium
       - name: Extension in Chromium
-        run: node --test tests/browser.test.mjs
+        run: node --test apps/extension/tests/browser.test.mjs
       - name: Popup and panel
-        run: node preview-popup.mjs && node preview-panel.mjs
+        run: node tools/preview/preview-popup.mjs && node tools/preview/preview-panel.mjs
       - name: Installer
-        run: tests/installer.test.sh
+        run: packaging/linux/tests/installer.test.sh
       - name: Installed product with a stand-in agent
-        run: node verify-linux.mjs
+        run: node tests/e2e/verify-linux.mjs
       - name: Package
-        run: ./package.sh
+        run: packaging/linux/package.sh
       - uses: actions/upload-artifact@v7
         with:
           name: release-linux
@@ -78,10 +78,10 @@ jobs:
         run: cargo test --locked --no-fail-fast --target x86_64-pc-windows-gnu
       - name: Installer in Windows PowerShell
         shell: powershell
-        run: .\tests\installer.test.ps1
+        run: .\packaging\windows\tests\installer.test.ps1
       - name: Package
         shell: powershell
-        run: .\package.ps1
+        run: .\packaging\windows\package.ps1
       - uses: actions/upload-artifact@v7
         with:
           name: release-windows
@@ -110,7 +110,7 @@ jobs:
           package-manager-cache: false
       - name: Check the tag and the Vercel secrets
         run: |
-          version=$(node -p 'require("./extension/manifest.json").version')
+          version=$(node -p 'require("./apps/extension/src/manifest.json").version')
           [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match version $version."; exit 1; }
           grep -qx "version = \"$version\"" Cargo.toml || { echo "::error::Cargo.toml has another version than $version."; exit 1; }
           for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
@@ -122,11 +122,11 @@ jobs:
           pattern: release-*
           merge-multiple: true
       - name: Build the product page downloads
-        run: node site-release.mjs
+        run: node tools/release/site-release.mjs
       - name: Install Chromium
         run: npx --yes playwright@${PLAYWRIGHT_VERSION} install --with-deps chromium
       - name: Check the product page
-        run: node verify-site.mjs
+        run: node tools/verify/verify-site.mjs
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,5 +138,5 @@ jobs:
             gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --generate-notes --title "Ewer Browser $GITHUB_REF_NAME"
           fi
       - name: Deploy the product page to Vercel
-        working-directory: site
+        working-directory: apps/site
         run: npx --yes vercel@${VERCEL_CLI_VERSION} deploy --prod --yes --token "$VERCEL_TOKEN"

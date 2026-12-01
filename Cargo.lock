@@ -51,6 +51,7 @@ dependencies = [
 name = "ewer-browser"
 version = "0.3.0"
 dependencies = [
+ "ewer-kernel",
  "getrandom",
  "hmac",
  "serde_json",
@@ -58,6 +59,10 @@ dependencies = [
  "toml",
  "windows",
 ]
+
+[[package]]
+name = "ewer-kernel"
+version = "0.3.0"
 
 [[package]]
 name = "generic-array"

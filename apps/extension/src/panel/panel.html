@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ewer Chat</title>
+<link rel="stylesheet" href="../shared/theme.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header id="appbar">
+  <div class="brandmark" aria-hidden="true" data-icon="prompt"></div>
+  <div class="title">
+    <h1>Ewer Chat</h1>
+    <p id="status" role="status"><span id="light" aria-hidden="true"></span><span id="status-text">Checking…</span></p>
+  </div>
+  <nav aria-label="Chat tools">
+    <button id="open-history" class="icon-button" type="button" title="History" aria-label="History" aria-haspopup="dialog" aria-expanded="false" data-icon="history"></button>
+    <button id="open-skills" class="icon-button" type="button" title="Skills" aria-label="Skills" aria-haspopup="dialog" aria-expanded="false" data-icon="spark"></button>
+    <button id="open-mcp" class="icon-button" type="button" title="MCP servers" aria-label="MCP servers" aria-haspopup="dialog" aria-expanded="false" data-icon="plug"></button>
+    <button id="new" class="icon-button" type="button" title="New chat" aria-label="New chat" data-icon="compose"></button>
+  </nav>
+</header>
+<section id="workspace" aria-label="Workspace">
+  <div class="workspace-controls">
+    <button id="workspace-toggle" type="button" aria-expanded="false" aria-controls="workspace-list">
+      <span id="workspace-icon" data-icon="folder"></span>
+      <span class="workspace-text"><span id="workspace-name">No workspace selected</span><span id="workspace-status">Browser-only chat</span></span>
+      <span class="caret" data-icon="down"></span>
+    </button>
+    <button id="workspace-add" class="icon-button" type="button" title="Add folder" aria-label="Add folder" data-icon="plus"></button>
+    <section id="workspace-list" aria-labelledby="workspace-list-title" hidden>
+      <div class="menu-header">
+        <h2 id="workspace-list-title">Saved folders</h2>
+        <button id="workspace-close" class="icon-button small" type="button" title="Close" aria-label="Close" data-icon="x"></button>
+      </div>
+      <ul id="workspace-items"></ul>
+      <form id="workspace-path-form" hidden>
+        <input id="workspace-path" type="text" autocomplete="off" spellcheck="false" placeholder="/path/to/folder or ~/folder" aria-label="Folder path">
+        <button id="workspace-path-open" class="secondary" type="submit">Open</button>
+      </form>
+      <div class="menu-actions">
+        <button id="workspace-replace" class="secondary" type="button" hidden>Choose folder again</button>
+        <button id="workspace-browser" class="ghost" type="button" hidden>Browser chat</button>
+      </div>
+    </section>
+  </div>
+  <div id="workspace-notice" hidden>
+    <span data-icon="alert"></span>
+    <p id="workspace-issue" role="status" hidden></p>
+    <button id="workspace-retry" class="secondary" type="button" hidden>Check CLI again</button>
+  </div>
+</section>
+<div class="edge" aria-hidden="true"></div>
+<div id="stage">
+  <div id="workspace-scrim" hidden></div>
+  <section id="offline" aria-labelledby="offline-title" hidden>
+    <span class="state-icon" data-icon="plug"></span>
+    <div class="offline-text">
+      <h2 id="offline-title">Not connected</h2>
+      <p>This profile isn’t connected to Ewer Browser.</p>
+      <p id="offline-detail" hidden></p>
+    </div>
+    <button id="connect" class="primary" type="button" data-icon="power">Connect</button>
+  </section>
+  <main id="log" aria-live="polite">
+    <section id="empty">
+      <div class="hero">
+        <h2>Give your agent a task</h2>
+        <p id="empty-description">Ask the agent to work in your browser. You’ll see every action right on the page.</p>
+      </div>
+      <button class="chip" type="button" data-icon="right"><span>Open github.com/trending and summarize the top 5 repos</span></button>
+      <button class="chip" type="button" data-icon="right"><span>Find the “tokio” crate on docs.rs and report its latest version</span></button>
+      <button class="chip" type="button" data-icon="right"><span>Open en.wikipedia.org and read today’s featured article</span></button>
+    </section>
+    <section id="lost" aria-labelledby="lost-title" hidden>
+      <span class="state-icon bright" data-icon="alert"></span>
+      <h2 id="lost-title">Folder unavailable</h2>
+      <p>The folder was moved, deleted or its access changed. Choose it again to keep working.</p>
+      <p id="lost-detail" hidden></p>
+      <code id="lost-path"></code>
+      <button id="lost-pick" class="primary" type="button" data-icon="folder">Choose folder again</button>
+      <button id="lost-browser" class="ghost" type="button">Switch to browser chat</button>
+    </section>
+  </main>
+  <form id="composer">
+    <div id="slash-menu" hidden>
+      <div id="slash-list" role="listbox" aria-label="Commands and skills"></div>
+      <p class="slash-hint" aria-hidden="true"><span data-icon="up"></span><span data-icon="arrowDown"></span><span>to move · Enter to run · Esc to close</span></p>
+    </div>
+    <div class="composer-card">
+      <div id="target-tab" aria-live="polite" data-icon="globe"><span class="target-label">Target tab</span><span id="target-url"></span><span id="target-status">Checking…</span></div>
+      <div class="divider" aria-hidden="true"></div>
+      <textarea id="input" rows="1" placeholder="Ask the agent… Type / for commands" aria-label="Message" aria-controls="slash-list" aria-autocomplete="list" disabled></textarea>
+      <div class="toolbar">
+        <span class="field"><select id="agent" aria-label="Agent" title="Agent"></select></span>
+        <span class="field"><select id="model" aria-label="Model" title="Model"></select></span>
+        <span class="field" id="effort-field"><select id="effort" aria-label="Thinking" title="Thinking"></select></span>
+        <button id="send" type="submit" title="Send (Enter)" aria-label="Send" data-icon="up" disabled></button>
+        <button id="stop" type="button" title="Stop" aria-label="Stop" data-icon="stop" hidden></button>
+      </div>
+    </div>
+  </form>
+</div>
+<dialog id="workspace-confirm" aria-labelledby="workspace-confirm-title" aria-describedby="workspace-confirm-text">
+  <div id="workspace-confirm-icon" class="dialog-icon" aria-hidden="true"></div>
+  <h2 id="workspace-confirm-title">Start a new chat</h2>
+  <p id="workspace-confirm-text"></p>
+  <code id="workspace-confirm-path" hidden></code>
+  <div class="dialog-actions">
+    <button id="workspace-cancel" class="ghost" type="button" autofocus>Cancel</button>
+    <button id="workspace-accept" class="primary" type="button">Start new chat</button>
+  </div>
+</dialog>
+<dialog id="sheet" aria-labelledby="sheet-title" aria-describedby="sheet-sub">
+  <div class="grabber" aria-hidden="true"></div>
+  <div class="sheet-header">
+    <div class="sheet-heading"><h2 id="sheet-title"></h2><p id="sheet-sub"></p></div>
+    <button id="sheet-refresh" class="icon-button" type="button" title="Rescan" aria-label="Rescan" data-icon="refresh"></button>
+    <button id="sheet-close" class="icon-button" type="button" title="Close" aria-label="Close" data-icon="x"></button>
+  </div>
+  <div class="edge" aria-hidden="true"></div>
+  <div class="sheet-body">
+    <div id="sheet-tabs" role="group" aria-label="Scope">
+      <button type="button" data-scope="workspace">Workspace <span></span></button>
+      <button type="button" data-scope="global">Global <span></span></button>
+    </div>
+    <p id="sheet-source" data-icon="folderOpen"><span></span></p>
+    <label id="sheet-search" data-icon="search"><input id="sheet-query" type="text" autocomplete="off" spellcheck="false"></label>
+    <p id="sheet-lock" role="status"></p>
+    <div id="sheet-list"></div>
+    <p id="sheet-foot"></p>
+  </div>
+</dialog>
+<script src="sheets.js"></script>
+<script src="markdown.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
