@@ -33,6 +33,7 @@ MCP client ── stdio ──> ewer-browser mcp ── 127.0.0.1:47831 ──> 
 | `apps/extension/src/popup/` | Toolbar popup |
 | `apps/extension/src/shared/` | Theme and fonts used by the panel and popup |
 | `apps/site/` | Product page, deployed as it is |
+| `skills/` | Instructions for agents that use the browser tools |
 | `packaging/` | Installers, uninstallers and release builders, per system |
 | `tools/` | Previews, product page checks, release preparation, benchmark |
 | `tests/e2e/` | Checks that run the host, extension and agents together |
