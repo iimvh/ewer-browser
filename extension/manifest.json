@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ewer Browser",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minimum_chrome_version": "125",
   "description": "Connect local agents to their own visible tab groups in this Chrome profile.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAg1z8VDwgFwMc2zWe90vkE14SOdciYbhXtHG9BjN44TNzudqWF2BqJtV5pDrvmKjHH7kCRy5kouBQEBuljQxTwDReExw58yHb8B1MmjrdtQb0bn+GjkpVop77o4JWmI75y9mOhM0TTdcWl9E78k0IyKX01IEfH+aVCpbOGVhguSGG32pPbnZg/70OnyPH4eK8MVUyepw+aoYp/DH3zIETGYnMian8Lh1aslKcj9NPjdK9BBNuSsiCDFg8MBzzDWfcXHdD6NNMqnV4RzSn4HMKcKzAP2+5TnJ4BnKOrWLpfp19wXXkpMh6KNodNZq13NkbeJil7iPMZZU8iwSf9jgG8QIDAQAB",
