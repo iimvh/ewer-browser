@@ -1,48 +1,35 @@
+@font-face {font-family: Geist; src: url('fonts/Geist.woff2') format('woff2'); font-weight: 100 900; font-display: swap}
+@font-face {font-family: 'Geist Mono'; src: url('fonts/GeistMono.woff2') format('woff2'); font-weight: 100 900; font-display: swap}
 :root {
-  color-scheme: light;
-  font: 14px/1.5 system-ui, sans-serif;
-  color: #30232b;
-  background: #fff;
-  --surface: #fff;
-  --soft: #fff7fa;
-  --tint: #fcebf2;
-  --line: #efdee6;
-  --line-hover: #d79ab5;
-  --muted: #6d5562;
-  --accent: #a42560;
-  --accent-hover: #891a4e;
-  --focus: #b53270;
-  --ok: #287557;
-  --ok-ring: #e8f5ee;
-  --bad: #a42d41;
-  --bad-soft: #fff3f4;
-  --bad-line: #f0cdd3;
-  --radius: 12px;
+  color-scheme: dark; font: 13px/1.5 Geist, sans-serif; color: #f6f6f7; background: #060607;
+  --bg: #060607; --surface: #0e0e10; --raised: #222226; --text: #f6f6f7; --text-2: #ababB2; --text-3: #7e7e86;
+  --line: rgba(255,255,255,.14); --line-hover: rgba(255,255,255,.3); --focus: #f6f6f7;
+  --gloss: linear-gradient(to bottom,#fff 0%,#e9e9ed 48%,#d3d3d9 52%,#c4c4cb 100%);
+  --card-gradient: linear-gradient(135deg,#232327,#131315 45%,#0c0c0e); --raised-gradient: linear-gradient(#212125,#141416);
+  --sheet-gradient: linear-gradient(#1b1b1f,#0d0d0f 40%,#09090a); --sweep-gradient: linear-gradient(90deg,transparent,rgba(255,255,255,.8),transparent);
+  --soft: var(--raised); --muted: var(--text-2); --accent: var(--text); --radius: 12px;
+  --bad: var(--text); --bad-line: rgba(255,255,255,.7); --bad-soft: var(--surface); --ok: var(--text); --ok-ring: transparent;
 }
-
 * {box-sizing: border-box}
-body {margin: 0}
-button {font: inherit; color: inherit; cursor: pointer}
+/* Chrome shrinks body text in extension pages to 75%; keep the size set on :root. */
+body {margin: 0; font: inherit}
+button, select, textarea {font: inherit; color: inherit}
+button {cursor: pointer}
 button:disabled {cursor: default}
-:where(button, select, summary, a):focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.brandmark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--tint);
-  color: var(--accent);
-  font-size: 22px;
-  font-weight: 650;
-  line-height: 1;
-}
-
-.primary {background: var(--accent); color: #fff}
-.primary:enabled:hover {background: var(--accent-hover)}
+:where(button, select, summary, a, textarea):focus-visible {outline: 2px solid var(--focus); outline-offset: 2px}
+::-webkit-scrollbar {width: 8px; height: 8px}
+::-webkit-scrollbar-thumb {background: #55555b; border-radius: 8px}
+.brandmark {display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--gloss); color: #09090a; font: 700 20px/1 'Geist Mono', monospace; box-shadow: 0 4px 14px #ffffff38}
+.primary, .secondary, .ghost {position: relative; overflow: hidden; border-radius: 12px; font-weight: 600}
+.primary {background: var(--gloss); color: #09090a; border: 1px solid rgba(255,255,255,.9); box-shadow: 0 6px 18px #ffffff29}
+.secondary {background: var(--raised-gradient); color: var(--text); border: 1px solid var(--line)}
+.ghost {background: transparent; color: var(--text-2); border: 1px solid var(--line)}
+:where(.primary,.secondary,.ghost):disabled {background: var(--raised); color: var(--text-3); border-color: rgba(255,255,255,.08); box-shadow: none}
+.primary:enabled::after {content: ''; position: absolute; inset: 0; width: 30%; background: var(--sweep-gradient); transform: translateX(-100%); pointer-events: none; animation: button-sweep 6s cubic-bezier(.4,0,.2,1) infinite}
+.primary:enabled:hover::after {animation: sweep 900ms cubic-bezier(.4,0,.2,1)}
+@keyframes sweep {from {transform: translateX(-100%)} to {transform: translateX(400%)}}
+@keyframes button-sweep {0%,85% {transform: translateX(-100%)} 100% {transform: translateX(400%)}}
+@keyframes card-sweep {0%,40% {transform: translateX(-100%)} 100% {transform: translateX(400%)}}
+@keyframes shimmer {from {background-position: -100% 0} to {background-position: 100% 0}}
+@keyframes light-travel {from {transform: translateX(-100%)} to {transform: translateX(400%)}}
+@media (prefers-reduced-motion: reduce) {*, *::before, *::after {animation: none !important; scroll-behavior: auto !important}}

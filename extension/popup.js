@@ -1,8 +1,9 @@
 const toggle = document.querySelector('#toggle');
+const chat = document.querySelector('#chat');
 const descriptions = {
-  Connected: 'Agent có thể mở và thao tác trong nhóm tab riêng.',
-  Offline: 'Kết nối để agent dùng các tab mới trong profile Chrome này.',
-  Connecting: 'Đang mở chương trình Ewer Browser trên máy…'
+  Connected: 'Agents can open and control pages in their own tab group.',
+  Offline: 'Connect so agents can use new tabs in this Chrome profile.',
+  Connecting: 'Starting Ewer Browser on this computer…'
 };
 let status;
 let pending = false;
@@ -13,16 +14,29 @@ async function refresh(action = 'status') {
     const s = await chrome.runtime.sendMessage({action});
     status = s.status;
     document.body.classList.toggle('connected', status === 'Connected');
-    document.querySelector('#status').textContent = ({Connected:'Đã kết nối', Offline:'Chưa kết nối', Connecting:'Đang kết nối'})[status];
+    document.body.classList.toggle('connecting', status === 'Connecting');
+    document.querySelector('#status').textContent = status === 'Offline' ? 'Not connected' : status;
+    document.querySelector('#connection-pill span').textContent = status === 'Connected' ? 'Online' : status;
     document.querySelector('#detail').textContent = s.detail || descriptions[status];
-    document.querySelector('#sessions').replaceChildren(...s.sessions.map(agent => {
-      const row = document.createElement('li'), label = document.createElement('strong'), text = document.createElement('small');
-      label.textContent = agent.label;
-      text.textContent = agent.count + ' tab · ' + (agent.activity === 'Ready' ? 'Sẵn sàng' : agent.activity);
-      row.append(label, text);
-      return row;
+    const sessions = s.sessions || [];
+    document.querySelector('#session-group').hidden = !sessions.length;
+    document.querySelector('#sessions').replaceChildren(...sessions.map(agent => {
+      const row = document.createElement('li'), avatar = document.createElement('span'), content = document.createElement('span');
+      const label = document.createElement('strong'), text = document.createElement('small');
+      avatar.className = 'avatar'; avatar.setAttribute('aria-hidden', 'true');
+      const words = agent.label.trim().split(/\s+/);
+      avatar.textContent = (words[0][0] + (words[1] && words[1].toUpperCase() !== 'CLI' ? words[1][0] : words[0].slice(-1))).toUpperCase();
+      content.className = 'session-text'; label.textContent = agent.label;
+      text.textContent = agent.count + (agent.count === 1 ? ' tab · ' : ' tabs · ') + agent.activity;
+      content.append(label, text); row.append(avatar, content); return row;
     }));
-    toggle.textContent = status === 'Offline' ? 'Kết nối profile này' : 'Ngắt kết nối';
+    const offline = status === 'Offline';
+    // Only the label changes, so the button keeps its icon.
+    toggle.querySelector('span').textContent = offline ? 'Connect this profile' : 'Disconnect';
+    toggle.className = offline ? 'primary' : 'ghost';
+    chat.className = status === 'Connected' ? 'primary' : 'secondary';
+    // The main action comes first. Moving the other button leaves focus where it was clicked.
+    if ((offline ? toggle.nextElementSibling : toggle.previousElementSibling) !== chat) toggle[offline ? 'after' : 'before'](chat);
     toggle.disabled = false;
   } catch (error) {
     document.querySelector('#detail').textContent = error.message;
@@ -36,12 +50,12 @@ let windowId;
 chrome.windows.getCurrent().then(w => { windowId = w.id; });
 const chatError = text => {
   const note = document.querySelector('#chat-error');
-  note.textContent = text;
+  note.querySelector('span').textContent = text;
   note.hidden = false;
 };
-document.querySelector('#chat').addEventListener('click', () => {
+chat.addEventListener('click', () => {
   if (!chrome.sidePanel?.open) {
-    chatError('Chrome chưa nạp quyền side panel. Mở chrome://extensions và bấm Reload ở Ewer Browser.');
+    chatError("Chrome hasn't loaded the side panel permission. Open chrome://extensions and click Reload on Ewer Browser.");
     return;
   }
   chrome.sidePanel.open({windowId}).then(() => window.close(), e => chatError(e.message));

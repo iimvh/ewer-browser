@@ -17,7 +17,8 @@ export function drawPointer(x, y, options) {
     const shadow = host.attachShadow({mode: 'closed'});
     const style = document.createElement('style');
     style.textContent = `
-      :host { --ink: #0b5d55; --glow: 20, 170, 155; }
+      /* Black beside white, so each mark stays visible on any page. */
+      :host { --ink: #0b0b0d; }
       * { box-sizing: border-box; }
       .cursor { position: absolute; left: 0; top: 0; will-change: transform; }
       .pointer { display: block; transform-origin: 3.3px 2.2px; transition: transform .12s ease;
@@ -30,10 +31,10 @@ export function drawPointer(x, y, options) {
         transform-origin: 0 0; transition: opacity .2s ease, transform .2s ease; }
       .tag.hidden { opacity: 0; transform: scale(.9); }
       .tag span { overflow: hidden; text-overflow: ellipsis; }
-      .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #7ff0d8; animation: blink 1.2s ease-in-out infinite; }
+      .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: blink 1.2s ease-in-out infinite; }
       @keyframes blink { 50% { opacity: .35; } }
       .ripple { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
-        background: rgba(var(--glow), .35); opacity: 0; }
+        background: rgba(128,128,128,.35); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #000; opacity: 0; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }`;
     const make = (tag, className) => { const e = document.createElement(tag); e.className = className; return e; };
     const cursor = make('div', 'cursor');
@@ -45,7 +46,7 @@ export function drawPointer(x, y, options) {
     const arrow = document.createElementNS(svg.namespaceURI, 'path');
     for (const [key, value] of Object.entries({
       d: 'M3 2 L3 19.2 L7.4 15.1 L10.3 21.6 L13.2 20.3 L10.4 13.9 L16.4 13.9 Z',
-      fill: '#0b5d55', stroke: '#fff', 'stroke-width': '1.6', 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+      fill: '#0b0b0d', stroke: '#fff', 'stroke-width': '1.6', 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
     })) arrow.setAttribute(key, value);
     svg.append(arrow);
     const tag = make('div', 'tag hidden'), dot = make('i', 'dot'), text = document.createElement('span');
@@ -94,15 +95,16 @@ export function showControlIndicator(lifetime) {
     const rules = {
       all: 'initial', position: 'fixed', inset: '0', display: 'block', visibility: 'visible', opacity: '1',
       'pointer-events': 'none', 'z-index': '2147483647', contain: 'strict',
-      'box-shadow': 'inset 0 0 0 3px #14aa9b, inset 0 0 36px rgba(20, 170, 155, .32)',
+      'box-shadow': 'inset 0 0 0 2px #000, inset 0 0 0 4px #fff, inset 0 0 0 5px #000, '
+        + 'inset 0 0 24px rgba(0,0,0,.34), inset 0 0 40px rgba(255,255,255,.4)',
     };
     for (const [key, value] of Object.entries(rules)) host.style.setProperty(key, value, 'important');
     const badge = document.createElement('div');
-    badge.textContent = 'Ewer Browser đang điều khiển';
+    badge.textContent = 'Ewer Browser is in control';
     badge.style.cssText = `position:absolute; top:0; left:50%; transform:translateX(-50%);
       box-sizing:border-box; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-      padding:8px 16px; border:1px solid #14aa9b; border-top:0; border-radius:0 0 12px 12px;
-      background:#0b5d55; color:#fff; font:600 13px/18px system-ui,sans-serif; pointer-events:none;`;
+      padding:8px 16px; border:1px solid #fff; border-top:0; border-radius:0 0 12px 12px;
+      background:#0b0b0d; color:#fff; font:600 13px/18px system-ui,sans-serif; pointer-events:none;`;
     host.attachShadow({mode: 'closed'}).append(badge);
     document.documentElement.append(host);
     state = globalThis.__ewerControlIndicator = {host};

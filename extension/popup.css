@@ -1,25 +1,48 @@
-body {width: 330px; max-width: 100%}
-header {display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line)}
-h1 {font-size: 18px; letter-spacing: -.4px; margin: 0}
-main {padding: 16px 18px 18px}
+body {width: 360px; max-width: 100%; background: linear-gradient(#0e0e10, #060607); border: 1px solid var(--line); border-radius: 14px; overflow: hidden}
+header {position: relative; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 15px}
+header::after {content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.4) 50%, transparent)}
+.connecting header::after {background: linear-gradient(90deg, transparent, rgba(255,255,255,.95) 72%, transparent)}
+.brand {flex: 1; min-width: 0}
+h1 {margin: 0; font-size: 16px; line-height: 20px; letter-spacing: -.3px}
+.brand p {margin: 0; color: var(--text-3); font-size: 12px; line-height: 16px}
+svg {flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round}
+.brandmark svg {width: 20px; height: 20px; stroke-width: 2}
 
-section {padding: 12px 13px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--soft)}
-h2 {display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14px}
-#light {flex: none; width: 8px; height: 8px; border-radius: 50%; background: #a78e9b}
-.connected #light {background: var(--ok); box-shadow: 0 0 0 3px var(--ok-ring)}
-p {margin: 5px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere}
-p:empty {display: none}
+#connection-pill {display: flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 20px; background: #171719; color: var(--text-2); font-size: 11px; font-weight: 600}
+#connection-pill i {width: 6px; height: 6px; border: 1px solid var(--text-3); border-radius: 50%}
+.connected #connection-pill {border-color: var(--line-hover); background: var(--raised-gradient); color: var(--text)}
+.connected #connection-pill i {border-color: #fff; background: #fff; box-shadow: 0 0 8px #fff}
+.connecting #connection-pill {color: var(--text)}
 
-button {width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: var(--radius); font-weight: 600}
-#chat {margin-bottom: 8px}
-#toggle {background: var(--surface); color: var(--accent); border-color: var(--line)}
-#toggle:enabled:hover {background: var(--soft); border-color: var(--line-hover)}
-#toggle:disabled {background: var(--soft); color: var(--muted)}
+main {padding: 16px 15px 15px}
+.status-card {position: relative; overflow: hidden; min-height: 103px; margin-bottom: 16px; padding: 14px 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-gradient)}
+.connected .status-card {border-color: var(--line-hover)}
+.connected .status-card::after {content: ''; position: absolute; inset: 0 auto 0 0; width: 120px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.09), transparent); transform: translateX(147%); animation: card-sweep 4s ease-in-out infinite; pointer-events: none}
+h2 {display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; line-height: 28px; letter-spacing: -.5px}
+#light {flex: none; width: 10px; height: 10px; border: 1px solid var(--text-2); border-radius: 50%}
+.connected #light {border-color: #fff; background: #fff; box-shadow: 0 0 9px #fff}
+.connecting :is(#light, #connection-pill i) {border: 0; background: linear-gradient(90deg, rgba(255,255,255,.2), #fff)}
+.connecting #light {box-shadow: 0 0 8px rgba(255,255,255,.5)}
+#detail {margin: 4px 0 0; color: var(--text-2); line-height: 19px; overflow-wrap: anywhere}
+.progress {display: none; height: 2px; margin-top: 12px; overflow: hidden; background: #343438}
+.connecting .progress {display: block}
+.progress span {display: block; width: 30%; height: 100%; background: var(--sweep-gradient); animation: light-travel 1.6s linear infinite}
 
-ul {padding: 0; margin: 0; list-style: none}
-li {display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0;
-  border-bottom: 1px solid var(--line); overflow-wrap: anywhere}
-li:last-child {margin-bottom: 14px}
-small {color: var(--muted); text-align: right}
-#chat-error {margin: 0 0 10px; padding: 8px 10px; border: 1px solid var(--bad-line); border-radius: 9px;
-  background: var(--bad-soft); color: var(--bad)}
+.session-heading {margin: -5px 0 6px; color: var(--text-3); font-size: 12px}
+ul {margin: 0 0 16px; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; list-style: none}
+li {display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 11px}
+li + li {border-top: 1px solid var(--line)}
+.avatar {display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised-gradient); font: 600 10px 'Geist Mono', monospace}
+.session-text {min-width: 0}
+strong, small {display: block; overflow-wrap: anywhere}
+strong {font-size: 13px; line-height: 18px}
+small {color: var(--text-2); font-size: 12px; line-height: 16px}
+
+.actions {display: flex; flex-direction: column; gap: 8px}
+button {display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px}
+button.primary {height: 44px}
+button svg {width: 16px; height: 16px}
+#chat-error {display: flex; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--bad-line); border-radius: 12px; background: rgba(255,255,255,.06); font-size: 12px; line-height: 18px}
+#chat-error svg {width: 16px; height: 16px}
+#chat-error span {min-width: 0; overflow-wrap: anywhere}
+[hidden] {display: none !important}

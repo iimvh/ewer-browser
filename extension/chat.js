@@ -10,13 +10,26 @@ let workspaces = [], operation = null, activeTurn = null;
 let workspaceSupported = false, workspaceError = null, workspaceIssue = null;
 let workspaceAgents = [];
 let needsValidation = false, needsAgentList = false;
+let history = [];
+let librarySupported = false, library = null, listing = null;
+let mcpEnabled = {}, consentSaved = Promise.resolve();
+const libraryRequests = new Map(), latestToggles = new Map();
+const historyLimit = 50, historyBytes = 4 * 1024 * 1024;
+// The host accepts this many servers with one message.
+const mcpLimit = 16;
+const builtInCommands = new Set(['model', 'effort', 'new', 'clear', 'status', 'compact']);
+const unknownCommand = 'This command is unavailable for the current agent. Type / to see available commands.';
 const directoryErrors = new Set(['not_found', 'not_directory', 'access_denied', 'unavailable', 'workspace_error', 'identity_changed']);
 const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible',
   'claude_missing', 'claude_not_ready', 'claude_incompatible']);
 const issue = (code, message) => ({code, message});
-const disconnected = () => issue('disconnected', 'Mất kết nối với Ewer Browser.');
-const changed = () => issue('identity_changed', 'Thư mục đã thay đổi. Hãy chọn lại workspace.');
-const selected = () => workspaces.find(w => w.id === chat.workspaceId);
+const disconnected = () => issue('disconnected', 'Disconnected from Ewer Browser.');
+const changed = () => issue('identity_changed', 'The folder has changed. Select the workspace again.');
+const missingWorkspace = () => issue('not_found', 'The selected workspace is unavailable.');
+const selected = () => workspaces.find(w => w.id === chat.workspaceId &&
+  (!chat.workspace || w.identity === chat.workspace.identity));
+const savedWorkspace = () => selected() ?? chat.workspace ?? null;
+const workspaceRef = item => item ? {path: item.path, identity: item.identity} : null;
 
 const fresh = (previous, workspaceId = previous?.workspaceId ?? null) => ({
   id: crypto.randomUUID().replaceAll('-', ''),
@@ -35,16 +48,21 @@ function load() {
   if (stateReady) return Promise.resolve(true);
   return loading ??= (async () => {
     let data;
-    try { data = await storage.get(['chat', 'workspaces']); }
+    try { data = await storage.get(['chat', 'workspaces', 'history', 'mcpEnabled']); }
     catch (e) {
       workspaceIssue = storageIssue(e);
       chat ??= fresh();
       return false;
     }
     workspaces = Array.isArray(data.workspaces) ? data.workspaces : [];
+    history = Array.isArray(data.history) ? data.history : [];
+    mcpEnabled = data.mcpEnabled ?? {};
     const saved = data.chat;
     chat = saved ? {...saved, workspaceId: saved.workspaceId ?? null, effort: saved.effort ?? null,
       agents: [], running: false, turnTarget: null} : fresh();
+    if (chat.workspaceId && !selected()) workspaceError = missingWorkspace();
+    // A chat saved before history existed has no time of its own.
+    if (titleOf(chat) != null) chat.updatedAt ??= Date.now();
     finishSteps(false);
     if (workspaceIssue?.code === 'storage') workspaceIssue = null;
     stateReady = true;
@@ -66,8 +84,42 @@ function choose(agentName, model, effort, current = chat) {
   current.effort = found?.efforts.includes(effort) ? effort : null;
 }
 
-const storageIssue = error => issue('storage', 'Không lưu được trạng thái. ' + error.message);
-const persisted = current => ({...current, messages: current.messages.slice(-300)});
+const storageIssue = error => issue('storage', 'Could not save state. ' + error.message);
+const titleOf = current => current.title ?? current.messages.find(m => m.role === 'user')?.text
+  .replace(/\s+/g, ' ').trim().slice(0, 80).toWellFormed();
+const historyKey = id => 'history:' + id;
+const persisted = (current, workspace = savedWorkspace()) => ({
+  ...current, workspace, title: titleOf(current), messages: current.messages.slice(-300)
+});
+
+function historyEntry(current, workspace) {
+  const title = titleOf(current);
+  if (title == null) return null;
+  const {id, agent, model, workspaceId} = current;
+  return {id, title, agent, model, workspaceId, workspaceName: workspace?.name ?? null,
+    updatedAt: current.updatedAt ?? 0};
+}
+
+// A chat too large to archive could never be replaced, so its oldest messages are dropped.
+function archiveBody(current, workspace) {
+  const body = {...persisted(current, workspace), agents: [], running: false, turnTarget: null,
+    updatedAt: current.updatedAt || Date.now()};
+  body.messages = body.messages.map(m => m.state === 'running' ? {...m, state: 'error'} : m);
+  const size = () => new TextEncoder().encode(JSON.stringify(body)).length;
+  let bytes = size();
+  while (bytes > historyBytes && body.messages.length) {
+    body.messages = body.messages.slice(Math.ceil(body.messages.length / 4));
+    bytes = size();
+  }
+  return {body, bytes};
+}
+
+function historyState() {
+  const current = historyEntry(chat, savedWorkspace());
+  const entries = history.filter(h => h.id !== chat.id).map(({bytes, ...entry}) => ({...entry, current: false}));
+  if (current) entries.unshift({...current, current: true});
+  return entries.sort((a, b) => b.updatedAt - a.updatedAt);
+}
 function queueWrite(fn) {
   const result = writes.then(fn);
   writes = result.catch(() => {});
@@ -88,10 +140,13 @@ function broadcast(message) {
 }
 const publish = () => {
   if (chat) broadcast({type: 'state', chat, connected: host.connected(), workspaces,
-    stateReady, workspaceSupported, workspaceAgents, workspaceError, workspaceIssue, workspacePending: operation?.phase ?? null});
+    stateReady, workspaceSupported, workspaceAgents, workspaceError, workspaceIssue, workspacePending: operation?.phase ?? null,
+    history: historyState(), librarySupported, library});
 };
 function push(message) {
   chat.messages.push(message);
+  if (message.role === 'user') chat.title = titleOf(chat);
+  if (chat.title != null) chat.updatedAt = Date.now();
   broadcast({type: 'message', index: chat.messages.length - 1, message});
   save();
   return message;
@@ -124,6 +179,8 @@ function finishTurn(message) {
 
 export function chatStatus(connected, capabilities = {}, detail = '') {
   workspaceSupported = connected && capabilities.workspace === 1;
+  librarySupported = connected && capabilities.library === 1;
+  invalidateLibrary(!connected);
   workspaceAgents = workspaceSupported
     ? (Array.isArray(capabilities.workspaceAgents) ? capabilities.workspaceAgents : ['codex']) : [];
   needsValidation = workspaceSupported;
@@ -137,7 +194,7 @@ export function chatStatus(connected, capabilities = {}, detail = '') {
       }
     }
     workspaceIssue = issue('disconnected', detail || disconnected().message);
-    if (activeTurn) finishTurn({role: 'error', text: 'Mất kết nối với Ewer Browser nên lượt này đã dừng.'});
+    if (activeTurn) finishTurn({role: 'error', text: 'The turn stopped because Ewer Browser disconnected.'});
   }
   if (connected && workspaceIssue?.code === 'disconnected') workspaceIssue = null;
   return load().then(ready => {
@@ -172,13 +229,16 @@ export function chatEvent(id, event, turnId) {
   }
   const last = chat.messages.at(-1);
   switch (event.type) {
-    case 'agents':
+    case 'agents': {
+      const previous = chat.agent;
       chat.agents = event.agents;
       choose(chat.agent, chat.model, chat.effort);
+      if (previous !== chat.agent) invalidateLibrary();
       if (cliErrors.has(workspaceIssue?.code)) workspaceIssue = null;
       publish();
       save();
       break;
+    }
     case 'start':
       chat.running = true;
       publish();
@@ -196,6 +256,11 @@ export function chatEvent(id, event, turnId) {
       break;
     case 'notice':
       push({role: 'notice', text: event.text});
+      // A skipped server means the listed library no longer matches the disk.
+      if (event.code === 'mcp_skipped') {
+        invalidateLibrary();
+        publish();
+      }
       break;
     case 'tool':
       if (last?.role === 'assistant') last.closed = true;
@@ -220,7 +285,7 @@ export function chatEvent(id, event, turnId) {
     case 'error':
       if (chat.workspaceId && directoryErrors.has(event.code)) workspaceError = issue(event.code, event.message);
       if (chat.workspaceId && cliErrors.has(event.code)) workspaceIssue = issue(event.code, event.message);
-      push(event.message === 'Stopped.' ? {role: 'notice', text: 'Đã dừng.'} : {role: 'error', text: event.message});
+      push(event.message === 'Stopped.' ? {role: 'notice', text: 'Stopped.'} : {role: 'error', text: event.message});
       publish();
       break;
     case 'end':
@@ -270,12 +335,51 @@ async function commit(op, build) {
   try {
     await queueWrite(async () => {
       const previous = chat;
-      const {nextChat = chat, nextWorkspaces = workspaces, clearError = false} = build();
-      await storage.set({workspaces: nextWorkspaces, chat: persisted(nextChat)});
+      const previousWorkspace = savedWorkspace();
+      const {nextChat = chat, nextWorkspaces = workspaces, clearError = false, restore = false, deleteId} = await build();
+      const replacing = previous.id !== nextChat.id;
+      const workspace = nextWorkspaces.find(w => w.id === nextChat.workspaceId &&
+        (!nextChat.workspace || w.identity === nextChat.workspace.identity)) ?? nextChat.workspace ?? null;
+      const values = {workspaces: nextWorkspaces, chat: persisted(nextChat, workspace)};
+      if (replacing || deleteId) {
+        const dropped = new Set([deleteId, replacing ? nextChat.id : null].filter(Boolean));
+        let entries = history.filter(h => !dropped.has(h.id) && h.id !== previous.id);
+        const entry = replacing && deleteId !== previous.id && historyEntry(previous, previousWorkspace);
+        if (entry) {
+          const {body, bytes} = archiveBody(previous, previousWorkspace);
+          values[historyKey(previous.id)] = body;
+          // The chat being archived always stays, even when it is the oldest, as a reopened
+          // one can be. The newest of the others fill the room that is left.
+          entries.sort((a, b) => b.updatedAt - a.updatedAt);
+          let total = bytes;
+          let keep = 0;
+          for (const archived of entries) {
+            total += archived.bytes;
+            if (keep === historyLimit - 1 || total > historyBytes) break;
+            keep++;
+          }
+          for (const evicted of entries.slice(keep)) dropped.add(evicted.id);
+          entries = [...entries.slice(0, keep), {...entry, bytes, updatedAt: body.updatedAt}]
+            .sort((a, b) => b.updatedAt - a.updatedAt);
+        }
+        values.history = entries;
+        // Update the current chat and index together before removing unreferenced bodies.
+        await storage.set(values);
+        history = entries;
+        if (dropped.size) await storage.remove([...dropped].map(historyKey)).catch(error => {
+          workspaceIssue = storageIssue(error);
+        });
+      } else await storage.set(values);
       workspaces = nextWorkspaces;
       chat = nextChat;
-      if (clearError) workspaceError = null;
-      if (previous.id !== chat.id) {
+      if (chat.workspaceId) chat.workspace = workspace;
+      if (restore) {
+        workspaceError = chat.workspaceId && !selected() ? missingWorkspace() : null;
+        needsValidation = workspaceSupported;
+      } else if (clearError) workspaceError = null;
+      if (previous.agent !== chat.agent || previous.workspaceId !== chat.workspaceId ||
+          previousWorkspace?.path !== workspace?.path || previousWorkspace?.identity !== workspace?.identity) invalidateLibrary();
+      if (replacing) {
         if (activeTurn?.chatId === previous.id) activeTurn = null;
         host.chatChanged?.(chat.id);
         await Promise.resolve(host.end(previous.id)).catch(() => {});
@@ -285,6 +389,43 @@ async function commit(op, build) {
   } finally {
     op.writing = false;
   }
+}
+
+function openHistory(id, port) {
+  if (id === chat.id || !history.some(h => h.id === id)) return;
+  return begin('switch', port, async op => {
+    let missing = false;
+    await commit(op, async () => {
+      const key = historyKey(id);
+      const { [key]: saved } = await storage.get(key);
+      if (!saved) {
+        missing = true;
+        return {deleteId: id};
+      }
+      const found = saved.workspace && (
+        workspaces.find(w => w.id === saved.workspace.id && w.identity === saved.workspace.identity) ??
+        workspaces.find(w => w.identity === saved.workspace.identity));
+      const nextChat = {...saved, workspace: found ?? saved.workspace, workspaceId: found?.id ?? saved.workspaceId,
+        agents: chat.agents, running: false, turnTarget: null};
+      // A CLI session belongs to the folder path it started in, which a rename changes.
+      if (found && found.path !== saved.workspace.path) nextChat.session = null;
+      // Keep the saved settings, replacing only a model or effort the CLI no longer offers.
+      if (chat.agents.find(a => a.name === nextChat.agent)?.models.length &&
+          (!nextChat.workspaceId || workspaceAgents.includes(nextChat.agent))) {
+        choose(nextChat.agent, nextChat.model, nextChat.effort, nextChat);
+      }
+      return {nextChat, restore: true};
+    });
+    if (missing) workspaceIssue = issue('history',
+      'Could not open this chat. Its saved messages are missing, so it was removed from History.');
+  });
+}
+
+function deleteHistory(id, port) {
+  if (id !== chat.id && !history.some(h => h.id === id)) return;
+  return begin('switch', port, op => commit(op, () => ({
+    nextChat: id === chat.id ? {...fresh(chat), workspace: savedWorkspace()} : chat, deleteId: id
+  })));
 }
 
 function confirm(op, workspaceId, action) {
@@ -303,6 +444,7 @@ async function switchChat(op, id, nextWorkspaces = workspaces) {
   publish();
   await commit(op, () => {
     const nextChat = fresh(chat, id);
+    if (id === chat.workspaceId) nextChat.workspace = savedWorkspace();
     choose(nextChat.agent, nextChat.model, nextChat.effort, nextChat);
     return {nextChat, nextWorkspaces, clearError: id !== chat.workspaceId};
   });
@@ -330,7 +472,7 @@ async function pick(op) {
 async function validate(op, item, switchTo = false) {
   const result = await nativeWorkspace(op, 'validate', item.path);
   if (operation !== op) return;
-  const problem = result.status !== 'selected' ? result.error || issue('workspace_error', 'Không thể xác thực thư mục.')
+  const problem = result.status !== 'selected' ? result.error || issue('workspace_error', 'Could not validate the folder.')
     : result.directory.identity !== item.identity ? changed() : null;
   if (item.id === chat.workspaceId) workspaceError = problem;
   if (problem) { workspaceIssue = problem; return; }
@@ -345,7 +487,194 @@ function revalidate() {
   needsValidation = false;
   const item = selected();
   if (item) begin('validate', null, op => validate(op, item));
-  else if (chat.workspaceId) workspaceError = issue('not_found', 'Workspace đã chọn không có trong danh sách.');
+  else if (chat.workspaceId) workspaceError = missingWorkspace();
+}
+
+const queuedProbes = new Set();
+const runningProbes = new Set();
+const probeState = (state, message = '', tools = []) => ({state, tools, message});
+const consentKey = (id, current = chat.agent, workspace = savedWorkspace()) =>
+  current + '|' + (id.startsWith('workspace:') ? workspace?.identity ?? '' : '') + '|' + id;
+
+function invalidateLibrary(disconnect = false) {
+  library = null;
+  listing = null;
+  queuedProbes.clear();
+  for (const request of libraryRequests.values()) {
+    if (disconnect || request.action === 'list') request.finish();
+  }
+}
+
+function nativeLibrary(action, fields, matches) {
+  const requestId = crypto.randomUUID();
+  return new Promise(resolve => {
+    const finish = packet => {
+      clearTimeout(timer);
+      libraryRequests.delete(requestId);
+      resolve(packet);
+    };
+    const timer = setTimeout(() => finish({status: 'error', error: {message: action === 'list'
+      ? 'Loading the library timed out.' : 'The server check timed out.'}}), action === 'list' ? 20_000 : 45_000);
+    libraryRequests.set(requestId, {action, matches, finish});
+    if (!host.post({type: 'library', action, requestId, ...fields})) {
+      finish({status: 'error', error: disconnected()});
+    }
+  });
+}
+
+export function libraryResult(packet) {
+  const request = libraryRequests.get(packet.requestId);
+  if (request && (packet.status === 'error' || packet.status === 'ok' && request.matches(packet))) request.finish(packet);
+}
+
+function refreshLibrary() {
+  if (!librarySupported || !host.connected()) return;
+  if (listing) return listing;
+  queuedProbes.clear();
+  // A folder that is no longer saved is not read.
+  const item = selected(), missing = Boolean(chat.workspaceId && !item);
+  const current = {status: 'loading', agent: chat.agent, workspaceId: chat.workspaceId, error: null,
+    workspaceStatus: missing ? {status: 'error', error: missingWorkspace()} : {status: item ? 'ok' : 'none'},
+    sources: {mcp: {workspace: null, global: ''}, skills: {workspace: null, global: ''}},
+    problems: [], mcp: [], skills: [], mcpNotice: null};
+  const fields = {agent: chat.agent, workspace: workspaceRef(item)};
+  library = current;
+  publish();
+  listing = nativeLibrary('list', fields, packet => packet.library?.agent === fields.agent).then(packet => {
+    if (library !== current) return;
+    listing = null;
+    if (packet?.status !== 'ok') {
+      current.status = 'error';
+      current.error = packet?.error?.message ?? 'Could not load the library.';
+      publish();
+      return;
+    }
+    const {workspace, sources, problems, mcp, skills} = packet.library;
+    Object.assign(current, {status: 'ready', workspaceStatus: missing ? current.workspaceStatus : workspace,
+      sources, problems, skills,
+      mcp: mcp.map(({id, scope, name, transport, summary, detail, fingerprint, supported, reason, source}) =>
+        ({id, scope, name, transport, summary, detail, fingerprint, supported, reason, source, probe: null}))});
+    dropRemoved();
+    for (const server of current.mcp) {
+      applyConsent(server);
+      if (server.enabled) queueProbe(server);
+    }
+    publish();
+  });
+  return listing;
+}
+
+function applyConsent(server) {
+  const fingerprint = mcpEnabled[consentKey(server.id)];
+  server.changed = fingerprint != null && fingerprint !== server.fingerprint;
+  server.enabled = server.supported && fingerprint === server.fingerprint &&
+    (server.scope === 'global' || Boolean(selected()) && library.workspaceStatus.status === 'ok');
+}
+
+// Consent for a server that a complete list no longer has is dropped. Claude's global file
+// also holds workspace servers, so a problem there leaves both scopes incomplete.
+function dropRemoved() {
+  const failed = scope => library.problems.some(p => p.kind === 'mcp' && p.scope === scope);
+  const complete = {global: !failed('global'),
+    workspace: library.workspaceStatus.status === 'ok' && !failed('global') && !failed('workspace')};
+  for (const {id} of storedRefs(selected())) {
+    if (complete[id.split(':')[0]] && !library.mcp.some(s => s.id === id)) toggleMcp({id, enabled: false});
+  }
+}
+
+function queueProbe(server) {
+  if (!server.enabled || server.probe?.state === 'checking') return;
+  server.probe = probeState('checking');
+  queuedProbes.add(server);
+  drainProbes();
+}
+
+function drainProbes() {
+  for (const server of queuedProbes) {
+    if (runningProbes.size >= 4) break;
+    const current = library;
+    const {id, fingerprint} = server;
+    const fields = {agent: current.agent, workspace: workspaceRef(selected()), id, fingerprint};
+    const key = consentKey(id);
+    if (runningProbes.has(key)) continue;
+    queuedProbes.delete(server);
+    const checking = server.probe;
+    runningProbes.add(key);
+    nativeLibrary('probe', fields, packet => packet.probe?.id === id && packet.probe?.fingerprint === fingerprint).then(packet => {
+      runningProbes.delete(key);
+      if (library === current && server.enabled && server.probe === checking) {
+        const result = packet?.probe;
+        server.probe = result ? probeState(result.state, result.message, result.tools)
+          : probeState('failed', packet?.error?.message ?? 'Could not check the server.');
+        if (packet?.error?.code === 'changed') {
+          invalidateLibrary();
+        }
+        publish();
+      }
+      drainProbes();
+    });
+  }
+}
+
+function setConsent(key, fingerprint) {
+  if (fingerprint) mcpEnabled[key] = fingerprint;
+  else delete mcpEnabled[key];
+  if (library) library.mcpNotice = null;
+  const server = library?.status === 'ready' && library.mcp.find(s => consentKey(s.id) === key);
+  if (!server) return;
+  applyConsent(server);
+  if (server.enabled) queueProbe(server);
+  else {
+    queuedProbes.delete(server);
+    server.probe = null;
+  }
+  publish();
+}
+
+function toggleMcp({id, fingerprint, enabled}) {
+  if (typeof id !== 'string' || typeof enabled !== 'boolean') return;
+  const server = library?.status === 'ready' && library.mcp.find(s => s.id === id);
+  if (enabled && !(server && server.supported && fingerprint === server.fingerprint &&
+      (server.scope === 'global' || selected() && library.workspaceStatus.status === 'ok'))) return;
+  const key = consentKey(id), click = {};
+  latestToggles.set(key, click);
+  // Removal applies at once and stays applied even if it cannot be saved. Turning on waits
+  // for the save, and an older click never undoes a newer one.
+  if (!enabled) setConsent(key, null);
+  return consentSaved = queueWrite(async () => {
+    if (latestToggles.get(key) !== click) return;
+    // Counted here, after every earlier click has been saved. A changed server keeps its place.
+    if (enabled && mcpEnabled[key] == null && storedRefs(selected()).length >= mcpLimit) {
+      if (library) library.mcpNotice = mcpLimit + ' MCP servers are already on, the most one message can use. Turn one off first.';
+      publish();
+      return;
+    }
+    const next = {...mcpEnabled};
+    if (enabled) next[key] = fingerprint;
+    else delete next[key];
+    await storage.set({mcpEnabled: next});
+    if (enabled && latestToggles.get(key) === click) setConsent(key, fingerprint);
+  }).catch(error => {
+    workspaceIssue = storageIssue(error);
+    publish();
+  });
+}
+
+// The consent saved for this agent: global servers and the folder's own. It is sent as saved,
+// so the host reports a server that has changed or gone instead of it being left out silently.
+function storedRefs(item) {
+  const prefixes = [chat.agent + '||global:'];
+  if (item) prefixes.push(chat.agent + '|' + item.identity + '|workspace:');
+  return Object.entries(mcpEnabled).flatMap(([key, fingerprint]) => {
+    const prefix = prefixes.find(p => key.startsWith(p));
+    return prefix ? [{id: key.slice(prefix.lastIndexOf('|') + 1), fingerprint}] : [];
+  });
+}
+
+function findSkill(name, item) {
+  const matches = library.skills.filter(s => s.name === name);
+  return (item && library.workspaceStatus.status === 'ok' && matches.find(s => s.scope === 'workspace'))
+    || matches.find(s => s.scope === 'global');
 }
 
 function runCommand(name, args, port) {
@@ -355,24 +684,24 @@ function runCommand(name, args, port) {
   if (name === 'model') {
     const models = agent?.models ?? [];
     if (!models.some(model => model.id === args)) {
-      return error(models.length ? 'Dùng /model với một model trong menu.' : 'Chưa có danh sách model.');
+      return error(models.length ? 'Use /model with a model from the menu.' : 'No models are available.');
     }
     choose(chat.agent, args, chat.model === args ? chat.effort : null);
     notice('Model · ' + chat.model);
   } else if (name === 'effort' && chat.agent === 'claude') {
     const model = agent?.models.find(m => m.id === chat.model);
     if (!model || (args !== 'default' && !model.efforts.includes(args))) {
-      return error('Dùng /effort với một mức suy luận trong menu.');
+      return error('Use /effort with a reasoning level from the menu.');
     }
     choose(chat.agent, chat.model, args === 'default' ? null : args);
-    notice('Mức suy luận · ' + (chat.effort ?? 'Mặc định'));
+    notice('Reasoning effort · ' + (chat.effort ?? 'Default'));
   } else if (!args && (name === 'new' && chat.agent === 'codex' || name === 'clear' && chat.agent === 'claude')) {
     return begin('switch', port, op => switchChat(op, chat.workspaceId));
   } else if (!args && name === 'status' && chat.agent === 'codex') {
-    return notice(['Codex', chat.model, chat.effort ?? 'Mức suy luận mặc định',
-      selected()?.path ?? 'Trình duyệt', chat.session ? 'Đang dùng phiên hiện tại' : 'Chưa có phiên'].join(' · '));
+    return notice(['Codex', chat.model, chat.effort ?? 'Default reasoning effort',
+      selected()?.path ?? 'Browser', chat.session ? 'Using the current session' : 'No active session'].join(' · '));
   } else {
-    return error('Lệnh này chưa dùng được với agent hiện tại. Gõ / để xem các lệnh khả dụng.');
+    return error(unknownCommand);
   }
   publish();
 }
@@ -381,34 +710,47 @@ async function sendTurn(request, port) {
   const text = String(request.text || '').trim();
   if (!text || chat.running || operation) return;
   if (!host.connected()) {
-    push({role: 'error', text: 'Chưa kết nối. Bấm “Kết nối” rồi gửi lại.'});
+    push({role: 'error', text: 'Disconnected. Click Connect and send again.'});
     return;
   }
-  const slash = text.match(/^\/([a-z][a-z0-9-]*)(?=\s|$)\s*([\s\S]*)$/i);
+  const slash = text.match(/^\/([A-Za-z0-9][A-Za-z0-9_.-]*)(?=\s|$)\s*([\s\S]*)$/);
   if (text === '/') {
-    push({role: 'notice', text: 'Gõ / rồi chọn một lệnh trong menu.'});
+    push({role: 'notice', text: 'Type / and choose a command from the menu.'});
     return;
   }
   const agent = chat.agents.find(a => a.name === chat.agent);
-  const compact = slash?.[1].toLowerCase() === 'compact' && chat.agent === 'claude' &&
+  const command = slash?.[1].toLowerCase();
+  const compact = command === 'compact' && chat.agent === 'claude' &&
     agent?.available && agent.commands?.includes('compact') && !slash[2];
-  if (slash && !compact) return runCommand(slash[1].toLowerCase(), slash[2], port);
+  if (builtInCommands.has(command) && !compact) return runCommand(command, slash[2], port);
   if (compact && !chat.session) {
-    push({role: 'error', text: 'Cần có phiên Claude để dùng /compact.'});
+    push({role: 'error', text: 'A Claude session is required to use /compact.'});
     return;
   }
+  const skillName = !compact && slash?.[1];
+  if (skillName && !librarySupported) return runCommand(command, slash[2], port);
   const item = selected();
   if (chat.workspaceId) {
     if (!item || !workspaceSupported || workspaceError || !workspaceAgents.includes(chat.agent)
         || !agent?.available || !agent.models.length
         || cliErrors.has(workspaceIssue?.code) || !Number.isInteger(request.windowId) || request.windowId < 0) return;
   }
+  let skill = skillName && library?.status === 'ready' ? findSkill(skillName, item) : null;
+  if (skillName && library?.status === 'ready' && !skill) return runCommand(command, slash[2], port);
   const turn = {id: crypto.randomUUID(), chatId: chat.id, tagged: workspaceSupported, posted: false};
   activeTurn = turn;
   chat.running = true;
   const capture = !compact && host.target?.(turn.chatId, request.windowId);
   push({role: 'user', text});
   publish();
+  // The turn is already reserved while skills load, so Stop works and nothing else can be sent.
+  if (skillName && !skill) {
+    await refreshLibrary();
+    if (activeTurn !== turn) return;
+    skill = library?.status === 'ready' && findSkill(skillName, item);
+    if (!skill) return finishTurn({role: 'error', text: library?.status === 'ready' ? unknownCommand
+      : 'Could not load skills. ' + (library?.error ?? 'Send the message again.')});
+  }
   const target = capture && await capture;
   if (activeTurn !== turn) return;
   let context = '';
@@ -423,11 +765,20 @@ async function sendTurn(request, port) {
   } catch {
     if (activeTurn === turn) chat.turnTarget = target ?? null;
   }
+  // A switch clicked before this send must settle before the packet names any server.
+  if (!compact) await consentSaved;
   if (activeTurn !== turn) return;
   publish();
+  const refs = compact || !librarySupported ? [] : storedRefs(item);
+  const mcp = refs.slice(0, mcpLimit);
+  // Global servers turned on elsewhere can push a folder's saved choices past the limit.
+  if (refs.length > mcpLimit) push({role: 'notice', text: 'A message can use ' + mcpLimit + ' MCP servers. ' +
+    (refs.length - mcpLimit) + ' more that are on were left out.'});
   const packet = {type: 'chat', action: 'send', chat: turn.chatId, text, context,
     agent: chat.agent, model: chat.model, effort: chat.effort, session: chat.session};
   if (compact) packet.command = 'compact';
+  if (mcp.length) packet.mcp = mcp;
+  if (skill) packet.skill = {id: skill.id};
   if (turn.tagged) packet.turnId = turn.id;
   if (item) packet.workspace = {path: item.path, identity: item.identity};
   turn.posted = host.post(packet);
@@ -438,7 +789,7 @@ function stopTurn() {
   if (!activeTurn) return;
   const packet = {type: 'chat', action: 'stop', chat: activeTurn.chatId};
   if (activeTurn.tagged) packet.turnId = activeTurn.id;
-  if (!activeTurn.posted) finishTurn({role: 'notice', text: 'Đã dừng.'});
+  if (!activeTurn.posted) finishTurn({role: 'notice', text: 'Stopped.'});
   else if (!host.post(packet)) finishTurn({role: 'error', text: disconnected().message});
 }
 
@@ -456,8 +807,18 @@ async function act(request, port) {
     case 'send': return sendTurn(request, port);
     case 'stop': return stopTurn();
     case 'connect':
-      if (host.connected()) return chatStatus(true, {workspace: workspaceSupported ? 1 : 0, workspaceAgents});
+      if (host.connected()) return chatStatus(true, {workspace: workspaceSupported ? 1 : 0, workspaceAgents,
+        library: librarySupported ? 1 : 0});
       return host.connect();
+    case 'library.refresh': return refreshLibrary();
+    case 'mcp.retry': {
+      const server = library?.status === 'ready' && library.mcp.find(s => s.id === request.id);
+      if (server?.enabled) {
+        queueProbe(server);
+        publish();
+      }
+      return;
+    }
     case 'workspace.confirm': {
       if (operation?.phase !== 'confirm' || operation.port !== port || operation.token !== request.token) return;
       operation.resolve?.(request.accept === true);
@@ -472,10 +833,16 @@ async function act(request, port) {
     return begin('switch', port, op => switchChat(op, chat.workspaceId));
   }
   if (chat.running) return;
+  if (request.action === 'history.open') return openHistory(request.id, port);
+  if (request.action === 'history.delete') return deleteHistory(request.id, port);
+  if (request.action === 'mcp.toggle') return toggleMcp(request);
   if (request.action === 'settings') {
     const previous = chat.agent;
     choose(request.agent, request.model, request.effort);
-    if (previous !== chat.agent && cliErrors.has(workspaceIssue?.code)) workspaceIssue = null;
+    if (previous !== chat.agent) {
+      invalidateLibrary();
+      if (cliErrors.has(workspaceIssue?.code)) workspaceIssue = null;
+    }
     publish();
     save();
   } else if (request.action === 'workspace.pick' && workspaceSupported) {

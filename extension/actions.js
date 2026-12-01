@@ -509,7 +509,7 @@ function chooseOption(wanted) {
   select.dispatchEvent(new Event('change',{bubbles:true}));
   return option.label.trim();
 }
-const verbs={click:'Bấm',hover:'Trỏ',fill:'Nhập',select_option:'Chọn',upload_file:'Tải file'};
+const verbs={click:'Click',hover:'Hover',fill:'Enter',select_option:'Select',upload_file:'Upload file'};
 async function typeVisibly(tabId,value) {
   if (value.length>300) return command(tabId,'Input.insertText',{text:value});
   const chars=[...value], steps=Math.min(chars.length,24), size=Math.ceil(chars.length/steps);
@@ -733,7 +733,7 @@ async function runAction(tabId,state,name,args) {
     return report(tabId,state,'Navigated.');
   }
   if (name==='snapshot') {
-    await caption(tabId,state,'Đọc trang');
+    await caption(tabId,state,'Read page');
     const snap=await snapshot(tabId,state,args.find);
     if (!args.find) state.last={url:snap.url,lines:snap.lines};
     return message(snap.text);
@@ -741,7 +741,7 @@ async function runAction(tabId,state,name,args) {
   if (['click','hover','fill','select_option'].includes(name)) return elementAction(tabId,state,name,args);
   if (name==='upload_file') return uploadFile(tabId,state,args);
   if (name==='press_key') {
-    await caption(tabId,state,'Phím '+args.key);
+    await caption(tabId,state,'Key '+args.key);
     const since=Date.now();
     await pressKey(tabId,args.key);
     await settle(tabId,state,since);
@@ -752,13 +752,13 @@ async function runAction(tabId,state,name,args) {
     if (args.uid) {
       if (!state.nodes.has(args.uid)) throw Error('Unknown uid '+args.uid+' for the current page. Take a snapshot.');
       await command(tabId,'DOM.scrollIntoViewIfNeeded',{backendNodeId:Number(args.uid.slice(1))});
-      await caption(tabId,state,'Cuộn tới “'+clean(state.names.get(args.uid),40)+'”');
+      await caption(tabId,state,'Scroll to “'+clean(state.names.get(args.uid),40)+'”');
     } else {
       if (!Number.isInteger(args.pixels) || Math.abs(args.pixels)>5000) throw Error('Invalid scroll distance.');
       // The wheel goes to the middle of the page. Wherever the cursor last stopped may be
       // a sidebar or another box with its own scrolling.
       const {x,y}=await evaluate(tabId,state,()=>({x:Math.floor(innerWidth*.52),y:Math.floor(innerHeight*.54)}));
-      const duration=await evaluate(tabId,state,drawPointer,x,y,{caption:args.pixels>0?'Cuộn xuống':'Cuộn lên'});
+      const duration=await evaluate(tabId,state,drawPointer,x,y,{caption:args.pixels>0?'Scroll down':'Scroll up'});
       await wait(duration);
       await command(tabId,'Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY:args.pixels});
     }

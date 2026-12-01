@@ -40,7 +40,8 @@ function chromeFixture(stored = {}, {failReads = 0} = {}) {
       nextWrite = null;
       if (gate) await gate.promise;
       Object.assign(stored, snapshot);
-    }
+    },
+    remove: async keys => { for (const key of keys) delete stored[key]; }
   };
   globalThis.chrome = {runtime, storage: {local: storage}};
   function panel() {
@@ -94,6 +95,7 @@ async function chatFixture(stored, {capabilities = {workspace: 1}, context = asy
 test('workspace state migrates a legacy chat and sends through an old host', async () => {
   const f = await chatFixture({chat: {...savedChat}}, {capabilities: {}});
   assert.equal(f.main.state().chat.workspaceId, null);
+  assert.deepEqual(f.main.state().history, []);
   assert.equal(f.main.state().workspaceSupported, false);
   f.main.emit({action: 'send', text: 'Look at this tab'});
   const turn = await until(() => f.latest('send'), 'legacy send');
@@ -295,6 +297,157 @@ test('workspace state preserves the active workspace after a failed write and qu
   assert.equal(reload.main.state().chat.workspaceId, savedWorkspace.id);
 });
 
+test('history archives the current chat and restores its settings and session exactly once', async () => {
+  const first = {...savedChat, model: 'sonnet', effort: 'high', session: 'resume-me',
+    messages: [{role: 'user', text: ' First\nline ' + 'a'.repeat(100)}]};
+  const f = await chatFixture({chat: first});
+  assert.deepEqual(f.main.state().history.map(h => [h.id, h.title, h.current]),
+    [['legacy', 'First line ' + 'a'.repeat(69), true]]);
+  f.main.emit({action: 'new'});
+  await until(() => f.main.state().history[0]?.current === false && !f.main.state().workspacePending, 'archived chat');
+  assert.equal(f.stored['history:legacy'].messages[0].text, first.messages[0].text);
+  const freshId = f.main.state().chat.id;
+  f.main.emit({action: 'history.open', id: first.id});
+  await until(() => f.main.state().chat.id === first.id && !f.main.state().workspacePending, 'reopened chat');
+  assert.deepEqual(f.main.state().history.map(h => [h.id, h.current]), [['legacy', true]]);
+  const {agent, model, effort, session, messages} = f.main.state().chat;
+  assert.deepEqual({agent, model, effort, session, messages}, {
+    agent: 'claude', model: 'sonnet', effort: 'high', session: 'resume-me', messages: first.messages
+  });
+  assert.deepEqual(f.ended, [first.id, freshId]);
+  f.main.emit({action: 'history.delete', id: first.id});
+  await until(() => f.main.state().chat.id !== first.id && !f.main.state().workspacePending, 'deleted current chat');
+  assert.deepEqual(f.main.state().history, []);
+  assert.equal(f.stored['history:legacy'], undefined);
+});
+
+test('history restores a removed workspace as unavailable and blocks its saved session', async () => {
+  const ws = {id: 'saved', name: 'storefront', ...storefront};
+  const first = {...savedChat, workspaceId: ws.id, agent: 'codex', model: 'gpt-6-luna', effort: 'low',
+    session: 'coding-session', messages: [{role: 'user', text: 'Write tests'}]};
+  const f = await chatFixture({chat: first, workspaces: [ws]});
+  await f.reply(f.latest('validate'), storefront);
+  await until(() => !f.main.state().workspacePending);
+  f.main.emit({action: 'workspace.remove', id: ws.id});
+  const confirmation = await until(f.main.confirm);
+  f.main.emit({action: 'workspace.confirm', token: confirmation.token, accept: true});
+  await until(() => f.main.state().chat.workspaceId === null && !f.main.state().workspacePending);
+  assert.deepEqual(f.stored['history:legacy'].workspace, ws);
+  f.main.emit({action: 'history.open', id: first.id});
+  await until(() => f.main.state().chat.id === first.id && !f.main.state().workspacePending);
+  assert.equal(f.main.state().chat.workspaceId, ws.id);
+  assert.equal(f.main.state().workspaceError?.code, 'not_found');
+  assert.equal(f.main.state().history[0].workspaceName, ws.name);
+  f.main.emit({action: 'send', text: 'Continue', windowId: 1});
+  assert.equal(f.latest('send'), undefined);
+});
+
+test('history matches a renamed workspace by identity, revalidates and starts a new CLI session', async () => {
+  const ws = {id: 'saved', name: 'storefront', ...storefront};
+  const found = {...ws, id: 'new-id', path: 'D:\\moved'};
+  const other = {...ws, identity: 'wrong-folder'};
+  const archived = {...savedChat, workspaceId: ws.id, agent: 'codex', model: 'gpt-6-luna', effort: 'low',
+    session: 'coding-session', workspace: ws, messages: [{role: 'user', text: 'Write tests'}]};
+  const f = await chatFixture({workspaces: [other, found], history: [{id: archived.id, updatedAt: 1}],
+    'history:legacy': archived});
+  f.main.emit({action: 'history.open', id: archived.id});
+  const check = await until(() => f.latest('validate'));
+  assert.equal(check.path, found.path);
+  f.main.emit({action: 'send', text: 'Continue', windowId: 1});
+  assert.equal(f.latest('send'), undefined);
+  await f.reply(check, found);
+  await until(() => !f.main.state().workspacePending);
+  f.main.emit({action: 'send', text: 'Continue', windowId: 1});
+  const turn = await until(() => f.latest('send'));
+  assert.deepEqual(turn.workspace, {path: found.path, identity: ws.identity});
+  assert.equal(turn.session, null, 'the CLI session belongs to the old folder path');
+  f.main.emit({action: 'history.delete', id: archived.id});
+  assert.equal(f.main.state().chat.id, archived.id);
+});
+
+test('history keeps the CLI session of a workspace whose path did not change', async () => {
+  const ws = {id: 'saved', name: 'storefront', ...storefront};
+  const archived = {...savedChat, workspaceId: ws.id, agent: 'codex', model: 'gpt-6-luna', effort: 'low',
+    session: 'coding-session', workspace: ws, messages: [{role: 'user', text: 'Write tests'}]};
+  const f = await chatFixture({workspaces: [{...ws, id: 'new-id'}], history: [{id: archived.id, updatedAt: 1}],
+    'history:legacy': archived});
+  f.main.emit({action: 'history.open', id: archived.id});
+  await f.reply(await until(() => f.latest('validate')), storefront);
+  await until(() => !f.main.state().workspacePending);
+  assert.equal(f.main.state().chat.session, 'coding-session');
+});
+
+test('history removes an entry whose saved chat is missing and says it could not be opened', async () => {
+  const current = {...savedChat, session: 'keep', messages: [{role: 'user', text: 'Keep me'}]};
+  const f = await chatFixture({chat: current, history: [{id: 'lost', title: 'Lost', updatedAt: 1, bytes: 100}]});
+  f.main.emit({action: 'history.open', id: 'lost'});
+  await until(() => f.main.state().workspaceIssue && !f.main.state().workspacePending);
+  assert.match(f.main.state().workspaceIssue.message, /could not open/i);
+  assert.doesNotMatch(f.main.state().workspaceIssue.message, /save state/i);
+  assert.deepEqual(f.main.state().history.map(h => h.id), ['legacy']);
+  assert.deepEqual(f.stored.history, []);
+  assert.equal(f.main.state().chat.id, current.id);
+  assert.equal(f.main.state().chat.session, 'keep');
+  assert.deepEqual(f.ended, []);
+});
+
+for (const [limit, count, bytes] of [['count', 50, 1], ['byte', 3, 1_100_000]]) {
+  test('history never evicts the reopened chat it is archiving at the ' + limit + ' limit', async () => {
+    const stored = {chat: {...savedChat, updatedAt: 1000, messages: [{role: 'user', text: 'x'.repeat(bytes)}]}, history: []};
+    for (let i = 0; i < count; i++) {
+      const id = 'old-' + i;
+      const body = {...stored.chat, id, updatedAt: i + 1, workspace: null};
+      stored['history:' + id] = body;
+      stored.history.unshift({id, title: id, updatedAt: i + 1, bytes: Buffer.byteLength(JSON.stringify(body))});
+    }
+    const f = await chatFixture(stored);
+    f.main.emit({action: 'history.open', id: 'old-0'});
+    await until(() => f.main.state().chat.id === 'old-0' && !f.main.state().workspacePending);
+    f.main.emit({action: 'new'});
+    await until(() => f.main.state().chat.id !== 'old-0' && !f.main.state().workspacePending);
+    assert.ok(stored['history:old-0'], 'the chat that was just read is still saved');
+    assert.ok(f.main.state().history.some(h => h.id === 'old-0'));
+    assert.equal(stored['history:old-1'], undefined, 'the oldest of the other chats makes room');
+    assert.equal(stored.history.length, count);
+  });
+}
+
+for (const [count, bytes, remaining] of [[50, 1, 50], [4, 1_100_000, 3]]) {
+  test('history evicts oldest archived bodies at the ' + (bytes === 1 ? 'count' : 'byte') + ' limit', async () => {
+    const stored = {chat: {...savedChat, messages: [{role: 'user', text: 'x'.repeat(bytes)}]}, history: []};
+    for (let i = 0; i < count; i++) {
+      const id = 'old-' + i;
+      const body = {...stored.chat, id, workspace: null};
+      stored['history:' + id] = body;
+      stored.history.push({id, updatedAt: i, bytes: Buffer.byteLength(JSON.stringify(body))});
+    }
+    const f = await chatFixture(stored);
+    f.main.emit({action: 'new'});
+    await until(() => f.main.state().chat.id !== savedChat.id && !f.main.state().workspacePending);
+    assert.equal(stored.history.length, remaining);
+    assert.equal(stored.history[0].id, savedChat.id);
+    assert.equal(stored['history:old-0'], undefined);
+    const deleted = stored.history.at(-1).id;
+    f.main.emit({action: 'history.delete', id: deleted});
+    await until(() => !f.main.state().workspacePending && !f.main.state().history.some(h => h.id === deleted));
+    assert.equal(stored['history:' + deleted], undefined);
+  });
+}
+
+test('history leaves the current chat intact when archiving hits a storage error', async () => {
+  const current = {...savedChat, messages: [{role: 'user', text: 'Keep me'}]};
+  const f = await chatFixture({chat: current});
+  const gate = f.holdWrite();
+  f.main.emit({action: 'new'});
+  await until(() => f.writes.length);
+  gate.reject(Error('quota exceeded'));
+  await until(() => f.main.state().workspaceIssue?.code === 'storage' && !f.main.state().workspacePending);
+  assert.equal(f.main.state().chat.id, current.id);
+  assert.equal(f.stored.chat.messages[0].text, 'Keep me');
+  assert.equal(f.stored['history:legacy'], undefined);
+  assert.deepEqual(f.ended, []);
+});
+
 test('workspace state reserves one turn, ignores stale end, and finalizes on disconnect', async () => {
   const context = deferred();
   const f = await chatFixture({}, {context: () => context.promise});
@@ -436,4 +589,35 @@ test('workspace target pins the sending window, handles closed tabs and rejects 
   assert.equal((await until(() => a.target()?.status === 'owned' && a.target(), 'owned target')).status, 'owned');
   opening.reject(Error('End the fixture browser operation'));
   await until(() => packets.find(p => p.id === 103), 'fixture operation finished');
+});
+
+test('history trims an oversized chat so it can still be replaced and settles its running step', async () => {
+  const messages = [{role: 'user', text: 'Big job'},
+    ...Array.from({length: 6}, () => ({role: 'assistant', text: 'x'.repeat(1_000_000)}))];
+  const f = await chatFixture({chat: {...savedChat, messages}});
+  f.main.emit({action: 'send', text: 'Continue', windowId: 1});
+  await until(() => f.latest('send'));
+  const turn = f.latest('send');
+  f.chat.chatEvent(savedChat.id, {type: 'tool', id: 'step', name: 'Run command', input: {}}, turn.turnId);
+  f.main.emit({action: 'new'});
+  await until(() => f.main.state().chat.id !== savedChat.id && !f.main.state().workspacePending, 'new chat');
+  const body = f.stored['history:legacy'];
+  assert.ok(Buffer.byteLength(JSON.stringify(body)) <= 4 * 1024 * 1024);
+  assert.equal(body.messages.at(-1).state, 'error');
+  assert.equal(body.messages.at(-2).text, 'Continue');
+  assert.equal(f.main.state().history[0].title, 'Big job');
+});
+
+test('history refuses to open or delete a chat while a turn runs', async () => {
+  const old = {...savedChat, id: 'old', messages: [{role: 'user', text: 'Earlier'}]};
+  const f = await chatFixture({history: [{id: 'old', title: 'Earlier', updatedAt: 1, bytes: 100}], 'history:old': old});
+  f.main.emit({action: 'send', text: 'Now', windowId: 1});
+  await until(() => f.latest('send'));
+  const current = f.main.state().chat.id;
+  f.main.emit({action: 'history.open', id: 'old'});
+  f.main.emit({action: 'history.delete', id: 'old'});
+  f.main.emit({action: 'history.delete', id: current});
+  await wait(30);
+  assert.equal(f.main.state().chat.id, current);
+  assert.ok(f.stored['history:old']);
 });

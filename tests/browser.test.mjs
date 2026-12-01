@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {appendFile, cp, mkdtemp, readFile, rm} from 'node:fs/promises';
+import {appendFile, cp, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -51,6 +51,8 @@ const pages = {
     <nav id=nav></nav><main id=main></main><script>
     for (let i=0;i<80;i++) nav.insertAdjacentHTML('beforeend','<a href="#c'+i+'">Category '+i+'</a>');
     for (let i=0;i<200;i++) main.insertAdjacentHTML('beforeend','<p id=c'+i+'>Article paragraph '+i+'</p>');</script>`,
+  white: '<title>White</title><body style="margin:0;height:100vh;background:#fff"><button aria-label=Target style="position:fixed;left:200px;top:200px;width:80px;height:40px;border:0;background:#fff"></button>',
+  black: '<title>Black</title><body style="margin:0;height:100vh;background:#000"><button aria-label=Target style="position:fixed;left:200px;top:200px;width:80px;height:40px;border:0;background:#000"></button>',
   select: '<title>Select</title><label>Colour <select><option>Red</option><option>Green</option></select></label>',
   quote: '<title>Quote</title><button aria-label=\'Save" (e1) now\'>Save</button>',
   slow: '<title>Slow</title><a href="/delayed">Slow link</a>',
@@ -128,6 +130,7 @@ globalThis.__test = {dispatch, sessions, owners, state,
   await new Promise(resolve => server.once('listening', resolve));
   origin = 'http://127.0.0.1:' + server.address().port;
   browser = spawn(chromium, ['--headless=new', '--window-size=1280,800', '--no-first-run', '--no-default-browser-check',
+    '--disable-lcd-text',
     '--remote-debugging-port=0', '--user-data-dir=' + profile, '--load-extension=' + extension, 'about:blank'], {stdio: 'ignore'});
   const active = await until(() => readFile(join(profile, 'DevToolsActivePort'), 'utf8'), 'Chromium failed to start');
   const [port, path] = active.trim().split(/\r?\n/);
@@ -344,4 +347,54 @@ test('the reason the host cannot start reaches the popup', async () => {
     listeners.disconnect.forEach(f=>f());
   })()`);
   assert.equal(await sw('__test.state().detail'), 'Cannot bind 127.0.0.1:47831.');
+});
+
+// Reads a screenshot's pixels back in the page: the most colour anywhere, the strongest
+// contrast along the frame, and around the pointer.
+const measure = data => `(async () => {
+  const image = new Image();
+  image.src = 'data:image/png;base64,${data}';
+  await image.decode();
+  const canvas = new OffscreenCanvas(image.width, image.height), context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  const page = getComputedStyle(document.body).backgroundColor.startsWith('rgb(255') ? 255 : 0;
+  const contrast = (x, y, w, h) => {
+    const pixels = context.getImageData(x, y, w, h).data;
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (Math.abs(pixels[i] - page) > 180) count++;
+    return count;
+  };
+  const all = context.getImageData(0, 0, image.width, image.height).data;
+  let colour = 0;
+  for (let i = 0; i < all.length; i += 4) {
+    colour = Math.max(colour, Math.max(all[i], all[i + 1], all[i + 2]) - Math.min(all[i], all[i + 1], all[i + 2]));
+  }
+  const box = document.querySelector('button').getBoundingClientRect();
+  return {colour, frame: contrast(0, image.height / 2, 8, 100),
+    pointer: contrast(box.x + box.width / 2 - 6, box.y + box.height / 2 - 6, 30, 40)};
+})()`;
+
+for (const name of ['white', 'black']) {
+  test('the control overlay is monochrome and visible on a ' + name + ' page', async () => {
+    const {tab, text} = await open('overlay-' + name, '/' + name);
+    const clicked = await call('overlay-' + name, 'click', {tab, uid: uid(text, /Target/)});
+    assert.equal(clicked.error, false, clicked.text);
+    const page = await attachPage('/' + name);
+    const {data} = await cdp('Page.captureScreenshot', {format: 'png'}, page);
+    const out = fileURLToPath(new URL('../target/verification', import.meta.url));
+    await mkdir(out, {recursive: true});
+    await writeFile(join(out, 'overlay-' + name + '.png'), Buffer.from(data, 'base64'));
+    const seen = await evaluate(page, measure(data));
+    assert(seen.colour <= 8, 'a hue is on screen: ' + JSON.stringify(seen));
+    // Two of the eight columns for 100 rows is the thinnest frame that still reads.
+    assert(seen.frame >= 200, 'the frame cannot be seen: ' + JSON.stringify(seen));
+    assert(seen.pointer >= 60, 'the pointer cannot be seen: ' + JSON.stringify(seen));
+    await call('overlay-' + name, 'disconnect');
+  });
+}
+
+test('the toolbar badge is monochrome', async () => {
+  await sw(`__test.connect({onMessage:{addListener:f=>f({type:'ready',capabilities:{}})},onDisconnect:{addListener(){}},disconnect(){},postMessage(){}})`);
+  const [r, g, b] = await until(() => sw('chrome.action.getBadgeBackgroundColor({})'), 'badge colour');
+  assert.deepEqual([g, b], [r, r]);
 });

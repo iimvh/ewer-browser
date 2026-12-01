@@ -94,7 +94,7 @@ try {
     await until(()=>evaluate(popup,'document.querySelector("#toggle")?.disabled === false'),'Connect unavailable');
     await evaluate(popup,'document.querySelector("#toggle").click()');
     await until(async()=>{
-      if(await status()==='Đã kết nối') return true;
+      if(await status()==='Connected') return true;
       throw Error(await evaluate(popup,'document.querySelector("#detail").textContent'));
     },'Native host failed to connect',10000);
   }
@@ -200,7 +200,7 @@ try {
     console.log('PASS Claude CLI Haiku searched and sorted docs.rs in '+task.uses.length+' calls, '+task.seconds+'s: '+task.uses.join(' → '));
   }
   await evaluate(popup,'document.querySelector("#toggle").click()');
-  await until(async()=>await status()==='Chưa kết nối','Stop did not disconnect');
+  await until(async()=>await status()==='Not connected','Stop did not disconnect');
   await assert.rejects(a.rpc('ping'));
   await connectPopup();
   const next=client();await initialize(next);

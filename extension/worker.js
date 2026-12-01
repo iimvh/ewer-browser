@@ -1,5 +1,5 @@
 import { act, closeTab, release, forget } from './actions.js';
-import { setupChat, chatEvent, chatStatus, workspaceResult, isActiveTurn, tabClosed } from './chat.js';
+import { setupChat, chatEvent, chatStatus, workspaceResult, libraryResult, isActiveTurn, tabClosed } from './chat.js';
 
 const HOST = 'dev.hackid.ewer_browser';
 const colors = ['blue', 'purple', 'cyan', 'orange', 'green', 'pink'];
@@ -26,7 +26,7 @@ function setStatus(value, description = '', capabilities = {}) {
   status = value;
   detail = description;
   chrome.action.setBadgeText({text: value === 'Connected' ? 'ON' : ''}).catch(() => {});
-  chrome.action.setBadgeBackgroundColor({color: '#196043'}).catch(() => {});
+  chrome.action.setBadgeBackgroundColor({color: '#111111'}).catch(() => {});
   if (value !== 'Connecting') chatStatus(value === 'Connected', capabilities, description);
 }
 
@@ -68,6 +68,7 @@ function start() {
     if (status !== 'Connected') return;
     if (packet.type === 'chat_event') { chatEvent(packet.chat, packet.event, packet.turnId); return; }
     if (packet.type === 'workspace_result') { workspaceResult(packet); return; }
+    if (packet.type === 'library_result') { libraryResult(packet); return; }
     dispatch(packet).then(result => {
       // Truncated page text can end in half a surrogate pair, which is not valid UTF-8 for the host.
       for (const item of result.content || []) if (typeof item.text === 'string') item.text = item.text.toWellFormed();
@@ -297,9 +298,9 @@ async function run(s, packet) {
   return result;
 }
 
-const verbs = {open_tab: 'Mở trang', snapshot: 'Đọc trang', click: 'Bấm', hover: 'Trỏ', fill: 'Nhập',
-  select_option: 'Chọn', press_key: 'Nhấn phím', scroll: 'Cuộn', screenshot: 'Chụp màn hình', navigate: 'Chuyển trang',
-  close_tab: 'Đóng tab', list_tabs: 'Liệt kê tab', upload_file: 'Tải file'};
+const verbs = {open_tab: 'Open page', snapshot: 'Read page', click: 'Click', hover: 'Hover', fill: 'Enter',
+  select_option: 'Select', press_key: 'Press key', scroll: 'Scroll', screenshot: 'Take screenshot', navigate: 'Navigate',
+  close_tab: 'Close tab', list_tabs: 'List tabs', upload_file: 'Upload file'};
 function describe({name, args}) {
   const extra = args?.key || args?.url || (args?.find && '"' + args.find + '"') || '';
   return (verbs[name] || name) + (extra ? ' ' + String(extra).slice(0, 60) : '');

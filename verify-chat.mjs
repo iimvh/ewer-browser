@@ -27,7 +27,7 @@ const port = listener.address().port;
 await new Promise(r => listener.close(r));
 const env = {...process.env, EWER_BROWSER_PORT:String(port), EWER_BROWSER_TOKEN:randomBytes(32).toString('hex')};
 const browser = spawn(chromium, ['--headless=new','--window-size=1280,800','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',
-  '--user-data-dir='+profile, '--load-extension='+ext, '--lang=vi', 'about:blank'], {env,stdio:'ignore'});
+  '--user-data-dir='+profile, '--load-extension='+ext, '--lang=en-US', 'about:blank'], {env,stdio:'ignore'});
 let socket, cdp;
 async function until(fn, reason, timeout=20000) {
   const deadline=Date.now()+timeout; let last;
@@ -71,7 +71,7 @@ try {
   await until(()=>evaluate(panel,'!document.querySelector("#offline").hidden'),'Offline banner missing');
   await evaluate(panel,'document.querySelector("#connect").click()');
   await until(()=>evaluate(panel,'document.body.classList.contains("online")'),'Panel did not connect',15000);
-  await until(()=>evaluate(panel,'[...document.querySelectorAll("#agent option")].some(o=>o.value==="claude" && !o.textContent.includes("chưa cài"))'),'Claude CLI not listed as available');
+  await until(()=>evaluate(panel,'[...document.querySelectorAll("#agent option")].some(o=>o.value==="claude" && !o.textContent.includes("not installed"))'),'Claude CLI not listed as available');
   assert.deepEqual(await evaluate(panel,'[...document.querySelectorAll("#model option")].map(o=>o.value)'),['haiku','sonnet','opus','fable']);
   assert.deepEqual(await evaluate(panel,'[...document.querySelectorAll("#effort option")].map(o=>o.value)'),['','low','medium','high','xhigh','max']);
 
@@ -100,7 +100,7 @@ try {
   const started=Date.now();
   const search=await ask('Tìm crate "tokio" trên trang tôi đang xem.');
   assert(search.streamed,'Nothing was shown while the turn ran');
-  assert(!search.rows.some(r=>/Mở trang/.test(r)),'opened a new tab instead of using the current one');
+  assert(!search.rows.some(r=>/Open page/.test(r)),'opened a new tab instead of using the current one');
   assert.match(await userUrl(),/docs\.rs\/releases\/search\?query=tokio/,'the user tab was not used');
   assert.deepEqual(await groups(),[],'a shared tab must not create a group');
   console.log('PASS acted in the tab the user is viewing ('+Math.round((Date.now()-started)/1000)+'s)');
@@ -111,7 +111,7 @@ try {
   console.log('PASS follow-up turn reused the same tab and conversation');
 
   const opened=await ask('Mở https://example.com trong một tab mới.');
-  assert(opened.rows.some(r=>/Mở trang/.test(r)));
+  assert(opened.rows.some(r=>/Open page/.test(r)));
   await ask('Ở tab example.com vừa mở, bấm vào link Learn more rồi cho tôi biết tiêu đề trang.');
   assert.equal(await pageCount(),2,'expected the user tab plus one agent tab');
   const titles=await groups();
@@ -124,7 +124,7 @@ try {
   await until(()=>evaluate(panel,'!!document.querySelector("details.step")&&document.body.classList.contains("busy")'),'long turn did not start',60000);
   await evaluate(panel,'document.querySelector("#stop").click()');
   await until(()=>evaluate(panel,'!document.body.classList.contains("busy")'),'Stop did not end the turn',15000);
-  assert.match(await text(),/Đã dừng\./);
+  assert.match(await text(),/Stopped\./);
   console.log('PASS stop ended the running turn');
 
   // Closing and reopening the panel keeps the conversation.
@@ -143,7 +143,7 @@ try {
 
   // The same panel drives Codex CLI, with a chosen model and thinking level.
   const pick=async(id,value)=>evaluate(again,'(()=>{const s=document.querySelector("'+id+'"); s.value='+JSON.stringify(value)+'; s.dispatchEvent(new Event("change")); return s.value})()');
-  await until(()=>evaluate(again,'[...document.querySelectorAll("#agent option")].some(o=>o.value==="codex" && !o.textContent.includes("chưa cài"))'),'Codex CLI not listed as available');
+  await until(()=>evaluate(again,'[...document.querySelectorAll("#agent option")].some(o=>o.value==="codex" && !o.textContent.includes("not installed"))'),'Codex CLI not listed as available');
   await evaluate(again,'chrome.tabs.query({url:"https://docs.rs/*"}).then(([t])=>{windowId=t.windowId})');
   await pick('#agent','codex');
   const models=await until(async()=>{const m=await evaluate(again,'[...document.querySelectorAll("#model option")].map(o=>o.value)'); return m.some(x=>x.startsWith('gpt')) && m;},'Codex models not listed');
@@ -223,6 +223,8 @@ async function verifyWorkspacePanel(open, evaluate) {
   const sendFixture = message => evalPanel('onMessage(' + JSON.stringify(message) + ')');
   await size(376);
   await sendFixture(initial);
+  // Chrome shrinks and restyles the body of extension pages unless the panel overrides it.
+  assert.deepEqual(await evalPanel('(s => [s.fontSize, s.fontFamily.split(",")[0]])(getComputedStyle(document.body))'), ['13px', 'Geist']);
   assert.equal(await evalPanel('document.querySelector("#input").disabled'), false);
   const typeSlash = value => evalPanel('(()=>{const input=document.querySelector("#input"); input.focus(); input.value=' +
     JSON.stringify(value) + '; input.dispatchEvent(new Event("input"))})()');
@@ -253,7 +255,7 @@ async function verifyWorkspacePanel(open, evaluate) {
       {role: 'tool', id: 'web', name: 'snapshot', state: 'running', input: {url: 'http://localhost:3000/login'}},
     ]}};
   await sendFixture(running);
-  assert.equal(await evalPanel('document.querySelector("#workspace-status").textContent'), 'Toàn quyền CLI · Không hỏi duyệt');
+  assert.equal(await evalPanel('document.querySelector("#workspace-status").textContent'), 'Full CLI access · No approval prompts');
   assert.equal(await evalPanel('document.querySelector("#agent").disabled'), true);
   assert.equal(await evalPanel('document.querySelector("#new").disabled'), true);
   assert.equal(await evalPanel('document.querySelector("#stop").hidden'), false);
@@ -269,7 +271,7 @@ async function verifyWorkspacePanel(open, evaluate) {
   await screenshot('workspace-panel-376.png');
 
   await sendFixture({...running, chat: {...running.chat, running: false, turnTarget: null},
-    workspaceError: {code: 'identity_changed', message: 'Thư mục đã thay đổi. Hãy chọn lại workspace.'}});
+    workspaceError: {code: 'identity_changed', message: 'The folder has changed. Select the workspace again.'}});
   assert.equal(await evalPanel('document.querySelector("#agent").disabled'), false);
   assert.deepEqual(await evalPanel('[...document.querySelector("#agent").options].map(o => o.value)'), ['claude', 'codex']);
   assert.equal(await evalPanel('document.querySelector("#input").disabled'), true);
