@@ -150,32 +150,6 @@ A skill is a folder containing `SKILL.md`, in one of the folders above. Insert i
 
 Ewer Browser reads configuration files up to 4 MB and `SKILL.md` files up to 64 KB, and lists at most 100 servers and 200 skills. It skips a server whose name is longer than 256 bytes and reports it.
 
-### Windows acceptance tests
-
-Install the native host and the extension from the same version. Run `codex login status` and check that Codex has a model list. Open a test copy of a `storefront` project, start its dev server, then open `http://localhost:3000/login` in Chrome.
-
-| Scenario | Expected result |
-| --- | --- |
-| Select `storefront`, ask the agent to fix the sign-in button, run tests and check the tab | Files change in the workspace. The panel lists test results and MCP actions in order. The next turn continues the same session. |
-| Open two panels in two windows, select two tabs with the same URL, then send from both at once | Both panels show the same chat and progress, each with its own target preview. Only one turn starts, and it keeps the sending window's tab even if you switch tabs. |
-| Add a folder, cancel the picker, reselect through a junction, add two folders with the same name, then remove one | Only one picker opens. Aliases of one folder share an entry, and same-named projects stay separate. Canceling the confirmation keeps the newly added entry. |
-| Rename a folder, replace a folder at the same path, disconnect an SMB share, or deny directory listing with an ACL | The panel shows the reason, keeps the saved entry and blocks sending for that workspace. Selecting a valid folder again restores the chat. |
-| Run the `.exe` and `.cmd` launchers with paths that contain Unicode and spaces, and with UNC paths. Stop a command that has child processes | Commands and test files stay in the correct workspace. **Stop** ends the process tree, and you can send a new turn. |
-| Use a profile with no workspace, and use an old host | Claude and Codex browser chat still works. The old host asks for an update before it allows workspaces. The panel shows an error if Codex is missing, not ready or incompatible. |
-
-Run these checks from the repository:
-
-- `node --test tests/workspace-worker.test.mjs` tests worker coordination.
-- `node --test tests/library-worker.test.mjs` tests chat history, MCP consent and skill commands.
-- `node --test tests/cursor-worker.test.mjs` tests the panel's side of a Cursor chat.
-- `node --test tests/markdown.test.mjs` tests how replies are formatted.
-- `node preview-popup.mjs` and `node preview-panel.mjs` render the popup and panel in headless Chromium with fixture data, check layout and behavior, and save screenshots to `target/verification`.
-- `node --test tests/browser.test.mjs` runs the extension in headless Chromium against local pages.
-- `node verify-linux.mjs` (Linux, after `cargo build`) installs into a temporary home and runs headless Chromium, the installed extension and host, and a fake Cursor CLI that uses the browser tools.
-- `node verify-e2e.mjs` (Windows) runs headless Chromium, a copy of the extension, the built host and fake Claude and Codex CLIs together. It registers a temporary native host name under `HKCU\Software\Chromium` and removes it afterwards.
-- `node verify-chat.mjs --workspace-ui` tests the panel in Chromium with fixture data. Set `EWER_BROWSER_TEST_EXTENSION` to the `extension` folder first.
-- `node verify-chat.mjs` runs the browser flow against the installed host and calls Claude and Codex. Set `EWER_BROWSER_TEST_CODEX_MODEL` to choose the Codex model.
-
 ## Manage sessions
 
 Click **Disconnect** to stop control and release the debugger. The tabs stay open. Click **Connect this profile** to allow a new session. If you close Chrome while connected, the extension tries to reconnect when the profile starts. On the default port 47831, one profile per Windows account can be connected at a time. Disconnect the old profile before you switch.
@@ -215,8 +189,6 @@ A page with tens of thousands of elements can take more than 30 seconds to read.
 
 A tab that a page opens with `target=_blank` joins the agent's group, and the action result includes its new handle. This version cannot act on elements in cross-origin iframes, in the Chrome interface, or outside the accessibility tree.
 
-Run `node bench.mjs` after installing to measure performance. It prints the time and token count of each step on Wikipedia, GitHub and docs.rs.
-
 ## Permissions and data
 
 Chrome starts the Rust program through Native Messaging. The extension uses `chrome.debugger` on tabs the agent opens or receives from a chat. The installer registers a native host for the one extension ID: in `HKCU` on Windows, and in the Chrome and Chromium profile folders on Linux. The host authenticates localhost clients with a key owned by your user. Programs that run under the same account and have that user's permissions can read the key. Connect only agents you trust to a profile with signed-in accounts. The MCP client decides which content it sends to the model.
@@ -243,29 +215,10 @@ On Linux, run `bash uninstall.sh`.
 
 The uninstaller also deletes the `chat` folder and folders left by unfinished updates. It stops when the install folder contains any other file or folder it does not manage. Move those first.
 
-## Build and verify from source
+## Development
 
-On Linux, `./package.sh` builds the release and writes the `.tar.gz` and its SHA-256 file to `target/dist`. `cargo test --locked` runs the Rust tests, and `tests/installer.test.sh` runs the installer under temporary home folders. Several older host tests in `tests/chat.rs` and `tests/reliability.rs` run only on Windows.
-
-Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\package.ps1` to build the Rust release with the GNU Windows x64 toolchain. It writes the ZIP and its SHA-256 file to `target\dist`. Run `cargo +stable-x86_64-pc-windows-gnu test --locked --target x86_64-pc-windows-gnu` to run the Rust tests. `tests\installer.test.ps1` runs the installer and uninstaller under a temporary profile. It writes the native host registry key, so run it only on an account without Ewer Browser installed. The component and service lifecycle in the Rust library follows ideas from [Cordis](https://github.com/cordiverse/cordis).
-
-After you install a fresh build, run `node verify-product.mjs` from the repository. The check uses a temporary Chromium profile, GitHub and docs.rs. Set `EWER_BROWSER_TEST_CHROMIUM` if Chromium is not in the default Playwright location. Add `--haiku` to also run the Claude CLI. Only these `.mjs` scripts and tests need Node. See Chrome's documentation on [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) and [the debugger permission](https://developer.chrome.com/docs/extensions/reference/api/debugger).
-
-## Release through GitHub
-
-`.github/workflows/ci.yml` tests and packages both systems on every push to `main` and every pull request. A tag `v<version>` that matches `extension/manifest.json` also creates a GitHub release with both archives and deploys the product page in `site/` to Vercel production.
-
-Before the first release, create the Vercel project and add three repository secrets under **Settings** > **Secrets and variables** > **Actions**:
-
-| Secret | Value |
-| --- | --- |
-| `VERCEL_TOKEN` | A token from your Vercel account settings |
-| `VERCEL_ORG_ID` | `orgId` from `site/.vercel/project.json` after `npx vercel link` in `site/` |
-| `VERCEL_PROJECT_ID` | `projectId` from the same file |
-
-Leave the Vercel project without a Git connection, so that only the workflow deploys it: the downloads are not in the repository. To release, set the new version in `Cargo.toml` and `extension/manifest.json`, run `cargo build` to update `Cargo.lock`, commit, then push the tag:
-
-```sh
-git tag v0.3.0
-git push origin v0.3.0
-```
+The repository is a monorepo: the programs in [`apps/`](apps), the shared Rust library in
+[`crates/`](crates), installers in [`packaging/`](packaging) and scripts in [`tools/`](tools).
+See [Architecture](docs/architecture.md) for how the parts fit together and
+[Development](docs/development.md) to build, test and release. The component and service
+lifecycle in the Rust library follows ideas from [Cordis](https://github.com/cordiverse/cordis).

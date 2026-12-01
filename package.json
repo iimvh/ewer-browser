@@ -1,0 +1,22 @@
+{
+  "name": "ewer-browser",
+  "private": true,
+  "description": "Commands for testing, checking and packaging Ewer Browser. The repository has no npm dependencies.",
+  "scripts": {
+    "test": "npm run test:rust && npm run test:extension && npm run test:browser",
+    "test:rust": "cargo test --locked",
+    "test:extension": "node --test apps/extension/tests/workspace-worker.test.mjs apps/extension/tests/library-worker.test.mjs apps/extension/tests/cursor-worker.test.mjs apps/extension/tests/markdown.test.mjs",
+    "test:browser": "node --test apps/extension/tests/browser.test.mjs",
+    "preview": "node tools/preview/preview-popup.mjs && node tools/preview/preview-panel.mjs",
+    "verify:e2e": "node tests/e2e/verify-e2e.mjs",
+    "verify:linux": "cargo build --locked && node tests/e2e/verify-linux.mjs",
+    "verify:product": "node tests/e2e/verify-product.mjs",
+    "verify:chat": "node tests/e2e/verify-chat.mjs",
+    "verify:site": "node tools/verify/verify-site.mjs",
+    "site:preview": "node tools/verify/verify-site.mjs --serve",
+    "site:release": "node tools/release/site-release.mjs",
+    "package:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/package.ps1",
+    "package:linux": "bash packaging/linux/package.sh",
+    "bench": "node tools/bench/bench.mjs"
+  }
+}

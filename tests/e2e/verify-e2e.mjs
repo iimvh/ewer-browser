@@ -694,7 +694,7 @@ try {
   await screenshot('07-mcp-after-notice');
   expect(reviewed === 'changed', 'After the notice "changed since you turned it on. Review it in MCP servers", the sheet still shows the old ' +
     'definition as "' + shown.replace(/\s+/g, ' ') + '" with the switch ' + (await checked('global:fixture') === 'true' ? 'on' : 'off') +
-    ' until the library is rescanned (extension/chat.js:254 handles the notice without invalidating the library)');
+    ' until the library is rescanned (apps/extension/src/background/chat.js handles the notice without invalidating the library)');
   await click(panel, '#sheet-refresh');
   await reaches('global:fixture', 'changed');
   assert.equal(await checked('global:fixture'), 'false');
