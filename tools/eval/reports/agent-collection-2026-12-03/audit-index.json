@@ -1,0 +1,104 @@
+{
+  "artifacts": [
+    {
+      "file": ".gitattributes",
+      "bytes": 74,
+      "sha256": "4255330cb00188101766f8072a4da171931436414b3565dcc40061e73e309006"
+    },
+    {
+      "file": "README.md",
+      "bytes": 3068,
+      "sha256": "60c12d538e53a706f6337e91774ed8024982eccb497cc5c1eeaf7d44e7616a21"
+    },
+    {
+      "file": "agent-collection-archive-verify.log.gz",
+      "bytes": 483,
+      "sha256": "f2f246833f7fd160df927087bb6a7a48552d0a307fbd9804d0d1b735f74c5de1"
+    },
+    {
+      "file": "agent-collection-bridge-check.log.gz",
+      "bytes": 94,
+      "sha256": "6aa66c541871e50d8dc531d81e780a9a1dc00a1a325861bd71dab9e93a7a7d4e"
+    },
+    {
+      "file": "agent-collection-frozen-run.log.gz",
+      "bytes": 1350,
+      "sha256": "9f65e492f4df1fc80e404cd441275f7ee56faa83a8812db358f216e3d28c55e7"
+    },
+    {
+      "file": "agent-collection-full-eval.log.gz",
+      "bytes": 2792,
+      "sha256": "75f5ceddd8ec1c5c8c431678c4ccff31a958f43b2a14faf83c84d7f1daafaa14"
+    },
+    {
+      "file": "agent-collection-green.log.gz",
+      "bytes": 348,
+      "sha256": "2ae9ae17235150cf42e614abc6c32721f43b79929cef669170c9456aa7fddcd7"
+    },
+    {
+      "file": "agent-collection-integrity-audit.log.gz",
+      "bytes": 74,
+      "sha256": "3c4fb248351efa8e65b08191f9a75f85642587cab9bb01b84600f4726bfe8cbd"
+    },
+    {
+      "file": "agent-collection-npm-gnu.log.gz",
+      "bytes": 5338,
+      "sha256": "76d7ca69db71944b852f86b49f086aa4e2cf43bfd5d1a404eb83f9c8e90e732a"
+    },
+    {
+      "file": "agent-collection-npm-test.log.gz",
+      "bytes": 779,
+      "sha256": "9e943c73e609e00db3f5d2482a60bccb5c18bcd175599390533d0387f870fa3b"
+    },
+    {
+      "file": "agent-collection-preflight-v1.log.gz",
+      "bytes": 389,
+      "sha256": "43316fdf25a4b67ccdf0139abafc83608f9706e1a575eb5006a2a30c6ca9f191"
+    },
+    {
+      "file": "agent-collection-publish.log.gz",
+      "bytes": 483,
+      "sha256": "f2f246833f7fd160df927087bb6a7a48552d0a307fbd9804d0d1b735f74c5de1"
+    },
+    {
+      "file": "agent-collection-pure-tests.log.gz",
+      "bytes": 390,
+      "sha256": "cc1f8f150817b0f4ab1c8fc7e28b2ab042995f2ca857628e94fa55a379438c04"
+    },
+    {
+      "file": "agent-collection-red.log.gz",
+      "bytes": 597,
+      "sha256": "dc214aa773e85200476737a33ad47150a8f6cf963c6701ba87a65abeb8730ecb"
+    },
+    {
+      "file": "conclusion.md",
+      "bytes": 10906,
+      "sha256": "37d2c27570807f9272a795fcd66160fc9b57f16e79eab2e8c7a59ccbb57480fe"
+    },
+    {
+      "file": "evidence.json.gz",
+      "bytes": 3966861,
+      "sha256": "13c6f320c8984b045723e3646461b9640d171e8345c259f054049820f04e2e9f"
+    },
+    {
+      "file": "raw-logs.json",
+      "bytes": 3003,
+      "sha256": "f8a7bc6fda09a97967efc9a728c63a63927c0f73eb2bb82a53936773606173ef"
+    },
+    {
+      "file": "report.json",
+      "bytes": 81261,
+      "sha256": "524078b8b9b2569bfff263dcca7b55510193c06ac34fccd677fb7105a53c4d41"
+    },
+    {
+      "file": "report.md",
+      "bytes": 2134,
+      "sha256": "9a76811549032bfc805e8d86e2a46003ff7d57ab72e43507b2edf71fd1bdfdaa"
+    },
+    {
+      "file": "review.md",
+      "bytes": 1444,
+      "sha256": "e4b9613c84128c727c83152592b5b8348ad435d4207be1e1cb8da443bcd7436c"
+    }
+  ]
+}
