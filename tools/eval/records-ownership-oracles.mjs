@@ -2,9 +2,7 @@ import assert from 'node:assert/strict';
 import {resolve,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-// This checks provenance of the saved oracle, not whether a fixture's oracle is
-// semantically correct. The ten defective references deliberately stay defective.
-export async function verifyTaskOracles(evidence, folder) {
+export async function verifyTaskOracles(evidence, folder, expectedKeys=null) {
   const base=folder instanceof URL?folder:pathToFileURL(resolve(folder)+sep);
   const fixture=await import(new URL('fixtures.mjs',base).href);
   const study=evidence.sources['records-study.mjs'];
@@ -13,8 +11,6 @@ export async function verifyTaskOracles(evidence, folder) {
   const commit=evidence.sources['records-variants.mjs'].match(/export const baseCommit = '([^']+)'/)?.[1];
   const historicalSource=(_command,args)=>{
     assert.equal(_command,'git');assert.deepEqual(args,['show',commit+':tools/eval/fixtures.mjs']);
-    // The fixture source at the study base and publication base is unchanged.
-    // Use its captured bytes rather than the caller's Git history or working tree.
     return evidence.sources['fixtures.mjs'];
   };
   const development=Function('execFileSync','baseCommit','fixtureTasks','assert',
@@ -38,6 +34,9 @@ export async function verifyTaskOracles(evidence, folder) {
     assert.deepEqual(canonical(task),canonical(source),'Scheduled task equals frozen source oracle: '+task.caseKey);
     seen.add(task.caseKey);
   }
-  assert.equal(seen.size,tasks.size,'Every frozen fixture case is scheduled');
+  if(expectedKeys){
+    assert.deepEqual([...seen].sort(),[...expectedKeys].sort(),'Every preregistered fixture case is scheduled');
+    assert.equal(new Set(expectedKeys).size,expectedKeys.length,'Preregistered case keys are unique');
+  }else assert.equal(seen.size,tasks.size,'Every frozen fixture case is scheduled');
   return seen.size;
 }

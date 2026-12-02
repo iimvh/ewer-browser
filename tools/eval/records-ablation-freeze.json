@@ -1,0 +1,93 @@
+{
+  "createdAt": "2026-12-02T13:25:46.632Z",
+  "baseCommit": "c70eaa671e31ac854d062967ae4ffc7830cc9ac0",
+  "sourceHashes": {
+    "records-controlled.mjs": "85976552b482e3d4ff25729109c865386c3906877741abd1cfaf17ebf097ec7b",
+    "records-controlled-report.mjs": "708a07373474a07765778e4ae0a36d5fe633ddb9e67265158051fcc7c203ff25",
+    "records-ablation-study.mjs": "154804db88949031d24a91849dfec484cfe7f3beef1a70b63dc44932a581933d",
+    "records-ablation-variants.mjs": "1c955897f2144e811c068b65cb57c63d9e89606bdca819d0bddeeea8523e6dd0",
+    "records-ablation-protocol.md": "67798c1652d0a3a9ba50e35dd627df82946ca4b37bcf68709fb268de41b20e7a",
+    "records-ablation.test.mjs": "7e16f329ea7bdda068a51c48b6369ab74fbea1fa05805226b23358ff10d68d21",
+    "records-ownership-variants.mjs": "c90e4cc5c5943b8ef19ce70ef49f0a962ee5e7e2338799b281422853a866dca1",
+    "records-ownership-study.mjs": "c7b22f3a9a20b081c08973874fe0ed72cc3501af3087ee08fe1b273c87bf92a2",
+    "records-ownership-report.mjs": "8f4d3a736b8558a568bc1455298dbd9000a27ccbbc43aa4de3a82ed6226dda2e",
+    "records-ownership-oracles.mjs": "24d3734c0bacf67d7b606898e64adc6279cdb7a7b053a44ef3795ea82d38b2a7",
+    "records-status-variants.mjs": "29a4a903c3188050b2601dbfebc5cb55d88adeee251e2a32e46fdc2467c2f68c",
+    "records-next-variants.mjs": "1aba8b3cf439d8c9d441dad19e6d03fbcaf05d642b5e85c317388c0bb6f642fc",
+    "records-variants.mjs": "9acb5694793a3b2993efc1d52e26e01e73a7ef0ca649aa085b30747a3fd19f0e",
+    "records-observe.mjs": "89fcf85d0ca4cf0ed7c19fa3e4f4eeff2322372e2a6736753ccfe1c1ac92dbb2",
+    "records-controller.mjs": "20fe2940d4bc61aa9f12ddb64e35d3f1f5824744be93d134b9cacc8633beedfc",
+    "records-study.mjs": "f0a465683441ebdc74370ec2b0e483d957e7d78da107b56955c31aca0eb6c4bf",
+    "records-answer.mjs": "1daf8383fef2672191daac4a0ac9d854274eedf6e46138273e56e3c03cd52be4",
+    "harness.mjs": "793008e79b347f438d99803863218dba288547909100d00be7bb66abdad59a09",
+    "fixtures.mjs": "0103ccf438018cc4bd2e8331d8d2b5fa1fcef161819a12948651b9f65a3a311a",
+    "records-pages.mjs": "ebd1bee0cd259f6c592ae195a680eaad8de65951262370e86325a754b0be6b4c",
+    "records-next-pages.mjs": "c1fb33b0472a3926d71120ee6a531548e6704144c692e9b6cf1582918e2707f4",
+    "records-status-pages.mjs": "a88291fc79da7a9460371533b7dbf8073a9df9e37c15ae8a0e6eb9f6fb67d075",
+    "records-ownership-pages.mjs": "b52eeac12ee56ab2cfd843298809998bd464da7719b42a933a1f0247fadaa8f4"
+  },
+  "variants": {
+    "B5": {
+      "collect": "6900c8fa58ababaff634cba139949248985839dbbec90bcda2f29689723e6035",
+      "actions": "3041bdadfc49de4134813c0c5e09a3a103ce7b3d63f00995a493ad5945ee6931"
+    },
+    "S": {
+      "collect": "2a8f7f3a0b5c871da4c2e47ba88e5521d40578e46ed9b8bd9921ac3b5fe2fc3a",
+      "actions": "075f875b63803153bb8ea1ddb793826db1c68c7c8470838f991f79c848eb586e"
+    },
+    "W": {
+      "collect": "a0065782cc02bf65c6e5375d78750bed055b6f0eddac98a245e27739549a025b",
+      "actions": "3041bdadfc49de4134813c0c5e09a3a103ce7b3d63f00995a493ad5945ee6931"
+    },
+    "B6": {
+      "collect": "05261154526fe804c8b3fa595e266dd74409212c0fa32e8d46622142bcab8bc5",
+      "actions": "075f875b63803153bb8ea1ddb793826db1c68c7c8470838f991f79c848eb586e"
+    }
+  },
+  "hostSha256": "7d6259e6cc5690b4a8316d89b3802b93cf38ee2180a969fd9893aef39aed2e64",
+  "studySpec": {
+    "name": "records-ablation",
+    "module": "./records-ablation-variants.mjs",
+    "suites": [
+      "next",
+      "status"
+    ],
+    "keys": [
+      "next--lazy-marker",
+      "next--static-clock",
+      "status--quiet-lazy",
+      "status--local-positions",
+      "status--busy-ledger",
+      "status--finished-status"
+    ],
+    "files": [
+      "records-controlled.mjs",
+      "records-controlled-report.mjs",
+      "records-ablation-study.mjs",
+      "records-ablation-variants.mjs",
+      "records-ablation-protocol.md",
+      "records-ablation.test.mjs",
+      "records-ownership-variants.mjs",
+      "records-ownership-study.mjs",
+      "records-ownership-report.mjs",
+      "records-ownership-oracles.mjs",
+      "records-status-variants.mjs",
+      "records-next-variants.mjs",
+      "records-variants.mjs",
+      "records-observe.mjs",
+      "records-controller.mjs",
+      "records-study.mjs",
+      "records-answer.mjs",
+      "harness.mjs",
+      "fixtures.mjs",
+      "records-pages.mjs",
+      "records-next-pages.mjs",
+      "records-status-pages.mjs",
+      "records-ownership-pages.mjs"
+    ]
+  },
+  "repetitions": 5,
+  "retries": 0,
+  "modelBrowserTasks": false,
+  "tokenUsage": null
+}

@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-12-02T13:25:05.955Z	start	Run the authorized ablation before designing B7	Attack the Premise requires testing the shared status-waiting assumption	tools/eval/records-ablation-protocol.md	open
+2026-12-02T13:25:06.008Z	frame	Use four deterministic collector cells and six fixed development cases	Explain the Number requires isolating structure and waiting while preserving negative controls	tools/eval/records-ablation-study.mjs	120 planned calls
+2026-12-02T13:25:06.057Z	implementation	Reuse checked frozen driver transformations and exact programmatic graders	Build the Lever favors a rerunnable comparison over manual result selection	tools/eval/records-controlled.mjs	preflight tests green
+2026-12-02T13:25:06.114Z	models	Use only gpt-5.6-luna at low for auxiliary review; no model browser tasks	User model ceiling overrides unavailable arena panels and cross-vendor defaults	C:/Users/hac/.codex/models_cache.json	same-provider review only
