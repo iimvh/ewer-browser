@@ -1,0 +1,3 @@
+ts	phase	decision	why	evidence	result
+2026-12-02T14:22:58.049Z	design	freeze-contract	Separate offered continuation from declared pending and uncertainty; retain strict grading	tools/eval/records-evidence-protocol.md	Three fixed variants; 660 rows planned; no fresh holdout
+2026-12-02T14:26:34.696Z	review	fix-terminal-and-inroot	Read-only low-tier reviewer identified terminal loading and in-root declarations; fixed with failing then passing browser cases	tools/eval/runs/evidence-pending-red.log	Six targeted tests pass; exploration applies to scroll only, not declared pending/More action deadlines
