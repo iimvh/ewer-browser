@@ -1,0 +1,104 @@
+[
+  {
+    "file": "evidence-red.log.gz",
+    "rawBytes": 2828,
+    "rawSha256": "9062a4006a29e9cdb099dd90d8fae9aaddf9afa20bcab3ee3498e1b04207a679",
+    "gzipSha256": "166199a7ec023ab93fabacc78426428b367f94320a8f4a9d044031bc99eed3dc"
+  },
+  {
+    "file": "evidence-browser-red.log.gz",
+    "rawBytes": 90716,
+    "rawSha256": "ed8778a43c85da132ecc4b2ca19f4038d18aca6f91c4a263cc2b12b86951a1e5",
+    "gzipSha256": "5991ae5927cbd197f4fc2db4c15d51cdc277b8b18bf7fe3a443153e74ead8997"
+  },
+  {
+    "file": "evidence-green.log.gz",
+    "rawBytes": 479,
+    "rawSha256": "5fb666822df4df0beb367de3272c5bb2182b592b78487be632f250bc103efb33",
+    "gzipSha256": "5f097e317fb5096da0bfe53b7dbe5a667a60a58c9d026d8968c203ea9ac0a411"
+  },
+  {
+    "file": "evidence-movement-red.log.gz",
+    "rawBytes": 98905,
+    "rawSha256": "e6e7e83c5608e0d3eecd80f3c268966d3afe263fef952a577ebc7127eda3eb8d",
+    "gzipSha256": "09503862c7d6e7c6b2f741e62d4c3952cc94058c1537258818f12c195a98167b"
+  },
+  {
+    "file": "evidence-pending-red.log.gz",
+    "rawBytes": 101225,
+    "rawSha256": "b00835996bb0afce7cceeb0b6638a1c5c22ef418b2a65cd642cb4ed2a2f09ef8",
+    "gzipSha256": "eee033b3a705f230af140cf95303c411daa9fde1716a1662410730b135b99e79"
+  },
+  {
+    "file": "evidence-tests.log.gz",
+    "rawBytes": 649,
+    "rawSha256": "a882fdfaafd761ba8d6d2084663dbbb5a70300b64d2f077e4c1fb37990e486d2",
+    "gzipSha256": "8bf9edccd529bca340f4278fc163f6bc1390d9942c527847ff50f06d3078d4b6"
+  },
+  {
+    "file": "evidence-npm-test.log.gz",
+    "rawBytes": 13953,
+    "rawSha256": "09120167a685f9f9dd6de26c59dc4dadf194d2a17f4dcd995c5a58c101fd4c3f",
+    "gzipSha256": "1d9ba16eaf7584d4dba23fa9eb77cf3bea64adb6e407b12c09d8ea43e2088032"
+  },
+  {
+    "file": "evidence-eval-tests.log.gz",
+    "rawBytes": 7073,
+    "rawSha256": "8f8149d5ba3de42cd01df3d6d1156129218db13fa3a47135261bd6e4d50c2083",
+    "gzipSha256": "2f54602888dec50a3fd912f6e73c30c1fc0d3fdf16c2f206e5c2ddf87457113d"
+  },
+  {
+    "file": "evidence-analysis-red.log.gz",
+    "rawBytes": 859,
+    "rawSha256": "7dd9d9e456a6a0746e6942b041b1d4612488dc3be57c18917a67ba918819c899",
+    "gzipSha256": "a94285c8acb73a44e6331bdba1f0802c2f9f558c45be3c6bb7e5116a3318382f"
+  },
+  {
+    "file": "records-evidence-frozen.log.gz",
+    "rawBytes": 76683,
+    "rawSha256": "395c3780df46b9c6d0746ec008864bba417cdb4e495eb92fc293d97487aeca48",
+    "gzipSha256": "e8f9b53b6d66bfcca1dd1779d9acdc8f7bbf5934dcf98e753e73705dbc7ada8c"
+  },
+  {
+    "file": "evidence-analysis.log.gz",
+    "rawBytes": 1961,
+    "rawSha256": "62488210a55ac0181458d80fbc06b8b8879d9a3760def5a133e697fc4bfec45c",
+    "gzipSha256": "ef6d9d01dc1e481c5c287c4705a0d2bc32fa3502106471b8b3b09660445ae71f"
+  },
+  {
+    "file": "evidence-archive-verify.log.gz",
+    "rawBytes": 272,
+    "rawSha256": "7b326cfb3326bb0df40e568f2be1731df6798556ef9e975c6322711eba7ca49d",
+    "gzipSha256": "deeac5e895126249616dd8db948fa8cbcde70f81ffed6163ee74d8c6af79ea5f"
+  },
+  {
+    "file": "evidence-published-verify.log.gz",
+    "rawBytes": 141,
+    "rawSha256": "ebc6a978695a2e3322fbd04fa28cba2021526d46d043b4ac18ae9ae6e156782f",
+    "gzipSha256": "86701973261266650334320b129d2857abd12c7519934993b81afa7d453e58cd"
+  },
+  {
+    "file": "evidence-paired-verify.log.gz",
+    "rawBytes": 1961,
+    "rawSha256": "62488210a55ac0181458d80fbc06b8b8879d9a3760def5a133e697fc4bfec45c",
+    "gzipSha256": "ef6d9d01dc1e481c5c287c4705a0d2bc32fa3502106471b8b3b09660445ae71f"
+  },
+  {
+    "file": "evidence-final-eval-tests.log.gz",
+    "rawBytes": 98334,
+    "rawSha256": "44dbcb24cd5fcdac3c959c0682c2674b86dabaf0e51a80c7578f9deb14583259",
+    "gzipSha256": "05f42c37a3188b6732040de92023ff452fb18823a87f7c160d6b3cde1d8c9a6f"
+  },
+  {
+    "file": "evidence-final-serial-eval-tests.log.gz",
+    "rawBytes": 7160,
+    "rawSha256": "f8ffaad989d5bba230b15988e706c073b50ce835ab018a0143b1aabef16a1400",
+    "gzipSha256": "6e5a5bcd878d0f1c3ee8827977c870c8f4639e906fdc3ad500e3aa9d91809cfb"
+  },
+  {
+    "file": "evidence-checkout-verify.log.gz",
+    "rawBytes": 52,
+    "rawSha256": "d040838cad575ec796a6b74e2f149d982f541bbc6592395a6c95a0914f62c95b",
+    "gzipSha256": "25241f85f78c0ed865bbbbcb6dbcc7c166ed10170e09f6faebd66c56bf29ed88"
+  }
+]
