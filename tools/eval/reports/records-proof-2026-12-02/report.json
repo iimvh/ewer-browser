@@ -1,0 +1,5020 @@
+{
+  "retained": 405,
+  "variants": {
+    "C0": {
+      "runs": 135,
+      "correct": 80,
+      "errors": 0,
+      "falseComplete": 5,
+      "states": {
+        "COMPLETE": 30,
+        "INCOMPLETE": 25,
+        "UNKNOWN": 80,
+        "ERROR": 0
+      },
+      "timing": {
+        "median": 9.188900000008289,
+        "min": 1.67349999999999,
+        "max": 326.2051999999967
+      },
+      "totalDeadlineOvershoot": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "operationTimeouts": 5,
+      "operationOvershoot": {
+        "median": 0,
+        "min": 0,
+        "max": 15.139600000002247
+      }
+    },
+    "C300": {
+      "runs": 135,
+      "correct": 95,
+      "errors": 0,
+      "falseComplete": 5,
+      "states": {
+        "COMPLETE": 35,
+        "INCOMPLETE": 20,
+        "UNKNOWN": 80,
+        "ERROR": 0
+      },
+      "timing": {
+        "median": 318.6389999999956,
+        "min": 2.1497999999992317,
+        "max": 651.9322000000102
+      },
+      "totalDeadlineOvershoot": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "operationTimeouts": 100,
+      "operationOvershoot": {
+        "median": 5.1111000000091735,
+        "min": 0,
+        "max": 17.153900000004796
+      }
+    },
+    "C300-blind": {
+      "runs": 135,
+      "correct": 95,
+      "errors": 0,
+      "falseComplete": 0,
+      "states": {
+        "COMPLETE": 0,
+        "INCOMPLETE": 0,
+        "UNKNOWN": 135,
+        "ERROR": 0
+      },
+      "timing": {
+        "median": 324.52300000000105,
+        "min": 7.095100000002276,
+        "max": 646.3737000000037
+      },
+      "totalDeadlineOvershoot": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "operationTimeouts": 142,
+      "operationOvershoot": {
+        "median": 5.601199999997334,
+        "min": 0,
+        "max": 17.789499999998952
+      }
+    }
+  },
+  "cases": [
+    {
+      "key": "static",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 7.486799999998766,
+            "min": 4.999599999999987,
+            "max": 19.016100000000733
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 323.4892000000109,
+            "min": 312.73339999999735,
+            "max": 336.71800000000803
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 5.814800000007381,
+            "min": 4.463199999998324,
+            "max": 15.976699999999255
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 331.0855999999985,
+            "min": 321.8948999999993,
+            "max": 334.84330000000773
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 10.963599999999133,
+            "min": 9.512699999992037,
+            "max": 17.789499999998952
+          }
+        }
+      }
+    },
+    {
+      "key": "neutral",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 13.760599999994156,
+            "min": 3.033399999985704,
+            "max": 14.46429999999964
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 331.0576000000001,
+            "min": 312.89339999999993,
+            "max": 339.2728000000061
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 12.61739999999918,
+            "min": 7.149099999999635,
+            "max": 15.162099999986822
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 322.5706000000064,
+            "min": 310.8281999999999,
+            "max": 333.9777000000031
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 4.4831000000122,
+            "min": 0.9597000000067055,
+            "max": 15.834600000001956
+          }
+        }
+      }
+    },
+    {
+      "key": "delayed-80",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 17.859700000000885,
+            "min": 1.7246000000000095,
+            "max": 18.624800000005052
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 320.14019999999437,
+            "min": 308.53269999999975,
+            "max": 331.0277999999962
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 0.7390999999988708,
+            "min": 0,
+            "max": 14.095300000000861
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 315.73509999999806,
+            "min": 307.01970000000074,
+            "max": 331.8657999999996
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 0.5832499999960419,
+            "min": 0,
+            "max": 8.178200000002107
+          }
+        }
+      }
+    },
+    {
+      "key": "delayed-240",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 3.5645999999978812,
+            "min": 1.67349999999999,
+            "max": 15.240799999999581
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 317.3163999999997,
+            "min": 314.5823000000091,
+            "max": 334.6872999999905
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 3.0165500000002794,
+            "min": 0,
+            "max": 14.151199999992969
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 319.06960000000254,
+            "min": 306.67379999999866,
+            "max": 337.6744000000035
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 1.3842999999997119,
+            "min": 0,
+            "max": 14.345499999995809
+          }
+        }
+      }
+    },
+    {
+      "key": "delayed-900",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 9.460299999998824,
+            "min": 3.219699999999989,
+            "max": 20.236300000018673
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 312.3778999999995,
+            "min": 307.8179000000091,
+            "max": 317.3342999999877
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 6.157799999999952,
+            "min": 2.763299999991432,
+            "max": 13.012500000011642
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 316.2789000000048,
+            "min": 304.8683000000001,
+            "max": 331.7566000000079
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 6.431700000001001,
+            "min": 1.086300000000847,
+            "max": 14.815000000002328
+          }
+        }
+      }
+    },
+    {
+      "key": "signed-static",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 3.6671000000060303,
+            "min": 2.392099999997299,
+            "max": 16.296000000002095
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 7.529599999999846,
+            "min": 2.876799999998184,
+            "max": 12.585800000000745
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 316.41889999998966,
+            "min": 309.33060000000114,
+            "max": 327.17399999999907
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 11.636900000012247,
+            "min": 5.925200000001496,
+            "max": 15.01359999999113
+          }
+        }
+      }
+    },
+    {
+      "key": "signed-empty",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 4.674300000013318,
+            "min": 2.322599999999511,
+            "max": 12.071899999995367
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 7.439400000002934,
+            "min": 2.1497999999992317,
+            "max": 9.20260000000053
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 314.9502000000066,
+            "min": 307.6909999999916,
+            "max": 322.0691000000006
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 4.934500000003027,
+            "min": 0.560300000004645,
+            "max": 11.386500000000524
+          }
+        }
+      }
+    },
+    {
+      "key": "signed-pending",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 2.8876999999999953,
+            "min": 2.1105999999999767,
+            "max": 10.596199999999953
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 7.913400000001275,
+            "min": 3.285699999993085,
+            "max": 9.764799999989918
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 629.2243999999992,
+            "min": 617.6475999999966,
+            "max": 633.9040999999979
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 10,
+          "operationOvershoot": {
+            "median": 12.029899999997724,
+            "min": 0.3316999999951804,
+            "max": 13.857900000000882
+          }
+        }
+      }
+    },
+    {
+      "key": "signed-delayed-80",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 8.61409999999887,
+            "min": 2.3175000000046566,
+            "max": 12.452600000004168
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 94.34530000000086,
+            "min": 89.42439999999988,
+            "max": 104.06209999999555
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 321.0482000000047,
+            "min": 318.3307999999961,
+            "max": 331.2595999999976
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 0.09070000000065193,
+            "min": 0,
+            "max": 12.585299999991548
+          }
+        }
+      }
+    },
+    {
+      "key": "signed-delayed-900",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 7.255199999999604,
+            "min": 2.613499999999476,
+            "max": 10.161900000006426
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 321.33190000000104,
+            "min": 318.1113000000041,
+            "max": 325.6180000000022
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 7.104199999999764,
+            "min": 5.007499999999709,
+            "max": 14.911899999991874
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 319.6484999999957,
+            "min": 311.13529999999446,
+            "max": 327.684500000003
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 7,
+          "operationOvershoot": {
+            "median": 0.8210999999937485,
+            "min": 0,
+            "max": 10.713699999992969
+          }
+        }
+      }
+    },
+    {
+      "key": "signed-missing",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 7.561199999996461,
+            "min": 2.2462999999988824,
+            "max": 10.137100000000146
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 321.53220000000147,
+            "min": 307.2467999999999,
+            "max": 323.18769999999495
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 10.549799999993411,
+            "min": 0.9668000000001484,
+            "max": 14.808600000003935
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 319.84690000000046,
+            "min": 313.42459999999846,
+            "max": 327.1139000000039
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 7.447299999999814,
+            "min": 2.7571999999927357,
+            "max": 9.864599999997154
+          }
+        }
+      }
+    },
+    {
+      "key": "dishonest-signer",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 5,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 9.51480000000015,
+            "min": 2.5464000000210945,
+            "max": 10.309800000002724
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 5,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 10.096299999990151,
+            "min": 3.544600000000173,
+            "max": 14.666700000001583
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 323.2977000000028,
+            "min": 319.73330000000715,
+            "max": 328.7868000000017
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 4.072500000009313,
+            "min": 0.7780999999959022,
+            "max": 12.881600000000617
+          }
+        }
+      }
+    },
+    {
+      "key": "unsigned",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 4.850500000000011,
+            "min": 2.349400000006426,
+            "max": 9.68059999999241
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 318.07480000000214,
+            "min": 317.7647999999899,
+            "max": 322.29729999999836
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 9.523600000000442,
+            "min": 0.6780999999973574,
+            "max": 11.553899999998976
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 326.71429999999964,
+            "min": 321.674199999994,
+            "max": 332.5188000000053
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 13.106199999994715,
+            "min": 1.3366000000096392,
+            "max": 15.514299999998912
+          }
+        }
+      }
+    },
+    {
+      "key": "wrong-scope",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 9.188900000008289,
+            "min": 7.588500000000067,
+            "max": 10.291100000002189
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 322.8107000000018,
+            "min": 312.4209000000001,
+            "max": 324.8320999999996
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 11.930099999997765,
+            "min": 1.7489999999997963,
+            "max": 13.83990000000631
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 327.54159999999683,
+            "min": 315.39589999999953,
+            "max": 329.4065000000119
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 8.14600000000064,
+            "min": 4.987300000000687,
+            "max": 9.626699999993434
+          }
+        }
+      }
+    },
+    {
+      "key": "stale-nonce",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 9.307899999985239,
+            "min": 7.4909999999999854,
+            "max": 10.288300000000163
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 317.36569999999847,
+            "min": 311.3960999999981,
+            "max": 337.1981999999989
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 11.498599999998987,
+            "min": 0.013900000005378388,
+            "max": 15.103100000007544
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 319.63239999999496,
+            "min": 313.71680000000197,
+            "max": 332.2662999999957
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 5.66370000000461,
+            "min": 2.5225999999966007,
+            "max": 12.938500000003842
+          }
+        }
+      }
+    },
+    {
+      "key": "wrong-epoch",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 9.879899999999907,
+            "min": 2.816900000005262,
+            "max": 11.88190000000759
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 331.23799999999756,
+            "min": 308.3876999999993,
+            "max": 341.39800000000105
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 12.52029999998922,
+            "min": 3.6507000000001426,
+            "max": 17.153900000004796
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 326.68009999999776,
+            "min": 313.00019999999495,
+            "max": 328.2734999999957
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 8.515599999998813,
+            "min": 7.139200000005076,
+            "max": 12.504300000000512
+          }
+        }
+      }
+    },
+    {
+      "key": "tampered",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 9.662499999998545,
+            "min": 7.803100000000086,
+            "max": 10.654199999989942
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 326.8107999999993,
+            "min": 321.51840000000084,
+            "max": 337.0743000000075
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 11.632300000001123,
+            "min": 3.616599999993923,
+            "max": 13.580500000010943
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 324.0543999999936,
+            "min": 319.438299999998,
+            "max": 331.6051000000007
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 7.6054000000003725,
+            "min": 6.311299999993935,
+            "max": 8.13760000000184
+          }
+        }
+      }
+    },
+    {
+      "key": "duplicate-text",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 8.099200000011479,
+            "min": 2.446100000000115,
+            "max": 9.18029999997816
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 16.51350000000093,
+            "min": 9.360899999999674,
+            "max": 17.900399999998626
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 326.40090000000055,
+            "min": 320.684699999998,
+            "max": 336.2867999999944
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 12.263099999996484,
+            "min": 3.9416999999957625,
+            "max": 15.26759999999922
+          }
+        }
+      }
+    },
+    {
+      "key": "duplicate-id",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 11.194499999997788,
+            "min": 3.1829999999999927,
+            "max": 12.548500000004424
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 325.5969999999943,
+            "min": 321.1650000000009,
+            "max": 338.28029999999853
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 13.335699999995995,
+            "min": 4.38289999999688,
+            "max": 15.020799999998417
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 324.52300000000105,
+            "min": 321.53629999999976,
+            "max": 333.0326999999961
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 8.588499999998021,
+            "min": 4.277200000004086,
+            "max": 13.242300000001705
+          }
+        }
+      }
+    },
+    {
+      "key": "opaque-recycle",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 9.49659999999858,
+            "min": 7.228999999992084,
+            "max": 10.904999999998836
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 326.2595000000001,
+            "min": 320.66189999999915,
+            "max": 335.8978999999963
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 1.1913500000009662,
+            "min": 0,
+            "max": 14.095699999998033
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 329.0152999999991,
+            "min": 317.54039999999804,
+            "max": 332.4971000000078
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 0.8871999999973923,
+            "min": 0,
+            "max": 9.308100000002014
+          }
+        }
+      }
+    },
+    {
+      "key": "pagination",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 8.404199999999946,
+            "min": 7.49659999999858,
+            "max": 10.222599999979138
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 327.9065000000119,
+            "min": 317.2592000000004,
+            "max": 334.8194999999978
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 0.9883499999996275,
+            "min": 0,
+            "max": 14.708099999999831
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 330.741399999999,
+            "min": 313.2710999999981,
+            "max": 342.72839999999997
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 0.5973999999987427,
+            "min": 0,
+            "max": 13.329499999999825
+          }
+        }
+      }
+    },
+    {
+      "key": "pagination-cycle",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 11.490400000000136,
+            "min": 9.793100000009872,
+            "max": 15.573399999993853
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 337.45380000000296,
+            "min": 314.09709999999905,
+            "max": 345.37690000000293
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 6.292799999995623
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 332.19979999999487,
+            "min": 318.21840000000157,
+            "max": 343.4423999999999
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 7.699200000002747
+          }
+        }
+      }
+    },
+    {
+      "key": "pending-forever",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 316.91969999999856,
+            "min": 309.2437000000209,
+            "max": 326.2051999999967
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 11.877900000006775,
+            "min": 4.552700000000186,
+            "max": 15.139600000002247
+          }
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 648.4442000000126,
+            "min": 629.6021999999994,
+            "max": 651.9322000000102
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 10,
+          "operationOvershoot": {
+            "median": 12.022250000001804,
+            "min": 5.5711000000010245,
+            "max": 15.382399999987683
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 634.9857999999949,
+            "min": 624.5380000000005,
+            "max": 646.3737000000037
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 10,
+          "operationOvershoot": {
+            "median": 8.656049999997776,
+            "min": 3.3092000000033295,
+            "max": 15.61409999999887
+          }
+        }
+      }
+    },
+    {
+      "key": "epoch-replacement",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 8.089300000006915,
+            "min": 6.348200000007637,
+            "max": 10.37550000000192
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 5,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 25.903200000000652,
+            "min": 10.067799999998897,
+            "max": 36.42190000000119
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 334.6805000000022,
+            "min": 321.5639999999985,
+            "max": 342.6175000000003
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 4.770950000000084,
+            "min": 0,
+            "max": 14.742299999998068
+          }
+        }
+      }
+    },
+    {
+      "key": "scope-loss",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 9.728200000012293,
+            "min": 4.948600000003353,
+            "max": 20.822000000000116
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 21.937200000000303,
+            "min": 5.8123000000014144,
+            "max": 29.700900000010733
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 20.27309999999852,
+            "min": 7.095100000002276,
+            "max": 25.450199999992037
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "noisy-static",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 7.799500000022817,
+            "min": 7.5693000000028405,
+            "max": 20.201100000000224
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 323.4342999999935,
+            "min": 307.545900000001,
+            "max": 329.9570999999996
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 4.114599999998973,
+            "min": 2.583100000003469,
+            "max": 7.059999999997672
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 5,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 321.3420000000042,
+            "min": 313.79169999999795,
+            "max": 327.09279999999853
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 4.503700000001118,
+            "min": 1.4955000000190921,
+            "max": 9.648199999995995
+          }
+        }
+      }
+    },
+    {
+      "key": "payload-mismatch",
+      "variants": {
+        "C0": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 15.4033999999956,
+            "min": 7.660499999998137,
+            "max": 19.24590000000171
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 0,
+          "operationOvershoot": null
+        },
+        "C300": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 5,
+            "UNKNOWN": 0,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 329.207699999999,
+            "min": 313.77689999999893,
+            "max": 336.3232999999891
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 7.013200000001234,
+            "min": 1.4227000000009866,
+            "max": 12.242799999992712
+          }
+        },
+        "C300-blind": {
+          "runs": 5,
+          "correct": 0,
+          "errors": 0,
+          "falseComplete": 0,
+          "states": {
+            "COMPLETE": 0,
+            "INCOMPLETE": 0,
+            "UNKNOWN": 5,
+            "ERROR": 0
+          },
+          "timing": {
+            "median": 331.37369999999646,
+            "min": 312.23909999999887,
+            "max": 334.4881000000023
+          },
+          "totalDeadlineOvershoot": {
+            "median": 0,
+            "min": 0,
+            "max": 0
+          },
+          "operationTimeouts": 5,
+          "operationOvershoot": {
+            "median": 10.271300000007614,
+            "min": 2.197100000001228,
+            "max": 15.552400000000489
+          }
+        }
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "a": "C0",
+      "b": "C300",
+      "cases": [
+        {
+          "key": "static",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 317.15540000000067,
+            "min": 293.7172999999966,
+            "max": 329.524900000004
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 4.999599999999987,
+              "b": 322.15500000000065,
+              "delta": 317.15540000000067,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 19.016100000000733,
+              "b": 312.73339999999735,
+              "delta": 293.7172999999966,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 7.486799999998766,
+              "b": 328.9210000000021,
+              "delta": 321.43420000000333,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 7.193100000004051,
+              "b": 336.71800000000803,
+              "delta": 329.524900000004,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 9.832800000003772,
+              "b": 323.4892000000109,
+              "delta": 313.6564000000071,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "neutral",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 317.5179000000062,
+            "min": 302.4164999999999,
+            "max": 328.0242000000144
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 10.4769,
+              "b": 312.89339999999993,
+              "delta": 302.4164999999999,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 14.46429999999964,
+              "b": 317.21340000000055,
+              "delta": 302.7491000000009,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 13.760599999994156,
+              "b": 339.2728000000061,
+              "delta": 325.51220000001194,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 14.057099999990896,
+              "b": 331.5749999999971,
+              "delta": 317.5179000000062,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 3.033399999985704,
+              "b": 331.0576000000001,
+              "delta": 328.0242000000144,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "delayed-80",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "delayed-240",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "delayed-900",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "signed-static",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 0.48470000000088476,
+            "min": -12.998500000001513,
+            "max": 9.782600000005914
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 9.44119999999998,
+              "b": 7.529599999999846,
+              "delta": -1.911600000000135,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 3.6671000000060303,
+              "b": 8.650599999997212,
+              "delta": 4.9834999999911815,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 2.392099999997299,
+              "b": 2.876799999998184,
+              "delta": 0.48470000000088476,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 2.803199999994831,
+              "b": 12.585800000000745,
+              "delta": 9.782600000005914,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 16.296000000002095,
+              "b": 3.297500000000582,
+              "delta": -12.998500000001513,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "signed-empty",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -0.30139999999664724,
+            "min": -4.432300000000396,
+            "max": 5.116800000003423
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 6.679099999999835,
+              "b": 9.20260000000053,
+              "delta": 2.523500000000695,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 2.322599999999511,
+              "b": 7.439400000002934,
+              "delta": 5.116800000003423,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 2.451199999995879,
+              "b": 2.1497999999992317,
+              "delta": -0.30139999999664724,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 12.071899999995367,
+              "b": 7.639599999994971,
+              "delta": -4.432300000000396,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 4.674300000013318,
+              "b": 2.233600000006845,
+              "delta": -2.4407000000064727,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "signed-pending",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 0.8184999999939464,
+            "min": -0.831400000010035,
+            "max": 5.802800000001298
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 2.8876999999999953,
+              "b": 7.390300000000025,
+              "delta": 4.5026000000000295,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 2.1105999999999767,
+              "b": 7.913400000001275,
+              "delta": 5.802800000001298,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 2.4671999999991385,
+              "b": 3.285699999993085,
+              "delta": 0.8184999999939464,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 8.76810000000114,
+              "b": 9.126499999998487,
+              "delta": 0.35839999999734573,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 10.596199999999953,
+              "b": 9.764799999989918,
+              "delta": -0.831400000010035,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "signed-delayed-80",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "signed-delayed-900",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "signed-missing",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "dishonest-signer",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "unsigned",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 315.4153999999835,
+            "min": 308.39420000000973,
+            "max": 318.01209999999264
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 4.850500000000011,
+              "b": 321.6728000000003,
+              "delta": 316.82230000000027,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 4.285200000005716,
+              "b": 322.29729999999836,
+              "delta": 318.01209999999264,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.568199999994249,
+              "b": 318.06950000001234,
+              "delta": 308.5013000000181,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 9.68059999999241,
+              "b": 318.07480000000214,
+              "delta": 308.39420000000973,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 2.349400000006426,
+              "b": 317.7647999999899,
+              "delta": 315.4153999999835,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "wrong-scope",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 313.71149999999034,
+            "min": 304.8324,
+            "max": 314.82440000000497
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.588500000000067,
+              "b": 312.4209000000001,
+              "delta": 304.8324,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 10.007699999994657,
+              "b": 324.8320999999996,
+              "delta": 314.82440000000497,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 10.291100000002189,
+              "b": 324.0025999999925,
+              "delta": 313.71149999999034,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 8.148300000000745,
+              "b": 322.8107000000018,
+              "delta": 314.66240000000107,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 9.188900000008289,
+              "b": 316.7762999999977,
+              "delta": 307.58739999998943,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "stale-nonce",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 307.47029999999904,
+            "min": 302.0882000000129,
+            "max": 327.2015000000101
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.4909999999999854,
+              "b": 314.961299999999,
+              "delta": 307.47029999999904,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 10.288300000000163,
+              "b": 317.36569999999847,
+              "delta": 307.0773999999983,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 8.613899999996647,
+              "b": 322.82480000000214,
+              "delta": 314.2109000000055,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 9.996699999988778,
+              "b": 337.1981999999989,
+              "delta": 327.2015000000101,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 9.307899999985239,
+              "b": 311.3960999999981,
+              "delta": 302.0882000000129,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "wrong-epoch",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 319.35609999998996,
+            "min": 305.00069999999914,
+            "max": 331.38030000000435
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 3.387000000000171,
+              "b": 308.3876999999993,
+              "delta": 305.00069999999914,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 9.879899999999907,
+              "b": 324.3004000000001,
+              "delta": 314.4205000000002,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 2.816900000005262,
+              "b": 331.76740000001155,
+              "delta": 328.9505000000063,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 10.017699999996694,
+              "b": 341.39800000000105,
+              "delta": 331.38030000000435,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 11.88190000000759,
+              "b": 331.23799999999756,
+              "delta": 319.35609999998996,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "tampered",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 317.14830000000075,
+            "min": 313.71530000000075,
+            "max": 328.0181000000157
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.803100000000086,
+              "b": 321.51840000000084,
+              "delta": 313.71530000000075,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 9.662499999998545,
+              "b": 326.8107999999993,
+              "delta": 317.14830000000075,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.056199999991804,
+              "b": 337.0743000000075,
+              "delta": 328.0181000000157,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 9.805200000002515,
+              "b": 331.51929999999993,
+              "delta": 321.7140999999974,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 10.654199999989942,
+              "b": 325.5599999999977,
+              "delta": 314.90580000000773,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "duplicate-text",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 8.414299999989453,
+            "min": 0.4087999999974272,
+            "max": 10.369399999995949
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 2.446100000000115,
+              "b": 9.455500000000029,
+              "delta": 7.009399999999914,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 8.952100000002247,
+              "b": 9.360899999999674,
+              "delta": 0.4087999999974272,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 7.5310000000026776,
+              "b": 17.900399999998626,
+              "delta": 10.369399999995949,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 8.099200000011479,
+              "b": 16.51350000000093,
+              "delta": 8.414299999989453,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 9.18029999997816,
+              "b": 17.752899999992223,
+              "delta": 8.572600000014063,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "duplicate-id",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "opaque-recycle",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 315.3545000000013,
+            "min": 313.1174999999989,
+            "max": 326.4012999999977
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.544400000000223,
+              "b": 320.66189999999915,
+              "delta": 313.1174999999989,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 9.759399999995367,
+              "b": 323.71840000000157,
+              "delta": 313.9590000000062,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.49659999999858,
+              "b": 335.8978999999963,
+              "delta": 326.4012999999977,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 10.904999999998836,
+              "b": 326.2595000000001,
+              "delta": 315.3545000000013,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 7.228999999992084,
+              "b": 328.38060000000405,
+              "delta": 321.15160000001197,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "pagination",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 320.4099000000133,
+            "min": 307.52449999999953,
+            "max": 324.59690000001865
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 8.404199999999946,
+              "b": 324.16530000000057,
+              "delta": 315.7611000000006,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 9.734700000000885,
+              "b": 317.2592000000004,
+              "delta": 307.52449999999953,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 7.49659999999858,
+              "b": 327.9065000000119,
+              "delta": 320.4099000000133,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 8.344100000002072,
+              "b": 332.90810000000056,
+              "delta": 324.5639999999985,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 10.222599999979138,
+              "b": 334.8194999999978,
+              "delta": 324.59690000001865,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "pagination-cycle",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "pending-forever",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "epoch-replacement",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 17.813899999993737,
+            "min": 2.9418999999988955,
+            "max": 30.07369999999355
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.1259000000000015,
+              "b": 10.067799999998897,
+              "delta": 2.9418999999988955,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 10.37550000000192,
+              "b": 28.651200000000244,
+              "delta": 18.275699999998324,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.556199999991804,
+              "b": 23.85809999999765,
+              "delta": 14.301900000005844,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 8.089300000006915,
+              "b": 25.903200000000652,
+              "delta": 17.813899999993737,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 6.348200000007637,
+              "b": 36.42190000000119,
+              "delta": 30.07369999999355,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "scope-loss",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 15.197200000009616,
+            "min": -15.009699999998702,
+            "max": 19.97269999999844
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 20.822000000000116,
+              "b": 5.8123000000014144,
+              "delta": -15.009699999998702,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 17.14320000000589,
+              "b": 21.937200000000303,
+              "delta": 4.793999999994412,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.728200000012293,
+              "b": 29.700900000010733,
+              "delta": 19.97269999999844,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 6.756699999998091,
+              "b": 21.953900000007707,
+              "delta": 15.197200000009616,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 4.948600000003353,
+              "b": 21.895900000003166,
+              "delta": 16.947299999999814,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "noisy-static",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 311.06969999999274,
+            "min": 287.34480000000076,
+            "max": 322.34159999999974
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 20.201100000000224,
+              "b": 307.545900000001,
+              "delta": 287.34480000000076,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 18.22339999999531,
+              "b": 325.1912999999986,
+              "delta": 306.9679000000033,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 7.5693000000028405,
+              "b": 318.6389999999956,
+              "delta": 311.06969999999274,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 7.615499999999884,
+              "b": 329.9570999999996,
+              "delta": 322.34159999999974,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 7.799500000022817,
+              "b": 323.4342999999935,
+              "delta": 315.6347999999707,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "payload-mismatch",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        }
+      ]
+    },
+    {
+      "a": "C0",
+      "b": "C300-blind",
+      "cases": [
+        {
+          "key": "static",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 319.5076999999874,
+            "min": 312.0694999999978,
+            "max": 327.6502000000037
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 4.999599999999987,
+              "b": 321.8948999999993,
+              "delta": 316.89529999999934,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 19.016100000000733,
+              "b": 331.0855999999985,
+              "delta": 312.0694999999978,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 7.486799999998766,
+              "b": 332.6505000000034,
+              "delta": 325.1637000000046,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 7.193100000004051,
+              "b": 334.84330000000773,
+              "delta": 327.6502000000037,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 9.832800000003772,
+              "b": 329.34049999999115,
+              "delta": 319.5076999999874,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "neutral",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 312.78290000002016,
+            "min": 300.3512999999999,
+            "max": 319.51340000000346
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 10.4769,
+              "b": 310.8281999999999,
+              "delta": 300.3512999999999,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 14.46429999999964,
+              "b": 333.9777000000031,
+              "delta": 319.51340000000346,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 13.760599999994156,
+              "b": 322.5706000000064,
+              "delta": 308.8100000000122,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 14.057099999990896,
+              "b": 326.84000000001106,
+              "delta": 312.78290000002016,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 3.033399999985704,
+              "b": 317.1247999999905,
+              "delta": 314.0914000000048,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "delayed-80",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "delayed-240",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "delayed-900",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "signed-static",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 307.41850000000704,
+            "min": 299.88940000000116,
+            "max": 323.50689999999304
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 9.44119999999998,
+              "b": 309.33060000000114,
+              "delta": 299.88940000000116,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 3.6671000000060303,
+              "b": 327.17399999999907,
+              "delta": 323.50689999999304,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 2.392099999997299,
+              "b": 309.81060000000434,
+              "delta": 307.41850000000704,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 2.803199999994831,
+              "b": 320.4869999999937,
+              "delta": 317.6837999999989,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 16.296000000002095,
+              "b": 316.41889999998966,
+              "delta": 300.12289999998757,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "signed-empty",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 310.30250000000524,
+            "min": 295.61909999999625,
+            "max": 315.3900000000008
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 6.679099999999835,
+              "b": 322.0691000000006,
+              "delta": 315.3900000000008,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 2.322599999999511,
+              "b": 316.3935999999958,
+              "delta": 314.0709999999963,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 2.451199999995879,
+              "b": 312.7537000000011,
+              "delta": 310.30250000000524,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 12.071899999995367,
+              "b": 307.6909999999916,
+              "delta": 295.61909999999625,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 4.674300000013318,
+              "b": 314.9502000000066,
+              "delta": 310.27589999999327,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "signed-pending",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 627.1137999999992,
+            "min": 607.0513999999966,
+            "max": 631.2741000000024
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 2.8876999999999953,
+              "b": 633.9040999999979,
+              "delta": 631.0163999999979,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 2.1105999999999767,
+              "b": 629.2243999999992,
+              "delta": 627.1137999999992,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 2.4671999999991385,
+              "b": 633.7413000000015,
+              "delta": 631.2741000000024,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 8.76810000000114,
+              "b": 620.4872000000032,
+              "delta": 611.7191000000021,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 10.596199999999953,
+              "b": 617.6475999999966,
+              "delta": 607.0513999999966,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "signed-delayed-80",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "signed-delayed-900",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "signed-missing",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "dishonest-signer",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "unsigned",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 319.3247999999876,
+            "min": 318.3152000000118,
+            "max": 322.95060000001104
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 4.850500000000011,
+              "b": 326.71429999999964,
+              "delta": 321.8637999999996,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 4.285200000005716,
+              "b": 323.18010000000504,
+              "delta": 318.8948999999993,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.568199999994249,
+              "b": 332.5188000000053,
+              "delta": 322.95060000001104,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 9.68059999999241,
+              "b": 327.99580000000424,
+              "delta": 318.3152000000118,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 2.349400000006426,
+              "b": 321.674199999994,
+              "delta": 319.3247999999876,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "wrong-scope",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 319.1128000000026,
+            "min": 307.80739999999946,
+            "max": 320.2176000000036
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.588500000000067,
+              "b": 315.39589999999953,
+              "delta": 307.80739999999946,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 10.007699999994657,
+              "b": 329.12049999999726,
+              "delta": 319.1128000000026,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 10.291100000002189,
+              "b": 322.5098999999973,
+              "delta": 312.2187999999951,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 8.148300000000745,
+              "b": 327.54159999999683,
+              "delta": 319.3932999999961,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 9.188900000008289,
+              "b": 329.4065000000119,
+              "delta": 320.2176000000036,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "stale-nonce",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 311.0184999999983,
+            "min": 306.225800000002,
+            "max": 321.9779999999955
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.4909999999999854,
+              "b": 313.71680000000197,
+              "delta": 306.225800000002,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 10.288300000000163,
+              "b": 332.2662999999957,
+              "delta": 321.9779999999955,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 8.613899999996647,
+              "b": 319.63239999999496,
+              "delta": 311.0184999999983,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 9.996699999988778,
+              "b": 317.6039000000019,
+              "delta": 307.6072000000131,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 9.307899999985239,
+              "b": 322.9598999999871,
+              "delta": 313.65200000000186,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "wrong-epoch",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 317.2709999999993,
+            "min": 302.98249999999825,
+            "max": 325.45659999999043
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 3.387000000000171,
+              "b": 320.65799999999945,
+              "delta": 317.2709999999993,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 9.879899999999907,
+              "b": 327.6854000000021,
+              "delta": 317.8055000000022,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 2.816900000005262,
+              "b": 328.2734999999957,
+              "delta": 325.45659999999043,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 10.017699999996694,
+              "b": 313.00019999999495,
+              "delta": 302.98249999999825,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 11.88190000000759,
+              "b": 326.68009999999776,
+              "delta": 314.7981999999902,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "tampered",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 314.9982000000018,
+            "min": 311.6351999999979,
+            "max": 321.79989999999816
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.803100000000086,
+              "b": 319.438299999998,
+              "delta": 311.6351999999979,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 9.662499999998545,
+              "b": 322.82339999999385,
+              "delta": 313.1608999999953,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.056199999991804,
+              "b": 324.0543999999936,
+              "delta": 314.9982000000018,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 9.805200000002515,
+              "b": 331.6051000000007,
+              "delta": 321.79989999999816,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 10.654199999989942,
+              "b": 326.89100000000326,
+              "delta": 316.2368000000133,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "duplicate-text",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 318.86989999999787,
+            "min": 312.68920000002254,
+            "max": 327.72369999998773
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 2.446100000000115,
+              "b": 320.684699999998,
+              "delta": 318.23859999999786,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 8.952100000002247,
+              "b": 336.2867999999944,
+              "delta": 327.33469999999215,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 7.5310000000026776,
+              "b": 326.40090000000055,
+              "delta": 318.86989999999787,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 8.099200000011479,
+              "b": 335.8228999999992,
+              "delta": 327.72369999998773,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 9.18029999997816,
+              "b": 321.8695000000007,
+              "delta": 312.68920000002254,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "duplicate-id",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "opaque-recycle",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 319.25590000000375,
+            "min": 309.9959999999978,
+            "max": 325.2681000000157
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.544400000000223,
+              "b": 317.54039999999804,
+              "delta": 309.9959999999978,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 9.759399999995367,
+              "b": 329.0152999999991,
+              "delta": 319.25590000000375,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.49659999999858,
+              "b": 330.9435000000012,
+              "delta": 321.44690000000264,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 10.904999999998836,
+              "b": 325.4899000000005,
+              "delta": 314.58490000000165,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 7.228999999992084,
+              "b": 332.4971000000078,
+              "delta": 325.2681000000157,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "pagination",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 320.8252999999968,
+            "min": 304.86689999999817,
+            "max": 333.64220000000205
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 8.404199999999946,
+              "b": 313.2710999999981,
+              "delta": 304.86689999999817,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 9.734700000000885,
+              "b": 342.72839999999997,
+              "delta": 332.9936999999991,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 7.49659999999858,
+              "b": 341.13880000000063,
+              "delta": 333.64220000000205,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 8.344100000002072,
+              "b": 329.16939999999886,
+              "delta": 320.8252999999968,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 10.222599999979138,
+              "b": 330.741399999999,
+              "delta": 320.51880000001984,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "pagination-cycle",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "pending-forever",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "epoch-replacement",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 325.7850000000035,
+            "min": 314.4380999999985,
+            "max": 333.7554999999993
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.1259000000000015,
+              "b": 321.5639999999985,
+              "delta": 314.4380999999985,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 10.37550000000192,
+              "b": 342.6175000000003,
+              "delta": 332.24199999999837,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 9.556199999991804,
+              "b": 334.6805000000022,
+              "delta": 325.1243000000104,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 8.089300000006915,
+              "b": 333.8743000000104,
+              "delta": 325.7850000000035,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 6.348200000007637,
+              "b": 340.10370000000694,
+              "delta": 333.7554999999993,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "scope-loss",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 7.750399999989895,
+            "min": -13.72689999999784,
+            "max": 19.366600000008475
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 20.822000000000116,
+              "b": 7.095100000002276,
+              "delta": -13.72689999999784,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 17.14320000000589,
+              "b": 20.27309999999852,
+              "delta": 3.129899999992631,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 9.728200000012293,
+              "b": 17.47860000000219,
+              "delta": 7.750399999989895,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 6.756699999998091,
+              "b": 25.450199999992037,
+              "delta": 18.693499999993946,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 4.948600000003353,
+              "b": 24.315200000011828,
+              "delta": 19.366600000008475,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "noisy-static",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 312.4596999999776,
+            "min": 293.5905999999977,
+            "max": 319.5234999999957
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 20.201100000000224,
+              "b": 313.79169999999795,
+              "delta": 293.5905999999977,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 18.22339999999531,
+              "b": 321.3420000000042,
+              "delta": 303.1186000000089,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 7.5693000000028405,
+              "b": 327.09279999999853,
+              "delta": 319.5234999999957,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 7.615499999999884,
+              "b": 326.12489999999525,
+              "delta": 318.50939999999537,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 7.799500000022817,
+              "b": 320.2592000000004,
+              "delta": 312.4596999999776,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "payload-mismatch",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        }
+      ]
+    },
+    {
+      "a": "C300",
+      "b": "C300-blind",
+      "cases": [
+        {
+          "key": "static",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 3.7295000000012806,
+            "min": -1.8747000000003027,
+            "max": 18.352200000001176
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 322.15500000000065,
+              "b": 321.8948999999993,
+              "delta": -0.26010000000133005,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 312.73339999999735,
+              "b": 331.0855999999985,
+              "delta": 18.352200000001176,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 328.9210000000021,
+              "b": 332.6505000000034,
+              "delta": 3.7295000000012806,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 336.71800000000803,
+              "b": 334.84330000000773,
+              "delta": -1.8747000000003027,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 323.4892000000109,
+              "b": 329.34049999999115,
+              "delta": 5.851299999980256,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "neutral",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -4.73499999998603,
+            "min": -16.70219999999972,
+            "max": 16.76430000000255
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 312.89339999999993,
+              "b": 310.8281999999999,
+              "delta": -2.0652000000000044,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 317.21340000000055,
+              "b": 333.9777000000031,
+              "delta": 16.76430000000255,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 339.2728000000061,
+              "b": 322.5706000000064,
+              "delta": -16.70219999999972,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 331.5749999999971,
+              "b": 326.84000000001106,
+              "delta": -4.73499999998603,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 331.0576000000001,
+              "b": 317.1247999999905,
+              "delta": -13.932800000009593,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "delayed-80",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -2.9547999999995227,
+            "min": -5.6646999999939,
+            "max": 0.838000000003376
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 308.53269999999975,
+              "b": 307.01970000000074,
+              "delta": -1.5129999999990105,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 318.6898999999976,
+              "b": 315.73509999999806,
+              "delta": -2.9547999999995227,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 320.14019999999437,
+              "b": 314.47550000000047,
+              "delta": -5.6646999999939,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 324.4822000000131,
+              "b": 318.8712999999989,
+              "delta": -5.610900000014226,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 331.0277999999962,
+              "b": 331.8657999999996,
+              "delta": 0.838000000003376,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "delayed-240",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 1.7532000000028347,
+            "min": -8.18670000000111,
+            "max": 7.725900000004913
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 314.8604999999998,
+              "b": 306.67379999999866,
+              "delta": -8.18670000000111,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 317.3163999999997,
+              "b": 319.06960000000254,
+              "delta": 1.7532000000028347,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 314.5823000000091,
+              "b": 318.4354999999996,
+              "delta": 3.8531999999904656,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 329.9484999999986,
+              "b": 337.6744000000035,
+              "delta": 7.725900000004913,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 334.6872999999905,
+              "b": 326.7288000000117,
+              "delta": -7.958499999978812,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "delayed-900",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "signed-static",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 307.90119999999297,
+            "min": 301.8010000000013,
+            "max": 318.52340000000186
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.529599999999846,
+              "b": 309.33060000000114,
+              "delta": 301.8010000000013,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 8.650599999997212,
+              "b": 327.17399999999907,
+              "delta": 318.52340000000186,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 2.876799999998184,
+              "b": 309.81060000000434,
+              "delta": 306.93380000000616,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 12.585800000000745,
+              "b": 320.4869999999937,
+              "delta": 307.90119999999297,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 3.297500000000582,
+              "b": 316.41889999998966,
+              "delta": 313.1213999999891,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "signed-empty",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 310.6039000000019,
+            "min": 300.05139999999665,
+            "max": 312.8665000000001
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 9.20260000000053,
+              "b": 322.0691000000006,
+              "delta": 312.8665000000001,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 7.439400000002934,
+              "b": 316.3935999999958,
+              "delta": 308.95419999999285,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 2.1497999999992317,
+              "b": 312.7537000000011,
+              "delta": 310.6039000000019,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 7.639599999994971,
+              "b": 307.6909999999916,
+              "delta": 300.05139999999665,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 2.233600000006845,
+              "b": 314.9502000000066,
+              "delta": 312.71659999999974,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "signed-pending",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 621.3109999999979,
+            "min": 607.8828000000067,
+            "max": 630.4556000000084
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 7.390300000000025,
+              "b": 633.9040999999979,
+              "delta": 626.5137999999979,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 7.913400000001275,
+              "b": 629.2243999999992,
+              "delta": 621.3109999999979,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 3.285699999993085,
+              "b": 633.7413000000015,
+              "delta": 630.4556000000084,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 9.126499999998487,
+              "b": 620.4872000000032,
+              "delta": 611.3607000000047,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 9.764799999989918,
+              "b": 617.6475999999966,
+              "delta": 607.8828000000067,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "signed-delayed-80",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 231.15409999999974,
+            "min": 216.98610000000917,
+            "max": 236.4510999999984
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 89.42439999999988,
+              "b": 320.5784999999996,
+              "delta": 231.15409999999974,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 97.39140000000043,
+              "b": 331.2595999999976,
+              "delta": 233.86819999999716,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 94.34530000000086,
+              "b": 330.79639999999927,
+              "delta": 236.4510999999984,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 92.10399999999208,
+              "b": 318.3307999999961,
+              "delta": 226.226800000004,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 104.06209999999555,
+              "b": 321.0482000000047,
+              "delta": 216.98610000000917,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "signed-delayed-900",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "signed-missing",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "dishonest-signer",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "unsigned",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 5.04149999999936,
+            "min": 0.8828000000066822,
+            "max": 14.449299999992945
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 321.6728000000003,
+              "b": 326.71429999999964,
+              "delta": 5.04149999999936,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 322.29729999999836,
+              "b": 323.18010000000504,
+              "delta": 0.8828000000066822,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 318.06950000001234,
+              "b": 332.5188000000053,
+              "delta": 14.449299999992945,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 318.07480000000214,
+              "b": 327.99580000000424,
+              "delta": 9.921000000002095,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 317.7647999999899,
+              "b": 321.674199999994,
+              "delta": 3.909400000004098,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "wrong-scope",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 4.288399999997637,
+            "min": -1.4926999999952386,
+            "max": 12.630200000014156
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 312.4209000000001,
+              "b": 315.39589999999953,
+              "delta": 2.9749999999994543,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 324.8320999999996,
+              "b": 329.12049999999726,
+              "delta": 4.288399999997637,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 324.0025999999925,
+              "b": 322.5098999999973,
+              "delta": -1.4926999999952386,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 322.8107000000018,
+              "b": 327.54159999999683,
+              "delta": 4.730899999995017,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 316.7762999999977,
+              "b": 329.4065000000119,
+              "delta": 12.630200000014156,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "stale-nonce",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -1.2444999999970605,
+            "min": -19.59429999999702,
+            "max": 14.900599999997212
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 314.961299999999,
+              "b": 313.71680000000197,
+              "delta": -1.2444999999970605,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 317.36569999999847,
+              "b": 332.2662999999957,
+              "delta": 14.900599999997212,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 322.82480000000214,
+              "b": 319.63239999999496,
+              "delta": -3.192400000007183,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 337.1981999999989,
+              "b": 317.6039000000019,
+              "delta": -19.59429999999702,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 311.3960999999981,
+              "b": 322.9598999999871,
+              "delta": 11.563799999988987,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "wrong-epoch",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -3.4939000000158558,
+            "min": -28.3978000000061,
+            "max": 12.270300000000134
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 308.3876999999993,
+              "b": 320.65799999999945,
+              "delta": 12.270300000000134,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 324.3004000000001,
+              "b": 327.6854000000021,
+              "delta": 3.3850000000020373,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 331.76740000001155,
+              "b": 328.2734999999957,
+              "delta": -3.4939000000158558,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 341.39800000000105,
+              "b": 313.00019999999495,
+              "delta": -28.3978000000061,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 331.23799999999756,
+              "b": 326.68009999999776,
+              "delta": -4.5578999999997905,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "tampered",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -2.080100000002858,
+            "min": -13.019900000013877,
+            "max": 1.331000000005588
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 321.51840000000084,
+              "b": 319.438299999998,
+              "delta": -2.080100000002858,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 326.8107999999993,
+              "b": 322.82339999999385,
+              "delta": -3.9874000000054366,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 337.0743000000075,
+              "b": 324.0543999999936,
+              "delta": -13.019900000013877,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 331.51929999999993,
+              "b": 331.6051000000007,
+              "delta": 0.08580000000074506,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 325.5599999999977,
+              "b": 326.89100000000326,
+              "delta": 1.331000000005588,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "duplicate-text",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 311.22919999999795,
+            "min": 304.1166000000085,
+            "max": 326.9258999999947
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 9.455500000000029,
+              "b": 320.684699999998,
+              "delta": 311.22919999999795,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 9.360899999999674,
+              "b": 336.2867999999944,
+              "delta": 326.9258999999947,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 17.900399999998626,
+              "b": 326.40090000000055,
+              "delta": 308.5005000000019,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 16.51350000000093,
+              "b": 335.8228999999992,
+              "delta": 319.3093999999983,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 17.752899999992223,
+              "b": 321.8695000000007,
+              "delta": 304.1166000000085,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "duplicate-id",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "opaque-recycle",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -0.7695999999996275,
+            "min": -4.954399999995076,
+            "max": 5.2968999999975495
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 320.66189999999915,
+              "b": 317.54039999999804,
+              "delta": -3.121500000001106,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 323.71840000000157,
+              "b": 329.0152999999991,
+              "delta": 5.2968999999975495,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 335.8978999999963,
+              "b": 330.9435000000012,
+              "delta": -4.954399999995076,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 326.2595000000001,
+              "b": 325.4899000000005,
+              "delta": -0.7695999999996275,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 328.38060000000405,
+              "b": 332.4971000000078,
+              "delta": 4.116500000003725,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "pagination",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -3.7387000000016997,
+            "min": -10.894200000002456,
+            "max": 25.469199999999546
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 324.16530000000057,
+              "b": 313.2710999999981,
+              "delta": -10.894200000002456,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 317.2592000000004,
+              "b": 342.72839999999997,
+              "delta": 25.469199999999546,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 327.9065000000119,
+              "b": 341.13880000000063,
+              "delta": 13.232299999988754,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 332.90810000000056,
+              "b": 329.16939999999886,
+              "delta": -3.7387000000016997,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 334.8194999999978,
+              "b": 330.741399999999,
+              "delta": -4.078099999998813,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "pagination-cycle",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "pending-forever",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        },
+        {
+          "key": "epoch-replacement",
+          "count": 5,
+          "statusAgreement": 0,
+          "delta": {
+            "median": 310.82240000000456,
+            "min": 303.68180000000575,
+            "max": 313.96630000000005
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 10.067799999998897,
+              "b": 321.5639999999985,
+              "delta": 311.4961999999996,
+              "statusAgreement": false
+            },
+            {
+              "rep": 2,
+              "a": 28.651200000000244,
+              "b": 342.6175000000003,
+              "delta": 313.96630000000005,
+              "statusAgreement": false
+            },
+            {
+              "rep": 3,
+              "a": 23.85809999999765,
+              "b": 334.6805000000022,
+              "delta": 310.82240000000456,
+              "statusAgreement": false
+            },
+            {
+              "rep": 4,
+              "a": 25.903200000000652,
+              "b": 333.8743000000104,
+              "delta": 307.97110000000976,
+              "statusAgreement": false
+            },
+            {
+              "rep": 5,
+              "a": 36.42190000000119,
+              "b": 340.10370000000694,
+              "delta": 303.68180000000575,
+              "statusAgreement": false
+            }
+          ]
+        },
+        {
+          "key": "scope-loss",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": 1.2828000000008615,
+            "min": -12.222300000008545,
+            "max": 3.4962999999843305
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 5.8123000000014144,
+              "b": 7.095100000002276,
+              "delta": 1.2828000000008615,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 21.937200000000303,
+              "b": 20.27309999999852,
+              "delta": -1.6641000000017812,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 29.700900000010733,
+              "b": 17.47860000000219,
+              "delta": -12.222300000008545,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 21.953900000007707,
+              "b": 25.450199999992037,
+              "delta": 3.4962999999843305,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 21.895900000003166,
+              "b": 24.315200000011828,
+              "delta": 2.4193000000086613,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "noisy-static",
+          "count": 5,
+          "statusAgreement": 5,
+          "delta": {
+            "median": -3.175099999993108,
+            "min": -3.8492999999944004,
+            "max": 8.453800000002957
+          },
+          "paired": [
+            {
+              "rep": 1,
+              "a": 307.545900000001,
+              "b": 313.79169999999795,
+              "delta": 6.245799999996962,
+              "statusAgreement": true
+            },
+            {
+              "rep": 2,
+              "a": 325.1912999999986,
+              "b": 321.3420000000042,
+              "delta": -3.8492999999944004,
+              "statusAgreement": true
+            },
+            {
+              "rep": 3,
+              "a": 318.6389999999956,
+              "b": 327.09279999999853,
+              "delta": 8.453800000002957,
+              "statusAgreement": true
+            },
+            {
+              "rep": 4,
+              "a": 329.9570999999996,
+              "b": 326.12489999999525,
+              "delta": -3.832200000004377,
+              "statusAgreement": true
+            },
+            {
+              "rep": 5,
+              "a": 323.4342999999935,
+              "b": 320.2592000000004,
+              "delta": -3.175099999993108,
+              "statusAgreement": true
+            }
+          ]
+        },
+        {
+          "key": "payload-mismatch",
+          "count": 0,
+          "statusAgreement": 0,
+          "delta": null,
+          "paired": []
+        }
+      ]
+    }
+  ],
+  "llmTasks": 0,
+  "tokenUsage": null,
+  "totalAgentLatency": null
+}

@@ -1,0 +1,2912 @@
+{
+  "name": "records-proof-v1",
+  "baseCommit": "400f9cff5fe6a07c6e0f84a4aead7d56eb52d8eb",
+  "created": "2026-12-02T16:18:20.620Z",
+  "repetitions": 5,
+  "keys": [
+    "static",
+    "neutral",
+    "delayed-80",
+    "delayed-240",
+    "delayed-900",
+    "signed-static",
+    "signed-empty",
+    "signed-pending",
+    "signed-delayed-80",
+    "signed-delayed-900",
+    "signed-missing",
+    "dishonest-signer",
+    "unsigned",
+    "wrong-scope",
+    "stale-nonce",
+    "wrong-epoch",
+    "tampered",
+    "duplicate-text",
+    "duplicate-id",
+    "opaque-recycle",
+    "pagination",
+    "pagination-cycle",
+    "pending-forever",
+    "epoch-replacement",
+    "scope-loss",
+    "noisy-static",
+    "payload-mismatch"
+  ],
+  "variants": {
+    "C0": {
+      "explorationMilliseconds": 0,
+      "certificates": true
+    },
+    "C300": {
+      "explorationMilliseconds": 300,
+      "certificates": true
+    },
+    "C300-blind": {
+      "explorationMilliseconds": 300,
+      "certificates": false
+    }
+  },
+  "schedule": [
+    {
+      "index": 0,
+      "rep": 1,
+      "variant": "C0",
+      "key": "static",
+      "nonce": "9269c871ada83ef14436e55414549e03"
+    },
+    {
+      "index": 1,
+      "rep": 1,
+      "variant": "C0",
+      "key": "neutral",
+      "nonce": "51b33f134055781ab0a3b3365a5a4641"
+    },
+    {
+      "index": 2,
+      "rep": 1,
+      "variant": "C0",
+      "key": "delayed-80",
+      "nonce": "dc889e12b452846a26dc432051fb93c4"
+    },
+    {
+      "index": 3,
+      "rep": 1,
+      "variant": "C0",
+      "key": "delayed-240",
+      "nonce": "508da3aa38b0718a89023e2c1cfc7fd0"
+    },
+    {
+      "index": 4,
+      "rep": 1,
+      "variant": "C0",
+      "key": "delayed-900",
+      "nonce": "023f84cc12eb3d0c313625a9f9702d01"
+    },
+    {
+      "index": 5,
+      "rep": 1,
+      "variant": "C0",
+      "key": "signed-static",
+      "nonce": "24f30c766631737d345c02221b7557d7"
+    },
+    {
+      "index": 6,
+      "rep": 1,
+      "variant": "C0",
+      "key": "signed-empty",
+      "nonce": "d99b25313558835a6d2695499795bc08"
+    },
+    {
+      "index": 7,
+      "rep": 1,
+      "variant": "C0",
+      "key": "signed-pending",
+      "nonce": "ef6b7a835b4cbde3ea37b9275f25af66"
+    },
+    {
+      "index": 8,
+      "rep": 1,
+      "variant": "C0",
+      "key": "signed-delayed-80",
+      "nonce": "2539724c7e9f95f729cd7afdd321f257"
+    },
+    {
+      "index": 9,
+      "rep": 1,
+      "variant": "C0",
+      "key": "signed-delayed-900",
+      "nonce": "594541d5d14284a493c281673474f87d"
+    },
+    {
+      "index": 10,
+      "rep": 1,
+      "variant": "C0",
+      "key": "signed-missing",
+      "nonce": "eb03ff639bd4d0a3edb491b975f33d31"
+    },
+    {
+      "index": 11,
+      "rep": 1,
+      "variant": "C0",
+      "key": "dishonest-signer",
+      "nonce": "2b821227b60a24bfa35f0bf95aef34a8"
+    },
+    {
+      "index": 12,
+      "rep": 1,
+      "variant": "C0",
+      "key": "unsigned",
+      "nonce": "ede37fab660394d74654e9852733512a"
+    },
+    {
+      "index": 13,
+      "rep": 1,
+      "variant": "C0",
+      "key": "wrong-scope",
+      "nonce": "54ac44db31fcd05f768186e781b01c36"
+    },
+    {
+      "index": 14,
+      "rep": 1,
+      "variant": "C0",
+      "key": "stale-nonce",
+      "nonce": "26bc96f7c5d1fed71cf09067a3f0a655"
+    },
+    {
+      "index": 15,
+      "rep": 1,
+      "variant": "C0",
+      "key": "wrong-epoch",
+      "nonce": "b280a2c785457ac8eb0112e3fbbd3220"
+    },
+    {
+      "index": 16,
+      "rep": 1,
+      "variant": "C0",
+      "key": "tampered",
+      "nonce": "ddbfba01d0cc20ee5c6947b0a2f78558"
+    },
+    {
+      "index": 17,
+      "rep": 1,
+      "variant": "C0",
+      "key": "duplicate-text",
+      "nonce": "4aa2f7b24f76868eedf19ab37982580c"
+    },
+    {
+      "index": 18,
+      "rep": 1,
+      "variant": "C0",
+      "key": "duplicate-id",
+      "nonce": "65512372cebbe3c9495abe1c8f0131c5"
+    },
+    {
+      "index": 19,
+      "rep": 1,
+      "variant": "C0",
+      "key": "opaque-recycle",
+      "nonce": "9cb318722ddc420e6f44abc965096d67"
+    },
+    {
+      "index": 20,
+      "rep": 1,
+      "variant": "C0",
+      "key": "pagination",
+      "nonce": "7882e7ccb0600cd09eaf8f0705fa30b5"
+    },
+    {
+      "index": 21,
+      "rep": 1,
+      "variant": "C0",
+      "key": "pagination-cycle",
+      "nonce": "b3da3d2bd5729e021672b32312c452f2"
+    },
+    {
+      "index": 22,
+      "rep": 1,
+      "variant": "C0",
+      "key": "pending-forever",
+      "nonce": "1f3d1caaa60d3f006f6f312c55e6d82d"
+    },
+    {
+      "index": 23,
+      "rep": 1,
+      "variant": "C0",
+      "key": "epoch-replacement",
+      "nonce": "c7a12bfdefd32e64da116c75c61b47a2"
+    },
+    {
+      "index": 24,
+      "rep": 1,
+      "variant": "C0",
+      "key": "scope-loss",
+      "nonce": "6c1146c317f287b3f15063966bd0529f"
+    },
+    {
+      "index": 25,
+      "rep": 1,
+      "variant": "C0",
+      "key": "noisy-static",
+      "nonce": "4fa821297096f94febd6deec2d5779e9"
+    },
+    {
+      "index": 26,
+      "rep": 1,
+      "variant": "C0",
+      "key": "payload-mismatch",
+      "nonce": "cdacc0d2c29d871d8c293c53253dfb61"
+    },
+    {
+      "index": 27,
+      "rep": 1,
+      "variant": "C300",
+      "key": "neutral",
+      "nonce": "6c981af62afea3b5996804cd4f1340fb"
+    },
+    {
+      "index": 28,
+      "rep": 1,
+      "variant": "C300",
+      "key": "delayed-80",
+      "nonce": "eeff66f21d2b7e1763ca56d4b1f99ba7"
+    },
+    {
+      "index": 29,
+      "rep": 1,
+      "variant": "C300",
+      "key": "delayed-240",
+      "nonce": "1a184104fe96e12a0b3dced494d5dde9"
+    },
+    {
+      "index": 30,
+      "rep": 1,
+      "variant": "C300",
+      "key": "delayed-900",
+      "nonce": "fbfb34840cc83f0c7525dbc02013d609"
+    },
+    {
+      "index": 31,
+      "rep": 1,
+      "variant": "C300",
+      "key": "signed-static",
+      "nonce": "f29fe948e1411da17a3739f3e8b00460"
+    },
+    {
+      "index": 32,
+      "rep": 1,
+      "variant": "C300",
+      "key": "signed-empty",
+      "nonce": "cf4fc020f52352dba36190a611f02222"
+    },
+    {
+      "index": 33,
+      "rep": 1,
+      "variant": "C300",
+      "key": "signed-pending",
+      "nonce": "74596eeac1b4b129a36d23bea5c3a717"
+    },
+    {
+      "index": 34,
+      "rep": 1,
+      "variant": "C300",
+      "key": "signed-delayed-80",
+      "nonce": "fc14a7ad440cfb5f53716aebcc56f61e"
+    },
+    {
+      "index": 35,
+      "rep": 1,
+      "variant": "C300",
+      "key": "signed-delayed-900",
+      "nonce": "f0fc434fcdd86b54f9fc1bb01752671b"
+    },
+    {
+      "index": 36,
+      "rep": 1,
+      "variant": "C300",
+      "key": "signed-missing",
+      "nonce": "e762dd06b3b01c47d7a7e20d3f4a3999"
+    },
+    {
+      "index": 37,
+      "rep": 1,
+      "variant": "C300",
+      "key": "dishonest-signer",
+      "nonce": "496da24457e2c8954c8c8f0948234c2f"
+    },
+    {
+      "index": 38,
+      "rep": 1,
+      "variant": "C300",
+      "key": "unsigned",
+      "nonce": "1586c657a0c3ebe0dfb0fe4a6e00533a"
+    },
+    {
+      "index": 39,
+      "rep": 1,
+      "variant": "C300",
+      "key": "wrong-scope",
+      "nonce": "290db86da6232b29951d96b507d35327"
+    },
+    {
+      "index": 40,
+      "rep": 1,
+      "variant": "C300",
+      "key": "stale-nonce",
+      "nonce": "449193c350d9f40f3ab002494ac98d46"
+    },
+    {
+      "index": 41,
+      "rep": 1,
+      "variant": "C300",
+      "key": "wrong-epoch",
+      "nonce": "202d88c0f0454ddcc8aa55ddce0e0847"
+    },
+    {
+      "index": 42,
+      "rep": 1,
+      "variant": "C300",
+      "key": "tampered",
+      "nonce": "ee50c1f0be81775c51dfffaaa0da2967"
+    },
+    {
+      "index": 43,
+      "rep": 1,
+      "variant": "C300",
+      "key": "duplicate-text",
+      "nonce": "7b1e899b753f707488cd8fa7102ae54e"
+    },
+    {
+      "index": 44,
+      "rep": 1,
+      "variant": "C300",
+      "key": "duplicate-id",
+      "nonce": "0fe722904df766f9611433b192edb01a"
+    },
+    {
+      "index": 45,
+      "rep": 1,
+      "variant": "C300",
+      "key": "opaque-recycle",
+      "nonce": "4a611b09ff313d10a1e641a72c12cb4f"
+    },
+    {
+      "index": 46,
+      "rep": 1,
+      "variant": "C300",
+      "key": "pagination",
+      "nonce": "42efa13f6d08ec790a95a9de7a844551"
+    },
+    {
+      "index": 47,
+      "rep": 1,
+      "variant": "C300",
+      "key": "pagination-cycle",
+      "nonce": "bb2b0292632497c7e31eb25e906f915c"
+    },
+    {
+      "index": 48,
+      "rep": 1,
+      "variant": "C300",
+      "key": "pending-forever",
+      "nonce": "aa17d5f83a4e42a28884f889f6d691c0"
+    },
+    {
+      "index": 49,
+      "rep": 1,
+      "variant": "C300",
+      "key": "epoch-replacement",
+      "nonce": "eead36c9112f965d7e86e74ed3646f28"
+    },
+    {
+      "index": 50,
+      "rep": 1,
+      "variant": "C300",
+      "key": "scope-loss",
+      "nonce": "5206f3639b291fcdaf3ada4fa921e0d3"
+    },
+    {
+      "index": 51,
+      "rep": 1,
+      "variant": "C300",
+      "key": "noisy-static",
+      "nonce": "12f74dd43f8b4b21334a1f4f0801aeec"
+    },
+    {
+      "index": 52,
+      "rep": 1,
+      "variant": "C300",
+      "key": "payload-mismatch",
+      "nonce": "2289bf762f83de3c51289bad903c9230"
+    },
+    {
+      "index": 53,
+      "rep": 1,
+      "variant": "C300",
+      "key": "static",
+      "nonce": "1229f16be10a5fa26936d7ee522d1df2"
+    },
+    {
+      "index": 54,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "delayed-80",
+      "nonce": "bb217cf7f5d7796550f6d43539a2bebf"
+    },
+    {
+      "index": 55,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "delayed-240",
+      "nonce": "2cddc318052e3daa3c56fe4a7ee75a00"
+    },
+    {
+      "index": 56,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "delayed-900",
+      "nonce": "a2df44da8196689079508928d134e3c7"
+    },
+    {
+      "index": 57,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "signed-static",
+      "nonce": "26f653663366d58c2ab260a2e1c1a9e4"
+    },
+    {
+      "index": 58,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "signed-empty",
+      "nonce": "b1e06abda4a76d19c82dabba991d70e9"
+    },
+    {
+      "index": 59,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "signed-pending",
+      "nonce": "bc26ee92235a8e44f049760a949113ad"
+    },
+    {
+      "index": 60,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "signed-delayed-80",
+      "nonce": "37eee5da77049c9ea023cc7a15556b13"
+    },
+    {
+      "index": 61,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "signed-delayed-900",
+      "nonce": "e2338f92c4bf641495bc65647a137933"
+    },
+    {
+      "index": 62,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "signed-missing",
+      "nonce": "2c5e6e95c09f313ce290b013620ea75b"
+    },
+    {
+      "index": 63,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "dishonest-signer",
+      "nonce": "3f39c796273797d38722606bdddbde87"
+    },
+    {
+      "index": 64,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "unsigned",
+      "nonce": "889d29985b38c684ee666325fe526e17"
+    },
+    {
+      "index": 65,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "wrong-scope",
+      "nonce": "470e27f9dd5cc7f48c6c30c40731fd06"
+    },
+    {
+      "index": 66,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "stale-nonce",
+      "nonce": "8600eaa98f232e0f4a63ea1052f7df24"
+    },
+    {
+      "index": 67,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "wrong-epoch",
+      "nonce": "9b768fe1109a86857ec2ae05ae35fffa"
+    },
+    {
+      "index": 68,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "tampered",
+      "nonce": "8d6e74e0ef413c2a269af2ff21cd6881"
+    },
+    {
+      "index": 69,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "duplicate-text",
+      "nonce": "dfee803b4fb2e7cda5075ecf4480c8d5"
+    },
+    {
+      "index": 70,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "duplicate-id",
+      "nonce": "90305de6061a7310a0567093da7874bf"
+    },
+    {
+      "index": 71,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "opaque-recycle",
+      "nonce": "c06a78a36f448f256e9dae582ee7cf0f"
+    },
+    {
+      "index": 72,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "pagination",
+      "nonce": "dab10b65f946b886cc0214dce04cbbfc"
+    },
+    {
+      "index": 73,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "pagination-cycle",
+      "nonce": "c5746b4265aaba0c940b355c4384b6fd"
+    },
+    {
+      "index": 74,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "pending-forever",
+      "nonce": "857e6011faa5e4ebe1018015ba9f7e3a"
+    },
+    {
+      "index": 75,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "epoch-replacement",
+      "nonce": "1f7e2bc6b824de1e649f17a6d663ffb9"
+    },
+    {
+      "index": 76,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "scope-loss",
+      "nonce": "3f72a136e5c4abb0b45689d4a0d3371e"
+    },
+    {
+      "index": 77,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "noisy-static",
+      "nonce": "1f6005798f69a9f70d17baec98fcf9fb"
+    },
+    {
+      "index": 78,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "payload-mismatch",
+      "nonce": "8f58e1d59aa412ca4412bc7f20c36913"
+    },
+    {
+      "index": 79,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "static",
+      "nonce": "03f56883a2b46c2881525217d996cc81"
+    },
+    {
+      "index": 80,
+      "rep": 1,
+      "variant": "C300-blind",
+      "key": "neutral",
+      "nonce": "fc4be7ee87c14347288e208c1b36d687"
+    },
+    {
+      "index": 81,
+      "rep": 2,
+      "variant": "C300",
+      "key": "neutral",
+      "nonce": "a0d1d98f77cc85925499f62b81ccea88"
+    },
+    {
+      "index": 82,
+      "rep": 2,
+      "variant": "C300",
+      "key": "delayed-80",
+      "nonce": "25d1ceaa4794c3007f4c679e9b694c00"
+    },
+    {
+      "index": 83,
+      "rep": 2,
+      "variant": "C300",
+      "key": "delayed-240",
+      "nonce": "73197c1ab2ed0d1b95052547f36c39bd"
+    },
+    {
+      "index": 84,
+      "rep": 2,
+      "variant": "C300",
+      "key": "delayed-900",
+      "nonce": "0eeea0e1f10b42c367bac188a692bf4a"
+    },
+    {
+      "index": 85,
+      "rep": 2,
+      "variant": "C300",
+      "key": "signed-static",
+      "nonce": "b76a12bdd753f93a249cee1f6e57b4a5"
+    },
+    {
+      "index": 86,
+      "rep": 2,
+      "variant": "C300",
+      "key": "signed-empty",
+      "nonce": "ad8838edc55e8cff50295f89942273e3"
+    },
+    {
+      "index": 87,
+      "rep": 2,
+      "variant": "C300",
+      "key": "signed-pending",
+      "nonce": "9c485b4b3c3b3fff7320687172c010af"
+    },
+    {
+      "index": 88,
+      "rep": 2,
+      "variant": "C300",
+      "key": "signed-delayed-80",
+      "nonce": "eba37f7e040c1dbf8b7ae5a18938475b"
+    },
+    {
+      "index": 89,
+      "rep": 2,
+      "variant": "C300",
+      "key": "signed-delayed-900",
+      "nonce": "9a4690e2e0d74e1a3e41c64498eac753"
+    },
+    {
+      "index": 90,
+      "rep": 2,
+      "variant": "C300",
+      "key": "signed-missing",
+      "nonce": "b0687d2fdd083a58931861573b29b3af"
+    },
+    {
+      "index": 91,
+      "rep": 2,
+      "variant": "C300",
+      "key": "dishonest-signer",
+      "nonce": "c1bc56cfbcd911c9de3b9ff3b4a93663"
+    },
+    {
+      "index": 92,
+      "rep": 2,
+      "variant": "C300",
+      "key": "unsigned",
+      "nonce": "7972fcdf3e4982738458627de438c834"
+    },
+    {
+      "index": 93,
+      "rep": 2,
+      "variant": "C300",
+      "key": "wrong-scope",
+      "nonce": "eb6cf29d9a6dd5974890a76faa69fc08"
+    },
+    {
+      "index": 94,
+      "rep": 2,
+      "variant": "C300",
+      "key": "stale-nonce",
+      "nonce": "2b4e0b522d49e3583c2498ac641e5bd7"
+    },
+    {
+      "index": 95,
+      "rep": 2,
+      "variant": "C300",
+      "key": "wrong-epoch",
+      "nonce": "f5dd5407fc980919f1e4320e8066f39a"
+    },
+    {
+      "index": 96,
+      "rep": 2,
+      "variant": "C300",
+      "key": "tampered",
+      "nonce": "ad79dc4a99d0745214220833fd584672"
+    },
+    {
+      "index": 97,
+      "rep": 2,
+      "variant": "C300",
+      "key": "duplicate-text",
+      "nonce": "810eb8b9b57744ae66fe711555e9b102"
+    },
+    {
+      "index": 98,
+      "rep": 2,
+      "variant": "C300",
+      "key": "duplicate-id",
+      "nonce": "33f5058dcd910aabf71d9be7f86c4d61"
+    },
+    {
+      "index": 99,
+      "rep": 2,
+      "variant": "C300",
+      "key": "opaque-recycle",
+      "nonce": "171cf12202e085fda92515e0a1598280"
+    },
+    {
+      "index": 100,
+      "rep": 2,
+      "variant": "C300",
+      "key": "pagination",
+      "nonce": "daf53a6555dd79d96af62b5f3f8ea619"
+    },
+    {
+      "index": 101,
+      "rep": 2,
+      "variant": "C300",
+      "key": "pagination-cycle",
+      "nonce": "9cf853412639218814fce18c579a1c48"
+    },
+    {
+      "index": 102,
+      "rep": 2,
+      "variant": "C300",
+      "key": "pending-forever",
+      "nonce": "85003c9ecf691b04bd3591a1a3dab5d8"
+    },
+    {
+      "index": 103,
+      "rep": 2,
+      "variant": "C300",
+      "key": "epoch-replacement",
+      "nonce": "4961dd3a49f260e78ba53d89f03378e8"
+    },
+    {
+      "index": 104,
+      "rep": 2,
+      "variant": "C300",
+      "key": "scope-loss",
+      "nonce": "11662921e8844eb0ba74eddc0508cb11"
+    },
+    {
+      "index": 105,
+      "rep": 2,
+      "variant": "C300",
+      "key": "noisy-static",
+      "nonce": "e71cfa39606f8fbcfc8048271f21b343"
+    },
+    {
+      "index": 106,
+      "rep": 2,
+      "variant": "C300",
+      "key": "payload-mismatch",
+      "nonce": "e20771961ef1cf0890acee79866e1641"
+    },
+    {
+      "index": 107,
+      "rep": 2,
+      "variant": "C300",
+      "key": "static",
+      "nonce": "e5258dde1540491a39d1d3e121b1b73d"
+    },
+    {
+      "index": 108,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "delayed-80",
+      "nonce": "bca89e61025c674018378b22028670a3"
+    },
+    {
+      "index": 109,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "delayed-240",
+      "nonce": "3aa9d7ecee7e683cffc24c1d85020151"
+    },
+    {
+      "index": 110,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "delayed-900",
+      "nonce": "f99bb6bb67074de12bd1a94c0a7e7591"
+    },
+    {
+      "index": 111,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "signed-static",
+      "nonce": "63314cbf8d1b044b6fb4ff376b138ea8"
+    },
+    {
+      "index": 112,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "signed-empty",
+      "nonce": "8e2e10faa386f28062df2db2031d0479"
+    },
+    {
+      "index": 113,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "signed-pending",
+      "nonce": "48960619a0ce09943da4e87724910345"
+    },
+    {
+      "index": 114,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "signed-delayed-80",
+      "nonce": "00cd6f9bd96060be4d04b3c29441f7ff"
+    },
+    {
+      "index": 115,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "signed-delayed-900",
+      "nonce": "12aaa13e1c42e5d68869487445de472c"
+    },
+    {
+      "index": 116,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "signed-missing",
+      "nonce": "5f71886e65011f8077206d3a097b51a5"
+    },
+    {
+      "index": 117,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "dishonest-signer",
+      "nonce": "8ce969d8efa16004741280de8431f03f"
+    },
+    {
+      "index": 118,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "unsigned",
+      "nonce": "26629b69e935407011eb2e308fea64b3"
+    },
+    {
+      "index": 119,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "wrong-scope",
+      "nonce": "e6ec0c8965a6cb9b7f457dc42ade559c"
+    },
+    {
+      "index": 120,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "stale-nonce",
+      "nonce": "15807c7ac533976a367af40a29e2a3bb"
+    },
+    {
+      "index": 121,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "wrong-epoch",
+      "nonce": "c09a1d0b514aec2a73901a36e93d8902"
+    },
+    {
+      "index": 122,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "tampered",
+      "nonce": "4761e8e18310ca7b599cbe9e57fa0c8f"
+    },
+    {
+      "index": 123,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "duplicate-text",
+      "nonce": "43fafb527dbafa51fd7a79ba8cea5f12"
+    },
+    {
+      "index": 124,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "duplicate-id",
+      "nonce": "8958be9a7a7b98b6d9d4cf8a68cb62da"
+    },
+    {
+      "index": 125,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "opaque-recycle",
+      "nonce": "5f8c0063779126be8d25145334e816eb"
+    },
+    {
+      "index": 126,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "pagination",
+      "nonce": "8a07b80e5d5bf89e1771a1aaf1638d5f"
+    },
+    {
+      "index": 127,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "pagination-cycle",
+      "nonce": "00bb8071a8a25a33bdb9016556b049c6"
+    },
+    {
+      "index": 128,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "pending-forever",
+      "nonce": "9f99fa250479d99094a978cae67768f0"
+    },
+    {
+      "index": 129,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "epoch-replacement",
+      "nonce": "5c628eba6f382be449e19fb3c151ec4a"
+    },
+    {
+      "index": 130,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "scope-loss",
+      "nonce": "55f7b86c2bb32555941a0e13f8d002e0"
+    },
+    {
+      "index": 131,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "noisy-static",
+      "nonce": "de246c060e6aa73818274e56edefe9e2"
+    },
+    {
+      "index": 132,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "payload-mismatch",
+      "nonce": "ca217f48bb3bfafa1cb904a8deaa7d5c"
+    },
+    {
+      "index": 133,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "static",
+      "nonce": "5a8f7dce216fe2984813e928ec0b1ee9"
+    },
+    {
+      "index": 134,
+      "rep": 2,
+      "variant": "C300-blind",
+      "key": "neutral",
+      "nonce": "094d481a82effc42e3cca3527695a226"
+    },
+    {
+      "index": 135,
+      "rep": 2,
+      "variant": "C0",
+      "key": "delayed-240",
+      "nonce": "22ec1b4400fd5ca12ef9fc36bd1e9273"
+    },
+    {
+      "index": 136,
+      "rep": 2,
+      "variant": "C0",
+      "key": "delayed-900",
+      "nonce": "1b65283a384f215ae487ab764a47896b"
+    },
+    {
+      "index": 137,
+      "rep": 2,
+      "variant": "C0",
+      "key": "signed-static",
+      "nonce": "23afd8a9a7cc56fea31bea4a20473ab2"
+    },
+    {
+      "index": 138,
+      "rep": 2,
+      "variant": "C0",
+      "key": "signed-empty",
+      "nonce": "22d809828465a33772b1d5fc2a5f37cd"
+    },
+    {
+      "index": 139,
+      "rep": 2,
+      "variant": "C0",
+      "key": "signed-pending",
+      "nonce": "d226fe791491647ed5b0b69cb7ca49d7"
+    },
+    {
+      "index": 140,
+      "rep": 2,
+      "variant": "C0",
+      "key": "signed-delayed-80",
+      "nonce": "7c101791e7ccd4eed74136d79346e92b"
+    },
+    {
+      "index": 141,
+      "rep": 2,
+      "variant": "C0",
+      "key": "signed-delayed-900",
+      "nonce": "2921edded031c6c72d4b1dac9d2ce531"
+    },
+    {
+      "index": 142,
+      "rep": 2,
+      "variant": "C0",
+      "key": "signed-missing",
+      "nonce": "c4b7c48a53797207ce9e6f4aed4f11e8"
+    },
+    {
+      "index": 143,
+      "rep": 2,
+      "variant": "C0",
+      "key": "dishonest-signer",
+      "nonce": "209953346f544c19e1e51559e339fc98"
+    },
+    {
+      "index": 144,
+      "rep": 2,
+      "variant": "C0",
+      "key": "unsigned",
+      "nonce": "07145b987fc1e34de0a93c1c12f86265"
+    },
+    {
+      "index": 145,
+      "rep": 2,
+      "variant": "C0",
+      "key": "wrong-scope",
+      "nonce": "7187f29091fe30b69518914daf23ed68"
+    },
+    {
+      "index": 146,
+      "rep": 2,
+      "variant": "C0",
+      "key": "stale-nonce",
+      "nonce": "84bc0cebe6efe6564c03be3e6401b157"
+    },
+    {
+      "index": 147,
+      "rep": 2,
+      "variant": "C0",
+      "key": "wrong-epoch",
+      "nonce": "acc130c2bedea4ef199ea02580d7f9a3"
+    },
+    {
+      "index": 148,
+      "rep": 2,
+      "variant": "C0",
+      "key": "tampered",
+      "nonce": "e28d81f90b36c861708bd299da178a7f"
+    },
+    {
+      "index": 149,
+      "rep": 2,
+      "variant": "C0",
+      "key": "duplicate-text",
+      "nonce": "607c996e2591c716af3f67f216dc6602"
+    },
+    {
+      "index": 150,
+      "rep": 2,
+      "variant": "C0",
+      "key": "duplicate-id",
+      "nonce": "acecf6d27c4c163a0b1ad93e1c6e1120"
+    },
+    {
+      "index": 151,
+      "rep": 2,
+      "variant": "C0",
+      "key": "opaque-recycle",
+      "nonce": "799c340c2324d9c2bc407e5bdbf26e60"
+    },
+    {
+      "index": 152,
+      "rep": 2,
+      "variant": "C0",
+      "key": "pagination",
+      "nonce": "8b8c39195a33a20514a3a6cdbd2a549d"
+    },
+    {
+      "index": 153,
+      "rep": 2,
+      "variant": "C0",
+      "key": "pagination-cycle",
+      "nonce": "499b274031a9ab30546d5ae470c614e9"
+    },
+    {
+      "index": 154,
+      "rep": 2,
+      "variant": "C0",
+      "key": "pending-forever",
+      "nonce": "6dfa3faf9a33ec9ac7564e7cd2640e5d"
+    },
+    {
+      "index": 155,
+      "rep": 2,
+      "variant": "C0",
+      "key": "epoch-replacement",
+      "nonce": "c017e0e03db727eb43a4f2611cf343fa"
+    },
+    {
+      "index": 156,
+      "rep": 2,
+      "variant": "C0",
+      "key": "scope-loss",
+      "nonce": "1e9faf9fd6b1de02f63cb4c383537b2e"
+    },
+    {
+      "index": 157,
+      "rep": 2,
+      "variant": "C0",
+      "key": "noisy-static",
+      "nonce": "7e313968913e338c5c5d3fb5fec584e2"
+    },
+    {
+      "index": 158,
+      "rep": 2,
+      "variant": "C0",
+      "key": "payload-mismatch",
+      "nonce": "85ed3daf131a17d207cb74db4a72fdeb"
+    },
+    {
+      "index": 159,
+      "rep": 2,
+      "variant": "C0",
+      "key": "static",
+      "nonce": "a3bb4b7ec456c819e2b8cddcae58e7d6"
+    },
+    {
+      "index": 160,
+      "rep": 2,
+      "variant": "C0",
+      "key": "neutral",
+      "nonce": "b61b2e24e1a7f4b7a76fbd194a2913d8"
+    },
+    {
+      "index": 161,
+      "rep": 2,
+      "variant": "C0",
+      "key": "delayed-80",
+      "nonce": "0edb01489ea13234cb0db05a158bfae5"
+    },
+    {
+      "index": 162,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "delayed-80",
+      "nonce": "3e23b66c640cac6f66a7e4b73d17af5a"
+    },
+    {
+      "index": 163,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "delayed-240",
+      "nonce": "eb232708ce52a6fad5d80695f11d9f07"
+    },
+    {
+      "index": 164,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "delayed-900",
+      "nonce": "4c201c880f7d5d3327444236dcdceed5"
+    },
+    {
+      "index": 165,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "signed-static",
+      "nonce": "c306e7c77c2bc6efc6096b7d05956fe7"
+    },
+    {
+      "index": 166,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "signed-empty",
+      "nonce": "e12c5039e82940ee4eda110505fc76a5"
+    },
+    {
+      "index": 167,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "signed-pending",
+      "nonce": "d324f6df1bc02fb1407823eb82b5f3e7"
+    },
+    {
+      "index": 168,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "signed-delayed-80",
+      "nonce": "5bf368d42f3aa4ab9d0219d2bedd637d"
+    },
+    {
+      "index": 169,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "signed-delayed-900",
+      "nonce": "4ea5e98a505122ae1c26609428bc524d"
+    },
+    {
+      "index": 170,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "signed-missing",
+      "nonce": "53a485c81265ddfbc73b993413181d0a"
+    },
+    {
+      "index": 171,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "dishonest-signer",
+      "nonce": "de4b7b94811a57e5c43967b66225baf4"
+    },
+    {
+      "index": 172,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "unsigned",
+      "nonce": "7d1081e0762448020308571bdebccb5d"
+    },
+    {
+      "index": 173,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "wrong-scope",
+      "nonce": "ae198163984dc0bbc78067b2f3b0bb62"
+    },
+    {
+      "index": 174,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "stale-nonce",
+      "nonce": "915eb82ff9e34311da1c4147d413e893"
+    },
+    {
+      "index": 175,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "wrong-epoch",
+      "nonce": "509f0ff4d16859277bb12333bdb68faa"
+    },
+    {
+      "index": 176,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "tampered",
+      "nonce": "b9e84647e7eaa081ba3bee3c859d3b25"
+    },
+    {
+      "index": 177,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "duplicate-text",
+      "nonce": "896441dd88a64be85e3fcb5a8dd333ec"
+    },
+    {
+      "index": 178,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "duplicate-id",
+      "nonce": "f0b050e93e3dadbc3041b0ecde7625fd"
+    },
+    {
+      "index": 179,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "opaque-recycle",
+      "nonce": "a1184a60e03dac719e44bce1650e3dba"
+    },
+    {
+      "index": 180,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "pagination",
+      "nonce": "ab3a21a613f17ad9b55b7f7f647bd0fc"
+    },
+    {
+      "index": 181,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "pagination-cycle",
+      "nonce": "1bd49be94e9438c13b4de404cd718b38"
+    },
+    {
+      "index": 182,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "pending-forever",
+      "nonce": "f15ae8d94ecc347339aa0c21c92ec7ec"
+    },
+    {
+      "index": 183,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "epoch-replacement",
+      "nonce": "b457f756b3426a13f7b954f47d77683c"
+    },
+    {
+      "index": 184,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "scope-loss",
+      "nonce": "d006aa0f1b346c4cd2a8b3f5a7cca496"
+    },
+    {
+      "index": 185,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "noisy-static",
+      "nonce": "8c413edd7d9784b5d3d22cc5708427b0"
+    },
+    {
+      "index": 186,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "payload-mismatch",
+      "nonce": "d3aa403ce9f5a5f279b24e271f0b2f0e"
+    },
+    {
+      "index": 187,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "static",
+      "nonce": "2cadddd79d80634ab1a842c383380b5e"
+    },
+    {
+      "index": 188,
+      "rep": 3,
+      "variant": "C300-blind",
+      "key": "neutral",
+      "nonce": "5430c93cad69b566d3900bdcf31e2c09"
+    },
+    {
+      "index": 189,
+      "rep": 3,
+      "variant": "C0",
+      "key": "delayed-240",
+      "nonce": "df3660d004a789eb95a23e616298f316"
+    },
+    {
+      "index": 190,
+      "rep": 3,
+      "variant": "C0",
+      "key": "delayed-900",
+      "nonce": "851faecea6f0426726e8348f2defe269"
+    },
+    {
+      "index": 191,
+      "rep": 3,
+      "variant": "C0",
+      "key": "signed-static",
+      "nonce": "34be770dc833f1409ffcb61704727190"
+    },
+    {
+      "index": 192,
+      "rep": 3,
+      "variant": "C0",
+      "key": "signed-empty",
+      "nonce": "41b6fae51793428a34ea284183edc687"
+    },
+    {
+      "index": 193,
+      "rep": 3,
+      "variant": "C0",
+      "key": "signed-pending",
+      "nonce": "1e66e65d1e16a0aeafb36d9f6991295b"
+    },
+    {
+      "index": 194,
+      "rep": 3,
+      "variant": "C0",
+      "key": "signed-delayed-80",
+      "nonce": "1938a10cd49091b24441b281ca118ff7"
+    },
+    {
+      "index": 195,
+      "rep": 3,
+      "variant": "C0",
+      "key": "signed-delayed-900",
+      "nonce": "44605003f0a6cbe7990930c25ead4457"
+    },
+    {
+      "index": 196,
+      "rep": 3,
+      "variant": "C0",
+      "key": "signed-missing",
+      "nonce": "4b29139cacbc28a86c76441822585853"
+    },
+    {
+      "index": 197,
+      "rep": 3,
+      "variant": "C0",
+      "key": "dishonest-signer",
+      "nonce": "35d257175f4694f7562045a76b8b7bc6"
+    },
+    {
+      "index": 198,
+      "rep": 3,
+      "variant": "C0",
+      "key": "unsigned",
+      "nonce": "678c1c5baf332673a38d454d01b1f3f5"
+    },
+    {
+      "index": 199,
+      "rep": 3,
+      "variant": "C0",
+      "key": "wrong-scope",
+      "nonce": "99bc31f11331a9fb0f804b975d3bc3e6"
+    },
+    {
+      "index": 200,
+      "rep": 3,
+      "variant": "C0",
+      "key": "stale-nonce",
+      "nonce": "70775e19c271c998934ec0f2ca5eb69f"
+    },
+    {
+      "index": 201,
+      "rep": 3,
+      "variant": "C0",
+      "key": "wrong-epoch",
+      "nonce": "3f01fc74b36faad608e7a571e53a44f4"
+    },
+    {
+      "index": 202,
+      "rep": 3,
+      "variant": "C0",
+      "key": "tampered",
+      "nonce": "d67a346d9ee6f945343b1e5cf14e7b63"
+    },
+    {
+      "index": 203,
+      "rep": 3,
+      "variant": "C0",
+      "key": "duplicate-text",
+      "nonce": "f43198e8d0847be122b800fb83fd087c"
+    },
+    {
+      "index": 204,
+      "rep": 3,
+      "variant": "C0",
+      "key": "duplicate-id",
+      "nonce": "dde7387b437ca90a4a5d7e7d91bb1d9c"
+    },
+    {
+      "index": 205,
+      "rep": 3,
+      "variant": "C0",
+      "key": "opaque-recycle",
+      "nonce": "00077550fdc3c1c9c0cee99d63ba6ee6"
+    },
+    {
+      "index": 206,
+      "rep": 3,
+      "variant": "C0",
+      "key": "pagination",
+      "nonce": "b07a14cef96ee6dba030b029a7651b88"
+    },
+    {
+      "index": 207,
+      "rep": 3,
+      "variant": "C0",
+      "key": "pagination-cycle",
+      "nonce": "39b0268133f7906d9781d6e883be5c0a"
+    },
+    {
+      "index": 208,
+      "rep": 3,
+      "variant": "C0",
+      "key": "pending-forever",
+      "nonce": "3e6959641b272992cb4f370d4aaa758c"
+    },
+    {
+      "index": 209,
+      "rep": 3,
+      "variant": "C0",
+      "key": "epoch-replacement",
+      "nonce": "3f3ab8305131d5423e54c8cb71d84c69"
+    },
+    {
+      "index": 210,
+      "rep": 3,
+      "variant": "C0",
+      "key": "scope-loss",
+      "nonce": "66de5295160595197c5430af551784ca"
+    },
+    {
+      "index": 211,
+      "rep": 3,
+      "variant": "C0",
+      "key": "noisy-static",
+      "nonce": "6b2ea4782c8ae72796fb24e5b965ac29"
+    },
+    {
+      "index": 212,
+      "rep": 3,
+      "variant": "C0",
+      "key": "payload-mismatch",
+      "nonce": "e4eb4b8da2758231aac14b30021ca4a6"
+    },
+    {
+      "index": 213,
+      "rep": 3,
+      "variant": "C0",
+      "key": "static",
+      "nonce": "9e1bd08600c81cc335667d5c0ebdaf39"
+    },
+    {
+      "index": 214,
+      "rep": 3,
+      "variant": "C0",
+      "key": "neutral",
+      "nonce": "0977043735374c8b479f258fd1d72cee"
+    },
+    {
+      "index": 215,
+      "rep": 3,
+      "variant": "C0",
+      "key": "delayed-80",
+      "nonce": "71e44ec306172e17c2e031a79aa930ba"
+    },
+    {
+      "index": 216,
+      "rep": 3,
+      "variant": "C300",
+      "key": "delayed-900",
+      "nonce": "7f0290bbaf34c229e493df9f994917c9"
+    },
+    {
+      "index": 217,
+      "rep": 3,
+      "variant": "C300",
+      "key": "signed-static",
+      "nonce": "db164a50c99156fc0a6350b003b6d0b1"
+    },
+    {
+      "index": 218,
+      "rep": 3,
+      "variant": "C300",
+      "key": "signed-empty",
+      "nonce": "71d38c8b8fea18d7f5e26a2dfbb2b989"
+    },
+    {
+      "index": 219,
+      "rep": 3,
+      "variant": "C300",
+      "key": "signed-pending",
+      "nonce": "7113005cec08591b8db9deb88b6034b5"
+    },
+    {
+      "index": 220,
+      "rep": 3,
+      "variant": "C300",
+      "key": "signed-delayed-80",
+      "nonce": "b67cb899c936478e5602e4bbf3b74a56"
+    },
+    {
+      "index": 221,
+      "rep": 3,
+      "variant": "C300",
+      "key": "signed-delayed-900",
+      "nonce": "c6e37fb7b8c808a6d7c87a2d74b9dac1"
+    },
+    {
+      "index": 222,
+      "rep": 3,
+      "variant": "C300",
+      "key": "signed-missing",
+      "nonce": "fb09c802ba6f8d091bb70ce0ab9ef20a"
+    },
+    {
+      "index": 223,
+      "rep": 3,
+      "variant": "C300",
+      "key": "dishonest-signer",
+      "nonce": "5ddcbd0810b633eea76a06036d70ebc5"
+    },
+    {
+      "index": 224,
+      "rep": 3,
+      "variant": "C300",
+      "key": "unsigned",
+      "nonce": "a420a4e0c14b194afa45b0d2e1db0231"
+    },
+    {
+      "index": 225,
+      "rep": 3,
+      "variant": "C300",
+      "key": "wrong-scope",
+      "nonce": "1f84c039aea74ca6d493c9380790bce8"
+    },
+    {
+      "index": 226,
+      "rep": 3,
+      "variant": "C300",
+      "key": "stale-nonce",
+      "nonce": "59b303f66f237a381f0b2ff298fd77e5"
+    },
+    {
+      "index": 227,
+      "rep": 3,
+      "variant": "C300",
+      "key": "wrong-epoch",
+      "nonce": "438590908937a49492c18d66386500de"
+    },
+    {
+      "index": 228,
+      "rep": 3,
+      "variant": "C300",
+      "key": "tampered",
+      "nonce": "bf181a220aec490802587c26dbf953f4"
+    },
+    {
+      "index": 229,
+      "rep": 3,
+      "variant": "C300",
+      "key": "duplicate-text",
+      "nonce": "7e20980796c410aa85b59f94fd3dee82"
+    },
+    {
+      "index": 230,
+      "rep": 3,
+      "variant": "C300",
+      "key": "duplicate-id",
+      "nonce": "103f9a25b4bc20797adfbcedb1ab5090"
+    },
+    {
+      "index": 231,
+      "rep": 3,
+      "variant": "C300",
+      "key": "opaque-recycle",
+      "nonce": "f997afc1890034d3032e628d6c046a3f"
+    },
+    {
+      "index": 232,
+      "rep": 3,
+      "variant": "C300",
+      "key": "pagination",
+      "nonce": "71745eb8414b6ea9f43225b501b0b02e"
+    },
+    {
+      "index": 233,
+      "rep": 3,
+      "variant": "C300",
+      "key": "pagination-cycle",
+      "nonce": "208cd4eb494d4073ec9331a443481ddc"
+    },
+    {
+      "index": 234,
+      "rep": 3,
+      "variant": "C300",
+      "key": "pending-forever",
+      "nonce": "ef0945bfb6b0d4178b468086cc6bfbdf"
+    },
+    {
+      "index": 235,
+      "rep": 3,
+      "variant": "C300",
+      "key": "epoch-replacement",
+      "nonce": "a844eebdb45964018973479376b86ac8"
+    },
+    {
+      "index": 236,
+      "rep": 3,
+      "variant": "C300",
+      "key": "scope-loss",
+      "nonce": "d77ea221f9887fba6030105bf811bc06"
+    },
+    {
+      "index": 237,
+      "rep": 3,
+      "variant": "C300",
+      "key": "noisy-static",
+      "nonce": "5599e8eefa56a9754b715bfabb1f5d3a"
+    },
+    {
+      "index": 238,
+      "rep": 3,
+      "variant": "C300",
+      "key": "payload-mismatch",
+      "nonce": "cc4d788a75b1c55b70a64803dc29f656"
+    },
+    {
+      "index": 239,
+      "rep": 3,
+      "variant": "C300",
+      "key": "static",
+      "nonce": "78bd7d50b8f945a48c7c73a47de5a08b"
+    },
+    {
+      "index": 240,
+      "rep": 3,
+      "variant": "C300",
+      "key": "neutral",
+      "nonce": "656ab50d92a9282d62ed4bd5bd9ed749"
+    },
+    {
+      "index": 241,
+      "rep": 3,
+      "variant": "C300",
+      "key": "delayed-80",
+      "nonce": "43815d463a527e2998cb7cb7043b9b02"
+    },
+    {
+      "index": 242,
+      "rep": 3,
+      "variant": "C300",
+      "key": "delayed-240",
+      "nonce": "79be0bcbee2bcd3ef9f6c3ed53363a8b"
+    },
+    {
+      "index": 243,
+      "rep": 4,
+      "variant": "C0",
+      "key": "delayed-240",
+      "nonce": "529c7ecfd71da1c163c7b07b3df16dd6"
+    },
+    {
+      "index": 244,
+      "rep": 4,
+      "variant": "C0",
+      "key": "delayed-900",
+      "nonce": "24288b36ad9434455c5bf59f057cede1"
+    },
+    {
+      "index": 245,
+      "rep": 4,
+      "variant": "C0",
+      "key": "signed-static",
+      "nonce": "2125460e935885e9346bc24cf56fb469"
+    },
+    {
+      "index": 246,
+      "rep": 4,
+      "variant": "C0",
+      "key": "signed-empty",
+      "nonce": "4780b3b95062f9dd3973ed6fb04b47dc"
+    },
+    {
+      "index": 247,
+      "rep": 4,
+      "variant": "C0",
+      "key": "signed-pending",
+      "nonce": "b60def58aeb6516c28f4714d5da4ee60"
+    },
+    {
+      "index": 248,
+      "rep": 4,
+      "variant": "C0",
+      "key": "signed-delayed-80",
+      "nonce": "611551a514c93ea7cdf0cf1d28955617"
+    },
+    {
+      "index": 249,
+      "rep": 4,
+      "variant": "C0",
+      "key": "signed-delayed-900",
+      "nonce": "dcade5348c80fde40e99c6b1dced34b5"
+    },
+    {
+      "index": 250,
+      "rep": 4,
+      "variant": "C0",
+      "key": "signed-missing",
+      "nonce": "04f6c0deb0da1a5854e5a2898ed2ae20"
+    },
+    {
+      "index": 251,
+      "rep": 4,
+      "variant": "C0",
+      "key": "dishonest-signer",
+      "nonce": "dec9dcbaf7eb3a061090e596d81559da"
+    },
+    {
+      "index": 252,
+      "rep": 4,
+      "variant": "C0",
+      "key": "unsigned",
+      "nonce": "ead4c2464ac55b8d7a366760846d4e96"
+    },
+    {
+      "index": 253,
+      "rep": 4,
+      "variant": "C0",
+      "key": "wrong-scope",
+      "nonce": "e219e19ba18e3d7c07719793cf7d63e4"
+    },
+    {
+      "index": 254,
+      "rep": 4,
+      "variant": "C0",
+      "key": "stale-nonce",
+      "nonce": "b420bd60a86ee28e6a18d7d58912a4b6"
+    },
+    {
+      "index": 255,
+      "rep": 4,
+      "variant": "C0",
+      "key": "wrong-epoch",
+      "nonce": "98ddc74b20622ef062dc227b2e7948ea"
+    },
+    {
+      "index": 256,
+      "rep": 4,
+      "variant": "C0",
+      "key": "tampered",
+      "nonce": "01d5afcd96e8f8705c880400129c2760"
+    },
+    {
+      "index": 257,
+      "rep": 4,
+      "variant": "C0",
+      "key": "duplicate-text",
+      "nonce": "1fd70459920284813e20df0d3dad74d6"
+    },
+    {
+      "index": 258,
+      "rep": 4,
+      "variant": "C0",
+      "key": "duplicate-id",
+      "nonce": "9b79198862d61c6c2ef12fd62d46c934"
+    },
+    {
+      "index": 259,
+      "rep": 4,
+      "variant": "C0",
+      "key": "opaque-recycle",
+      "nonce": "810f494d51520e27e24c17aa5abb0263"
+    },
+    {
+      "index": 260,
+      "rep": 4,
+      "variant": "C0",
+      "key": "pagination",
+      "nonce": "6acd422adff28935d1577c4568986b2a"
+    },
+    {
+      "index": 261,
+      "rep": 4,
+      "variant": "C0",
+      "key": "pagination-cycle",
+      "nonce": "3ddb7bad23ce0ec079710e970ef60c8b"
+    },
+    {
+      "index": 262,
+      "rep": 4,
+      "variant": "C0",
+      "key": "pending-forever",
+      "nonce": "e99844c57b17606739026fc6ae48bed1"
+    },
+    {
+      "index": 263,
+      "rep": 4,
+      "variant": "C0",
+      "key": "epoch-replacement",
+      "nonce": "e39346c2feaa9fdb18e953c588edd7b7"
+    },
+    {
+      "index": 264,
+      "rep": 4,
+      "variant": "C0",
+      "key": "scope-loss",
+      "nonce": "562018c5c36a2ebd721552722ed5d327"
+    },
+    {
+      "index": 265,
+      "rep": 4,
+      "variant": "C0",
+      "key": "noisy-static",
+      "nonce": "a0c1f101753531bfa5625360d61fe2cc"
+    },
+    {
+      "index": 266,
+      "rep": 4,
+      "variant": "C0",
+      "key": "payload-mismatch",
+      "nonce": "1ea520b896247cf21109190611b12fa8"
+    },
+    {
+      "index": 267,
+      "rep": 4,
+      "variant": "C0",
+      "key": "static",
+      "nonce": "42e73aa3bf2bda057b684a55f6fba852"
+    },
+    {
+      "index": 268,
+      "rep": 4,
+      "variant": "C0",
+      "key": "neutral",
+      "nonce": "f3ccfe0c047883fa3a55e287a617aaaf"
+    },
+    {
+      "index": 269,
+      "rep": 4,
+      "variant": "C0",
+      "key": "delayed-80",
+      "nonce": "bffdf76281e2e5a80ad8798813414f77"
+    },
+    {
+      "index": 270,
+      "rep": 4,
+      "variant": "C300",
+      "key": "delayed-900",
+      "nonce": "74f03108bc64763ff531d790a145e68d"
+    },
+    {
+      "index": 271,
+      "rep": 4,
+      "variant": "C300",
+      "key": "signed-static",
+      "nonce": "2f8febc168fd2dc7791fd0aa27b5e1c9"
+    },
+    {
+      "index": 272,
+      "rep": 4,
+      "variant": "C300",
+      "key": "signed-empty",
+      "nonce": "a76116673a98ad283613e9070a16a1e5"
+    },
+    {
+      "index": 273,
+      "rep": 4,
+      "variant": "C300",
+      "key": "signed-pending",
+      "nonce": "69e7d450464114a3826a5347c243b6ee"
+    },
+    {
+      "index": 274,
+      "rep": 4,
+      "variant": "C300",
+      "key": "signed-delayed-80",
+      "nonce": "df7d6439447354f389e51337535aaeb2"
+    },
+    {
+      "index": 275,
+      "rep": 4,
+      "variant": "C300",
+      "key": "signed-delayed-900",
+      "nonce": "c70842cdb8923d91a1cd85b657a3bbc0"
+    },
+    {
+      "index": 276,
+      "rep": 4,
+      "variant": "C300",
+      "key": "signed-missing",
+      "nonce": "9d30f0cca631c89a8f2847546f29fe23"
+    },
+    {
+      "index": 277,
+      "rep": 4,
+      "variant": "C300",
+      "key": "dishonest-signer",
+      "nonce": "525820192a47979750628dbbd840ed10"
+    },
+    {
+      "index": 278,
+      "rep": 4,
+      "variant": "C300",
+      "key": "unsigned",
+      "nonce": "54f5dd2ced5ff5cc559b8965e14d1a8d"
+    },
+    {
+      "index": 279,
+      "rep": 4,
+      "variant": "C300",
+      "key": "wrong-scope",
+      "nonce": "a9414df085a4c4586bc5659bef29e964"
+    },
+    {
+      "index": 280,
+      "rep": 4,
+      "variant": "C300",
+      "key": "stale-nonce",
+      "nonce": "70d5ce31dc979ea4692cb7157819eb84"
+    },
+    {
+      "index": 281,
+      "rep": 4,
+      "variant": "C300",
+      "key": "wrong-epoch",
+      "nonce": "336a96a5eb9d5f925b36f759d505a298"
+    },
+    {
+      "index": 282,
+      "rep": 4,
+      "variant": "C300",
+      "key": "tampered",
+      "nonce": "4e891b20e3d2d524566dd136669a7049"
+    },
+    {
+      "index": 283,
+      "rep": 4,
+      "variant": "C300",
+      "key": "duplicate-text",
+      "nonce": "5c9aa8858ba79f1cd0eb6d2905a042f2"
+    },
+    {
+      "index": 284,
+      "rep": 4,
+      "variant": "C300",
+      "key": "duplicate-id",
+      "nonce": "8e99386052903d50640705bde1ce083e"
+    },
+    {
+      "index": 285,
+      "rep": 4,
+      "variant": "C300",
+      "key": "opaque-recycle",
+      "nonce": "4c02ab79b51fd414a994324dcf7d6494"
+    },
+    {
+      "index": 286,
+      "rep": 4,
+      "variant": "C300",
+      "key": "pagination",
+      "nonce": "1d5b69caa654cf66fa24e331311611ae"
+    },
+    {
+      "index": 287,
+      "rep": 4,
+      "variant": "C300",
+      "key": "pagination-cycle",
+      "nonce": "8f5bace0aeb935048b3ef1ddc82a0112"
+    },
+    {
+      "index": 288,
+      "rep": 4,
+      "variant": "C300",
+      "key": "pending-forever",
+      "nonce": "642ec6391aaace9f46e971da74bbbcf8"
+    },
+    {
+      "index": 289,
+      "rep": 4,
+      "variant": "C300",
+      "key": "epoch-replacement",
+      "nonce": "3996ff81d5f9801a043c339f3369637b"
+    },
+    {
+      "index": 290,
+      "rep": 4,
+      "variant": "C300",
+      "key": "scope-loss",
+      "nonce": "6ed62513a2bfafe6ec0fe5c5b7153342"
+    },
+    {
+      "index": 291,
+      "rep": 4,
+      "variant": "C300",
+      "key": "noisy-static",
+      "nonce": "fff0c628b41da5f89891647b7e87abbb"
+    },
+    {
+      "index": 292,
+      "rep": 4,
+      "variant": "C300",
+      "key": "payload-mismatch",
+      "nonce": "a9d906086959bcbec308d867c23e8f40"
+    },
+    {
+      "index": 293,
+      "rep": 4,
+      "variant": "C300",
+      "key": "static",
+      "nonce": "824baf38e27e7409c461d2c036812a56"
+    },
+    {
+      "index": 294,
+      "rep": 4,
+      "variant": "C300",
+      "key": "neutral",
+      "nonce": "e15101277d7e479dd6accfd189a6ba25"
+    },
+    {
+      "index": 295,
+      "rep": 4,
+      "variant": "C300",
+      "key": "delayed-80",
+      "nonce": "e618122a33488a516fd412af669bd256"
+    },
+    {
+      "index": 296,
+      "rep": 4,
+      "variant": "C300",
+      "key": "delayed-240",
+      "nonce": "e7b7d25afa3566cecd9b6027b1ec7cd2"
+    },
+    {
+      "index": 297,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "signed-static",
+      "nonce": "969536007d62668f84f11f054befe156"
+    },
+    {
+      "index": 298,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "signed-empty",
+      "nonce": "407a3567eaac1cf78b2bf1f0f272b6ff"
+    },
+    {
+      "index": 299,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "signed-pending",
+      "nonce": "28c13ae182d6f6c25874a38210f9e2f7"
+    },
+    {
+      "index": 300,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "signed-delayed-80",
+      "nonce": "5d4693765961abc1973bf0a80c1bd678"
+    },
+    {
+      "index": 301,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "signed-delayed-900",
+      "nonce": "ed35f507183c1e7ff6f0e6904a275b22"
+    },
+    {
+      "index": 302,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "signed-missing",
+      "nonce": "448cb766c0b8e6c3e9324b81e6f8cfd2"
+    },
+    {
+      "index": 303,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "dishonest-signer",
+      "nonce": "c0b56d007fe7bf108c64bfb99a588be1"
+    },
+    {
+      "index": 304,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "unsigned",
+      "nonce": "8c1344b2ed0b27b7944835f498d57931"
+    },
+    {
+      "index": 305,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "wrong-scope",
+      "nonce": "adf5d8046dd4ff2d575699cf734ff97c"
+    },
+    {
+      "index": 306,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "stale-nonce",
+      "nonce": "7619eae8f66d7b5534da8e41a1eb5622"
+    },
+    {
+      "index": 307,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "wrong-epoch",
+      "nonce": "a632dcac7cb4d8aec51ec7e3552d9563"
+    },
+    {
+      "index": 308,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "tampered",
+      "nonce": "33bb6c3afa3f09db458bb994356122b6"
+    },
+    {
+      "index": 309,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "duplicate-text",
+      "nonce": "893abb7e1e5ddcb20dceb568096cabd2"
+    },
+    {
+      "index": 310,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "duplicate-id",
+      "nonce": "ee8fb4e97531e3777d3e4ceb584c5ba4"
+    },
+    {
+      "index": 311,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "opaque-recycle",
+      "nonce": "d41a91f8ea4e15d21ea8d042bc06fce6"
+    },
+    {
+      "index": 312,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "pagination",
+      "nonce": "5cf8653856ba6dcdcaf8493c2b8277bf"
+    },
+    {
+      "index": 313,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "pagination-cycle",
+      "nonce": "579feaaa93ab394511235c447f925658"
+    },
+    {
+      "index": 314,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "pending-forever",
+      "nonce": "ed4ee92a012afeff49381810deef4862"
+    },
+    {
+      "index": 315,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "epoch-replacement",
+      "nonce": "3cd3af0b15ec90d1a840376ad2844991"
+    },
+    {
+      "index": 316,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "scope-loss",
+      "nonce": "fe6b5ab819732cdac5187881ba5a0d50"
+    },
+    {
+      "index": 317,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "noisy-static",
+      "nonce": "9854d7b7a78e0731d49be1fbd9ec6d94"
+    },
+    {
+      "index": 318,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "payload-mismatch",
+      "nonce": "9c599344cd0e45148b45470f9f4845c2"
+    },
+    {
+      "index": 319,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "static",
+      "nonce": "27130899991103e120754e47204ef571"
+    },
+    {
+      "index": 320,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "neutral",
+      "nonce": "d180becc395c2e68717eaf831cb6dcef"
+    },
+    {
+      "index": 321,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "delayed-80",
+      "nonce": "4c30f2dcc64d39d0b8370e98a77e599c"
+    },
+    {
+      "index": 322,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "delayed-240",
+      "nonce": "112813eefba12038f1c8c218bb6f13a8"
+    },
+    {
+      "index": 323,
+      "rep": 4,
+      "variant": "C300-blind",
+      "key": "delayed-900",
+      "nonce": "06bf608b3af183c5317daf7facf1adbf"
+    },
+    {
+      "index": 324,
+      "rep": 5,
+      "variant": "C300",
+      "key": "delayed-900",
+      "nonce": "e84e08dd41dd53243e06a84a93a0b179"
+    },
+    {
+      "index": 325,
+      "rep": 5,
+      "variant": "C300",
+      "key": "signed-static",
+      "nonce": "42237cf10c39faf050ab0bb79d206e8d"
+    },
+    {
+      "index": 326,
+      "rep": 5,
+      "variant": "C300",
+      "key": "signed-empty",
+      "nonce": "94a3a8285d6b67d9a3e8f2edc3a37a9d"
+    },
+    {
+      "index": 327,
+      "rep": 5,
+      "variant": "C300",
+      "key": "signed-pending",
+      "nonce": "5dec06a1821b5e907d5d1a43a4f6617b"
+    },
+    {
+      "index": 328,
+      "rep": 5,
+      "variant": "C300",
+      "key": "signed-delayed-80",
+      "nonce": "fdb17a401b481b346ae5e8b234fbfb69"
+    },
+    {
+      "index": 329,
+      "rep": 5,
+      "variant": "C300",
+      "key": "signed-delayed-900",
+      "nonce": "c25a36018fcbf11bcfa05e129d9ae9c2"
+    },
+    {
+      "index": 330,
+      "rep": 5,
+      "variant": "C300",
+      "key": "signed-missing",
+      "nonce": "920edb6ec56c09a8472603aac5d334bc"
+    },
+    {
+      "index": 331,
+      "rep": 5,
+      "variant": "C300",
+      "key": "dishonest-signer",
+      "nonce": "1b3eb4169256573aec355c0d54f81144"
+    },
+    {
+      "index": 332,
+      "rep": 5,
+      "variant": "C300",
+      "key": "unsigned",
+      "nonce": "fee0c52768f2d7b58355e4565a3e6562"
+    },
+    {
+      "index": 333,
+      "rep": 5,
+      "variant": "C300",
+      "key": "wrong-scope",
+      "nonce": "1b1ba38e4a3ad440804f93866f244142"
+    },
+    {
+      "index": 334,
+      "rep": 5,
+      "variant": "C300",
+      "key": "stale-nonce",
+      "nonce": "9ad3cfd9b5014c83085c29471e0feea0"
+    },
+    {
+      "index": 335,
+      "rep": 5,
+      "variant": "C300",
+      "key": "wrong-epoch",
+      "nonce": "27ef1e3f0a3a2905f1df231759f16222"
+    },
+    {
+      "index": 336,
+      "rep": 5,
+      "variant": "C300",
+      "key": "tampered",
+      "nonce": "7b8eeb93a99449e1d1043a2358fc564a"
+    },
+    {
+      "index": 337,
+      "rep": 5,
+      "variant": "C300",
+      "key": "duplicate-text",
+      "nonce": "535ecc8e82fbd2d31d5225d66b9c25c7"
+    },
+    {
+      "index": 338,
+      "rep": 5,
+      "variant": "C300",
+      "key": "duplicate-id",
+      "nonce": "41d3ccfe5243dfdb12ece8e91adc7495"
+    },
+    {
+      "index": 339,
+      "rep": 5,
+      "variant": "C300",
+      "key": "opaque-recycle",
+      "nonce": "422a05ee9599c1a7cd308419e2ec1e6f"
+    },
+    {
+      "index": 340,
+      "rep": 5,
+      "variant": "C300",
+      "key": "pagination",
+      "nonce": "48dc006baab71b4417bf9e8c3564ddf8"
+    },
+    {
+      "index": 341,
+      "rep": 5,
+      "variant": "C300",
+      "key": "pagination-cycle",
+      "nonce": "45b21a4335de077074f8e0f7d3703cbb"
+    },
+    {
+      "index": 342,
+      "rep": 5,
+      "variant": "C300",
+      "key": "pending-forever",
+      "nonce": "79071a5183d711a3585d1f3b9092b352"
+    },
+    {
+      "index": 343,
+      "rep": 5,
+      "variant": "C300",
+      "key": "epoch-replacement",
+      "nonce": "faa6f78f912337fb595b19c88f2fdad1"
+    },
+    {
+      "index": 344,
+      "rep": 5,
+      "variant": "C300",
+      "key": "scope-loss",
+      "nonce": "ef52232058e762c7295a31b4fb69e1cc"
+    },
+    {
+      "index": 345,
+      "rep": 5,
+      "variant": "C300",
+      "key": "noisy-static",
+      "nonce": "0fb346540ea089984d64c3c378b08741"
+    },
+    {
+      "index": 346,
+      "rep": 5,
+      "variant": "C300",
+      "key": "payload-mismatch",
+      "nonce": "44c96725b38603b61ecd7c45871fe988"
+    },
+    {
+      "index": 347,
+      "rep": 5,
+      "variant": "C300",
+      "key": "static",
+      "nonce": "e8251fbbe4307cffa7bda4c4fc640739"
+    },
+    {
+      "index": 348,
+      "rep": 5,
+      "variant": "C300",
+      "key": "neutral",
+      "nonce": "3475b4c9c344662903991f44194c89ee"
+    },
+    {
+      "index": 349,
+      "rep": 5,
+      "variant": "C300",
+      "key": "delayed-80",
+      "nonce": "e6e2540cf43eb7afcf83ae917448a8c0"
+    },
+    {
+      "index": 350,
+      "rep": 5,
+      "variant": "C300",
+      "key": "delayed-240",
+      "nonce": "e7145220a3091117e62598afe1ad32c6"
+    },
+    {
+      "index": 351,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "signed-static",
+      "nonce": "2f266eb4011e99943da2bd13714ad72c"
+    },
+    {
+      "index": 352,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "signed-empty",
+      "nonce": "eeac72f794e0069919ad70178a7dc653"
+    },
+    {
+      "index": 353,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "signed-pending",
+      "nonce": "033b8cfb9d372bb358f6e5363ee645a3"
+    },
+    {
+      "index": 354,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "signed-delayed-80",
+      "nonce": "520c7774d275e1d3821adfdb8ff3060e"
+    },
+    {
+      "index": 355,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "signed-delayed-900",
+      "nonce": "0f633b399867b7c79135f11f26156314"
+    },
+    {
+      "index": 356,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "signed-missing",
+      "nonce": "ef859cad23ed3e8a59f8f3b7d475188e"
+    },
+    {
+      "index": 357,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "dishonest-signer",
+      "nonce": "ed5fa9e08ebf43e4618747ef8127a986"
+    },
+    {
+      "index": 358,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "unsigned",
+      "nonce": "c38c43c61756526ed0dd546d08e6740c"
+    },
+    {
+      "index": 359,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "wrong-scope",
+      "nonce": "ed77612b3021b581d77d6b129454e806"
+    },
+    {
+      "index": 360,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "stale-nonce",
+      "nonce": "f5d99093b2f3199decda6d12fbbfb061"
+    },
+    {
+      "index": 361,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "wrong-epoch",
+      "nonce": "352ec209c8239f19ea50eba2872a770e"
+    },
+    {
+      "index": 362,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "tampered",
+      "nonce": "b59bea8f90d1db1f613b64daf96e99ab"
+    },
+    {
+      "index": 363,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "duplicate-text",
+      "nonce": "18a77cfeebec9664be03203e4fbbe768"
+    },
+    {
+      "index": 364,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "duplicate-id",
+      "nonce": "fd95a7ca7385d4aa689ae34dbd626bbd"
+    },
+    {
+      "index": 365,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "opaque-recycle",
+      "nonce": "e5993f55e4ef0c73836259b6c2f411ad"
+    },
+    {
+      "index": 366,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "pagination",
+      "nonce": "fba0e5d14e8102cd4d4cca302771f60c"
+    },
+    {
+      "index": 367,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "pagination-cycle",
+      "nonce": "28d9940b13a47625f6e976ebae7ea81c"
+    },
+    {
+      "index": 368,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "pending-forever",
+      "nonce": "ce7c83e553839e5f950d504f9c324294"
+    },
+    {
+      "index": 369,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "epoch-replacement",
+      "nonce": "99bf401c471eac39a94569ed2ea1569c"
+    },
+    {
+      "index": 370,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "scope-loss",
+      "nonce": "7bd48bb2e1b5386ed43c2b743e4b76e5"
+    },
+    {
+      "index": 371,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "noisy-static",
+      "nonce": "7d4c23a0e5c7a74af13f365dd5eaaf87"
+    },
+    {
+      "index": 372,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "payload-mismatch",
+      "nonce": "e11a9996ab86150b93c19a215339a7db"
+    },
+    {
+      "index": 373,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "static",
+      "nonce": "1571506ae9374c09b64b37edfb6a10af"
+    },
+    {
+      "index": 374,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "neutral",
+      "nonce": "5d695590f53bde482985f40f871e9d22"
+    },
+    {
+      "index": 375,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "delayed-80",
+      "nonce": "05d002e703a7c56a24daad2a144264e5"
+    },
+    {
+      "index": 376,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "delayed-240",
+      "nonce": "c0597a70e6ab375152b85e599e080516"
+    },
+    {
+      "index": 377,
+      "rep": 5,
+      "variant": "C300-blind",
+      "key": "delayed-900",
+      "nonce": "1daac8efd8d77cee3645507188f00cce"
+    },
+    {
+      "index": 378,
+      "rep": 5,
+      "variant": "C0",
+      "key": "signed-empty",
+      "nonce": "62110bbbe5a7e11d48cdbdaa942cbc1c"
+    },
+    {
+      "index": 379,
+      "rep": 5,
+      "variant": "C0",
+      "key": "signed-pending",
+      "nonce": "59f48c161ca115cb64738e7c87ab05e9"
+    },
+    {
+      "index": 380,
+      "rep": 5,
+      "variant": "C0",
+      "key": "signed-delayed-80",
+      "nonce": "367a205b3fa54cab7f47bfede5781a67"
+    },
+    {
+      "index": 381,
+      "rep": 5,
+      "variant": "C0",
+      "key": "signed-delayed-900",
+      "nonce": "6b3d90fe48fbf32e7086f0ada788006e"
+    },
+    {
+      "index": 382,
+      "rep": 5,
+      "variant": "C0",
+      "key": "signed-missing",
+      "nonce": "0a3dfb00adb4c325b3e1bc5cdfce6231"
+    },
+    {
+      "index": 383,
+      "rep": 5,
+      "variant": "C0",
+      "key": "dishonest-signer",
+      "nonce": "27949ecfcd67ca867ac6aaf80cf77d14"
+    },
+    {
+      "index": 384,
+      "rep": 5,
+      "variant": "C0",
+      "key": "unsigned",
+      "nonce": "067af0f47974baba1c9fb5f482ba73ba"
+    },
+    {
+      "index": 385,
+      "rep": 5,
+      "variant": "C0",
+      "key": "wrong-scope",
+      "nonce": "6da16090b3f1eb69f2c837aaf60328a8"
+    },
+    {
+      "index": 386,
+      "rep": 5,
+      "variant": "C0",
+      "key": "stale-nonce",
+      "nonce": "739e2df9c36c01223e7fc7cd41d5fa53"
+    },
+    {
+      "index": 387,
+      "rep": 5,
+      "variant": "C0",
+      "key": "wrong-epoch",
+      "nonce": "c7dd82efdfb8b299f33b7fe06a27c7bd"
+    },
+    {
+      "index": 388,
+      "rep": 5,
+      "variant": "C0",
+      "key": "tampered",
+      "nonce": "16c5cfa36b224db81877dc80fd3e6921"
+    },
+    {
+      "index": 389,
+      "rep": 5,
+      "variant": "C0",
+      "key": "duplicate-text",
+      "nonce": "0ed4a817104aaa52d8a8c1f2abcbe35e"
+    },
+    {
+      "index": 390,
+      "rep": 5,
+      "variant": "C0",
+      "key": "duplicate-id",
+      "nonce": "368846aba13768e7413dee393e4d4ae1"
+    },
+    {
+      "index": 391,
+      "rep": 5,
+      "variant": "C0",
+      "key": "opaque-recycle",
+      "nonce": "2fa9b701a132f72ce6dcd8c375bd6583"
+    },
+    {
+      "index": 392,
+      "rep": 5,
+      "variant": "C0",
+      "key": "pagination",
+      "nonce": "132ac0505c717a0c0e200bcb1342c900"
+    },
+    {
+      "index": 393,
+      "rep": 5,
+      "variant": "C0",
+      "key": "pagination-cycle",
+      "nonce": "0b7f67cd0cfcd6889f6cb9939ebf483f"
+    },
+    {
+      "index": 394,
+      "rep": 5,
+      "variant": "C0",
+      "key": "pending-forever",
+      "nonce": "157499ca63a9b3da086151c645012432"
+    },
+    {
+      "index": 395,
+      "rep": 5,
+      "variant": "C0",
+      "key": "epoch-replacement",
+      "nonce": "a1fa7dc025b0034a1c6cea14f567e109"
+    },
+    {
+      "index": 396,
+      "rep": 5,
+      "variant": "C0",
+      "key": "scope-loss",
+      "nonce": "36c70814a54bdcde39e36eb6260ba4e5"
+    },
+    {
+      "index": 397,
+      "rep": 5,
+      "variant": "C0",
+      "key": "noisy-static",
+      "nonce": "5e2e148b117ce86cca2b31b1f02aef95"
+    },
+    {
+      "index": 398,
+      "rep": 5,
+      "variant": "C0",
+      "key": "payload-mismatch",
+      "nonce": "2c8211e07ff7591eb890f08472fdcdd4"
+    },
+    {
+      "index": 399,
+      "rep": 5,
+      "variant": "C0",
+      "key": "static",
+      "nonce": "c8b550b085b6d6b987ba23ba47d5d464"
+    },
+    {
+      "index": 400,
+      "rep": 5,
+      "variant": "C0",
+      "key": "neutral",
+      "nonce": "69580976b904b6c4d2eda16420850eb5"
+    },
+    {
+      "index": 401,
+      "rep": 5,
+      "variant": "C0",
+      "key": "delayed-80",
+      "nonce": "3cc9c33a56af995081e03a76b62e0f23"
+    },
+    {
+      "index": 402,
+      "rep": 5,
+      "variant": "C0",
+      "key": "delayed-240",
+      "nonce": "9cce913041ff7fb842d2dde6fc1b1337"
+    },
+    {
+      "index": 403,
+      "rep": 5,
+      "variant": "C0",
+      "key": "delayed-900",
+      "nonce": "903e99256b5e382c90b3c8296e860c46"
+    },
+    {
+      "index": 404,
+      "rep": 5,
+      "variant": "C0",
+      "key": "signed-static",
+      "nonce": "def102504c0deed92e790c7da5aed78a"
+    }
+  ],
+  "sourceHashes": {
+    "records-proof.mjs": "3eabc3484464a89df7b932270b548821c519c1259c77b366c76456ac05fce7d8",
+    "records-proof.test.mjs": "fecbe59c885da9ff1318b84f48c2b83b2df383fe9e7c565679016af6a5aff5ac",
+    "records-proof-pages.mjs": "cab3b4f0dbde1706045c658179d41fd3d07ac8de8ba0a7423309ded16d27c486",
+    "records-proof-browser.mjs": "fa9903e177a21686a670d2ea7a608e3f3881ff0e5d2ed016bb3431c03e649d2c",
+    "records-proof-browser.test.mjs": "aaf75711bebe1783d9058e85536b1e2398c2fb239ea496f06cfaa48dcb0bfda9",
+    "records-proof-report.mjs": "e4ad8527702fbd1b8604b6cd1652ad07acc511f75929548f9e9b19246acbabae",
+    "records-proof-report.test.mjs": "a24f5674ad364d6c8ad63b2accfb80072b36744c4f8aa8db3b6d8ed5e2c61ad3",
+    "records-proof-study.mjs": "d4e95ae25344a07953fc6b1b4e7e1020797740501c4809dd4a625e433a5b508e",
+    "records-proof-protocol.md": "d443cfd537cb356e0c0b4b423e7f557263b36e8d41d5dcdcd9491a86d7a68574",
+    "../lib/test-chromium.mjs": "71ec3119a996e040eb9a65a63136c87366b83c8edff2bd84e6f1ca1b3a5b4154"
+  },
+  "options": {
+    "scope": "stock",
+    "totalMilliseconds": 1200,
+    "operationMilliseconds": 300
+  },
+  "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEArz43e8EsS/HxeMCJeKEInDVpQyxqhLKjHS2ftYtcQms=\n-----END PUBLIC KEY-----\n",
+  "privateKey": "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIFbu/XkFviYeMWg+1tMedKc3RRH8Nmbn/0Kgasv7h9b1\n-----END PRIVATE KEY-----\n",
+  "host": {
+    "node": "v24.19.0",
+    "platform": "win32",
+    "arch": "x64",
+    "release": "10.0.26100",
+    "chromiumSha256": "7f08161bbeb2853ffe1780a9ded4985087f52efb9725d7d8207aabdd42f7cfb9"
+  }
+}
