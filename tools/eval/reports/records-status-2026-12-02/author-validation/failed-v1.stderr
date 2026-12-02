@@ -1,0 +1,9 @@
+file:///tmp/ewer-records-status-pages/tools/eval/records-status-pages.validate.mjs:38
+ const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value};
+                                                                                                                                                        ^
+
+Error: {"exceptionId":1,"text":"Uncaught","lineNumber":0,"columnNumber":26,"scriptId":"20","exception":{"type":"object","subtype":"error","className":"SyntaxError","description":"SyntaxError: missing ) after argument list","objectId":"-6603224435584381823.7.2"}}
+    at evaluate (file:///tmp/ewer-records-status-pages/tools/eval/records-status-pages.validate.mjs:38:153)
+    at async file:///tmp/ewer-records-status-pages/tools/eval/records-status-pages.validate.mjs:51:73
+
+Node.js v24.22.3

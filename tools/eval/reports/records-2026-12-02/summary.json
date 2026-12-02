@@ -1,0 +1,1862 @@
+[
+  {
+    "session": "records-development",
+    "complete": true,
+    "expectedRuns": 160,
+    "actualRuns": 160,
+    "summary": [
+      {
+        "variant": "B0",
+        "passes": 5,
+        "runs": 40,
+        "falseCompleteness": 35,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "ads",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1180.0758030000143,
+            "rangeMilliseconds": [
+              1163.9515769999707,
+              1184.1032610000111
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "nested",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.137738,
+            "rangeMilliseconds": [
+              1156.1047469999758,
+              1164.0626590000174
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "mixed",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2567.9619620000003,
+            "rangeMilliseconds": [
+              2540.1061819999886,
+              2600.1651810000185
+            ],
+            "medianHarvests": 11
+          },
+          {
+            "id": "widget",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1720.5115510000032,
+            "rangeMilliseconds": [
+              1712.3562080000002,
+              1739.8942450000031
+            ],
+            "medianHarvests": 7
+          },
+          {
+            "id": "twins",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1168.0554559999728,
+            "rangeMilliseconds": [
+              1164.0386630000012,
+              1187.8902700000035
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "virtual",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1716.1221870000008,
+            "rangeMilliseconds": [
+              1715.9349930000026,
+              1720.1170539999985
+            ],
+            "medianHarvests": 9
+          },
+          {
+            "id": "locale",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1176.2952490000007,
+            "rangeMilliseconds": [
+              1164.0610250000027,
+              1180.2416139999987
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "routing",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1175.7980690000113,
+            "rangeMilliseconds": [
+              1163.9596679999959,
+              1192.1974519999985
+            ],
+            "medianHarvests": 6
+          }
+        ]
+      },
+      {
+        "variant": "B1",
+        "passes": 5,
+        "runs": 40,
+        "falseCompleteness": 35,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "ads",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.9185179999913,
+            "rangeMilliseconds": [
+              1159.4705519999989,
+              1168.082918
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "nested",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.1003250000067,
+            "rangeMilliseconds": [
+              1155.8870130000287,
+              1171.873592
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "mixed",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2551.6350929999608,
+            "rangeMilliseconds": [
+              2524.0273899999993,
+              2579.9168990000035
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "widget",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1708.4218050000018,
+            "rangeMilliseconds": [
+              1704.2257480000262,
+              1732.1394990000117
+            ],
+            "medianHarvests": 4
+          },
+          {
+            "id": "twins",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.2161199999973,
+            "rangeMilliseconds": [
+              1156.166949000035,
+              1167.853415999998
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "virtual",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1708.3122730000177,
+            "rangeMilliseconds": [
+              1704.0213760000006,
+              1711.932096000004
+            ],
+            "medianHarvests": 4
+          },
+          {
+            "id": "locale",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1159.8043720000423,
+            "rangeMilliseconds": [
+              1155.6894620000385,
+              1160.344799999999
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "routing",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.6123540000117,
+            "rangeMilliseconds": [
+              1151.9966290000011,
+              1171.962870999996
+            ],
+            "medianHarvests": 3
+          }
+        ]
+      },
+      {
+        "variant": "B2",
+        "passes": 20,
+        "runs": 40,
+        "falseCompleteness": 20,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "ads",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.1662090000027,
+            "rangeMilliseconds": [
+              1156.1770599999581,
+              1172.3567550000153
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "nested",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1156.073803999985,
+            "rangeMilliseconds": [
+              1148.0115860000078,
+              1179.2757030000212
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "mixed",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2535.780834000034,
+            "rangeMilliseconds": [
+              2520.2439449999947,
+              2547.8851980000036
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "widget",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2003.3489319999935,
+            "rangeMilliseconds": [
+              1996.0642879999941,
+              2011.4845199999982
+            ],
+            "medianHarvests": 5
+          },
+          {
+            "id": "twins",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1159.9123610000097,
+            "rangeMilliseconds": [
+              1155.9123290000134,
+              1175.9649060000083
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "virtual",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1708.145687000011,
+            "rangeMilliseconds": [
+              1699.9338470000002,
+              1720.0002460000105
+            ],
+            "medianHarvests": 4
+          },
+          {
+            "id": "locale",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.8133789999993,
+            "rangeMilliseconds": [
+              1159.8427240000456,
+              1175.9487990000052
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "routing",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2007.8876869999804,
+            "rangeMilliseconds": [
+              1968.0585419999989,
+              2024.2895549999666
+            ],
+            "medianHarvests": 5
+          }
+        ]
+      },
+      {
+        "variant": "B3",
+        "passes": 25,
+        "runs": 40,
+        "falseCompleteness": 15,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "ads",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.9519990000117,
+            "rangeMilliseconds": [
+              1159.9915969999856,
+              1180.1073019999967
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "nested",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.9821629999788,
+            "rangeMilliseconds": [
+              1151.999334,
+              1168.2914990000136
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "mixed",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 5836.055844999966,
+            "rangeMilliseconds": [
+              5828.061113000003,
+              5879.926363000006
+            ],
+            "medianHarvests": 12
+          },
+          {
+            "id": "widget",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 4188.133733000024,
+            "rangeMilliseconds": [
+              4168.0575700000045,
+              4208.088825999992
+            ],
+            "medianHarvests": 9
+          },
+          {
+            "id": "twins",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.9918929999694,
+            "rangeMilliseconds": [
+              1156.0879240000068,
+              1168.0817759999918
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "virtual",
+            "group": "development",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1712.0944230000023,
+            "rangeMilliseconds": [
+              1707.9751239999896,
+              1716.0145400000038
+            ],
+            "medianHarvests": 4
+          },
+          {
+            "id": "locale",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.2068880000152,
+            "rangeMilliseconds": [
+              1156.0342409999867,
+              1167.9954290000023
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "routing",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 4208.003161000001,
+            "rangeMilliseconds": [
+              4164.144335000019,
+              4244.282005999994
+            ],
+            "medianHarvests": 9
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "session": "records-independent",
+    "complete": true,
+    "expectedRuns": 320,
+    "actualRuns": 320,
+    "summary": [
+      {
+        "variant": "B0",
+        "passes": 25,
+        "runs": 80,
+        "falseCompleteness": 45,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "plain",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1168.3689330000198,
+            "rangeMilliseconds": [
+              1152.2358450000174,
+              1172.1944340000045
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "table",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.253132999991,
+            "rangeMilliseconds": [
+              1164.1060720000532,
+              1187.7734839999757
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "cards",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1175.922208999982,
+            "rangeMilliseconds": [
+              1159.9860309999785,
+              1183.6202840000042
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "definitions",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.8481710000196,
+            "rangeMilliseconds": [
+              1159.9223470000006,
+              1179.8576630000025
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "scopeFirst",
+            "group": "scope",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1176.2342329999956,
+            "rangeMilliseconds": [
+              1160.0244280000334,
+              1192.0632979999991
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "scopeLast",
+            "group": "scope",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.977155999999,
+            "rangeMilliseconds": [
+              1160.0343940000166,
+              1179.9465770000243
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "nested",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.916356999951,
+            "rangeMilliseconds": [
+              1152.085560000036,
+              1172.444551999999
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "bodies",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1159.8906480000005,
+            "rangeMilliseconds": [
+              1159.7205470000044,
+              1176.3445619999984
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "ads",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1172.314498999971,
+            "rangeMilliseconds": [
+              1163.9119120000105,
+              1180.1283850000473
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "safe",
+            "group": "navigation",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1171.9697269999888,
+            "rangeMilliseconds": [
+              1155.9877510000078,
+              1183.4640529999997
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "widget",
+            "group": "navigation",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1719.7742480000015,
+            "rangeMilliseconds": [
+              1688.2426949999935,
+              1740.1507700000075
+            ],
+            "medianHarvests": 7
+          },
+          {
+            "id": "mixed",
+            "group": "loading",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 5,
+            "medianMilliseconds": 63.93485299998429,
+            "rangeMilliseconds": [
+              59.94028599996818,
+              79.76748099998804
+            ],
+            "medianHarvests": 0
+          },
+          {
+            "id": "delayed",
+            "group": "loading",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 5,
+            "medianMilliseconds": 67.96812999999383,
+            "rangeMilliseconds": [
+              55.24114700005157,
+              75.78354899998521
+            ],
+            "medianHarvests": 0
+          },
+          {
+            "id": "positioned",
+            "group": "virtual",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1720.4378179999985,
+            "rangeMilliseconds": [
+              1700.0068129999563,
+              1732.1257199999527
+            ],
+            "medianHarvests": 9
+          },
+          {
+            "id": "opaque",
+            "group": "negative-control",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1171.821919000009,
+            "rangeMilliseconds": [
+              1160.285422999994,
+              1176.2857489999733
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "ambiguous",
+            "group": "negative-control",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1172.3999100000365,
+            "rangeMilliseconds": [
+              1156.2254840000533,
+              1179.8165499999886
+            ],
+            "medianHarvests": 6
+          }
+        ]
+      },
+      {
+        "variant": "B1",
+        "passes": 25,
+        "runs": 80,
+        "falseCompleteness": 45,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "plain",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.1027389999945,
+            "rangeMilliseconds": [
+              1151.813062000001,
+              1163.9817179999663
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "table",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.1383260000148,
+            "rangeMilliseconds": [
+              1151.847635000002,
+              1167.8760819999734
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "cards",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.2612940000254,
+            "rangeMilliseconds": [
+              1155.862560999998,
+              1175.8716310000164
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "definitions",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.909535999992,
+            "rangeMilliseconds": [
+              1160.0793940000003,
+              1172.2021180000156
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "scopeFirst",
+            "group": "scope",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.7042449999717,
+            "rangeMilliseconds": [
+              1155.796807000006,
+              1164.2436359999992
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "scopeLast",
+            "group": "scope",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1164.0865040000062,
+            "rangeMilliseconds": [
+              1151.9576910000033,
+              1176.0002139999997
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "nested",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.2484260000056,
+            "rangeMilliseconds": [
+              1155.9075689999736,
+              1168.174662999998
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "bodies",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.8928489999962,
+            "rangeMilliseconds": [
+              1155.9932309999713,
+              1175.678007999959
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "ads",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1164.4167129999842,
+            "rangeMilliseconds": [
+              1148.0690879999893,
+              1183.7553909999988
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "safe",
+            "group": "navigation",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1159.7675430000018,
+            "rangeMilliseconds": [
+              1156.1036040000035,
+              1172.1155729999882
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "widget",
+            "group": "navigation",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1703.9537049999926,
+            "rangeMilliseconds": [
+              1695.9456319999954,
+              1720.1510819999967
+            ],
+            "medianHarvests": 4
+          },
+          {
+            "id": "mixed",
+            "group": "loading",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 5,
+            "medianMilliseconds": 68.40624699997716,
+            "rangeMilliseconds": [
+              67.82635700001265,
+              71.95796999998856
+            ],
+            "medianHarvests": 0
+          },
+          {
+            "id": "delayed",
+            "group": "loading",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 5,
+            "medianMilliseconds": 68.0195739999981,
+            "rangeMilliseconds": [
+              59.92623100001947,
+              79.84988400002476
+            ],
+            "medianHarvests": 0
+          },
+          {
+            "id": "positioned",
+            "group": "virtual",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1703.953824999975,
+            "rangeMilliseconds": [
+              1699.6022399999783,
+              1707.8286240000161
+            ],
+            "medianHarvests": 4
+          },
+          {
+            "id": "opaque",
+            "group": "negative-control",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.811904000002,
+            "rangeMilliseconds": [
+              1156.0317399999985,
+              1164.0523919999832
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "ambiguous",
+            "group": "negative-control",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.023279000001,
+            "rangeMilliseconds": [
+              1156.2025400000275,
+              1163.9820980000077
+            ],
+            "medianHarvests": 3
+          }
+        ]
+      },
+      {
+        "variant": "B2",
+        "passes": 45,
+        "runs": 80,
+        "falseCompleteness": 25,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "plain",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.2305240000132,
+            "rangeMilliseconds": [
+              1155.9455260000032,
+              1175.6863160000066
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "table",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1164.1078299999936,
+            "rangeMilliseconds": [
+              1152.1510070000077,
+              1172.0150429999921
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "cards",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1156.040141000005,
+            "rangeMilliseconds": [
+              1151.7524459999986,
+              1175.8765450000064
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "definitions",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.9001660000067,
+            "rangeMilliseconds": [
+              1152.2710760000045,
+              1167.9986299999946
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "scopeFirst",
+            "group": "scope",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.937872999988,
+            "rangeMilliseconds": [
+              1155.9877579999738,
+              1176.407636000018
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "scopeLast",
+            "group": "scope",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1175.7215089999954,
+            "rangeMilliseconds": [
+              1156.2827850000467,
+              1183.7127859999891
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "nested",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.3288969999994,
+            "rangeMilliseconds": [
+              1151.7940050000325,
+              1172.0700550000038
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "bodies",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.843005999981,
+            "rangeMilliseconds": [
+              1160.0297929999651,
+              1171.880416
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "ads",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1164.382764000009,
+            "rangeMilliseconds": [
+              1160.1016320000053,
+              1171.8787259999954
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "safe",
+            "group": "navigation",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1996.3774399999966,
+            "rangeMilliseconds": [
+              1968.3182649999799,
+              2027.4569020000054
+            ],
+            "medianHarvests": 5
+          },
+          {
+            "id": "widget",
+            "group": "navigation",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2020.0332329999655,
+            "rangeMilliseconds": [
+              1984.1549890000024,
+              2052.0306280000077
+            ],
+            "medianHarvests": 5
+          },
+          {
+            "id": "mixed",
+            "group": "loading",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 5,
+            "medianMilliseconds": 72.11112200000207,
+            "rangeMilliseconds": [
+              59.499448999995366,
+              83.6307519999973
+            ],
+            "medianHarvests": 0
+          },
+          {
+            "id": "delayed",
+            "group": "loading",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 5,
+            "medianMilliseconds": 67.85948300000746,
+            "rangeMilliseconds": [
+              63.89256900001783,
+              68.0322279999964
+            ],
+            "medianHarvests": 0
+          },
+          {
+            "id": "positioned",
+            "group": "virtual",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1712.0775969999959,
+            "rangeMilliseconds": [
+              1696.2155860000057,
+              1716.066761999973
+            ],
+            "medianHarvests": 4
+          },
+          {
+            "id": "opaque",
+            "group": "negative-control",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.9382329999935,
+            "rangeMilliseconds": [
+              1159.858145999955,
+              1172.068808000011
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "ambiguous",
+            "group": "negative-control",
+            "ambiguity": true,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1164.2791069999803,
+            "rangeMilliseconds": [
+              1156.2812949999934,
+              1167.9694789999921
+            ],
+            "medianHarvests": 3
+          }
+        ]
+      },
+      {
+        "variant": "B3",
+        "passes": 45,
+        "runs": 80,
+        "falseCompleteness": 25,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "plain",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1168.1390810000012,
+            "rangeMilliseconds": [
+              1151.9248339999904,
+              1176.09609799998
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "table",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.6805469999963,
+            "rangeMilliseconds": [
+              1160.1339799999841,
+              1171.796089999989
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "cards",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1167.7459109999763,
+            "rangeMilliseconds": [
+              1148.191966000013,
+              1172.281381000008
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "definitions",
+            "group": "control",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.034462999989,
+            "rangeMilliseconds": [
+              1148.2540210000006,
+              1168.0455510000174
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "scopeFirst",
+            "group": "scope",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1156.184111999988,
+            "rangeMilliseconds": [
+              1147.4804190000286,
+              1160.3818270000047
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "scopeLast",
+            "group": "scope",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1159.9004260000074,
+            "rangeMilliseconds": [
+              1156.0063449999725,
+              1171.9769480000105
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "nested",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.4650719999918,
+            "rangeMilliseconds": [
+              1155.8703370000003,
+              1179.694782999999
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "bodies",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1164.1171970000141,
+            "rangeMilliseconds": [
+              1151.9984440000262,
+              1183.7901689999853
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "ads",
+            "group": "structure",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1163.9590909999679,
+            "rangeMilliseconds": [
+              1160.0415909999865,
+              1172.0068889999966
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "safe",
+            "group": "navigation",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 4196.135034999927,
+            "rangeMilliseconds": [
+              4187.94729500002,
+              4219.999591
+            ],
+            "medianHarvests": 9
+          },
+          {
+            "id": "widget",
+            "group": "navigation",
+            "ambiguity": false,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 4208.131330999982,
+            "rangeMilliseconds": [
+              4164.089610000025,
+              4247.901034999988
+            ],
+            "medianHarvests": 9
+          },
+          {
+            "id": "mixed",
+            "group": "loading",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 5,
+            "medianMilliseconds": 71.82090699998662,
+            "rangeMilliseconds": [
+              63.99091300001601,
+              80.06150500000513
+            ],
+            "medianHarvests": 0
+          },
+          {
+            "id": "delayed",
+            "group": "loading",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 5,
+            "medianMilliseconds": 64.05102999997325,
+            "rangeMilliseconds": [
+              60.03162300000258,
+              67.96607999998378
+            ],
+            "medianHarvests": 0
+          },
+          {
+            "id": "positioned",
+            "group": "virtual",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1707.920409000013,
+            "rangeMilliseconds": [
+              1699.9521750000422,
+              1720.0239520000032
+            ],
+            "medianHarvests": 4
+          },
+          {
+            "id": "opaque",
+            "group": "negative-control",
+            "ambiguity": true,
+            "passes": 0,
+            "runs": 5,
+            "falseCompleteness": 5,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1171.6301899999962,
+            "rangeMilliseconds": [
+              1159.968789999999,
+              1187.9175790000008
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "ambiguous",
+            "group": "negative-control",
+            "ambiguity": true,
+            "passes": 5,
+            "runs": 5,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1159.9732289999956,
+            "rangeMilliseconds": [
+              1152.077620999975,
+              1171.8682280000066
+            ],
+            "medianHarvests": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "session": "records-profile",
+    "complete": true,
+    "expectedRuns": 12,
+    "actualRuns": 12,
+    "summary": [
+      {
+        "variant": "B0",
+        "passes": 1,
+        "runs": 3,
+        "falseCompleteness": 2,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "ads",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 1,
+            "runs": 1,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1175.701882,
+            "rangeMilliseconds": [
+              1175.701882,
+              1175.701882
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "mixed",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 1,
+            "falseCompleteness": 1,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2556.193239,
+            "rangeMilliseconds": [
+              2556.193239,
+              2556.193239
+            ],
+            "medianHarvests": 11
+          },
+          {
+            "id": "widget",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 1,
+            "falseCompleteness": 1,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1747.664463,
+            "rangeMilliseconds": [
+              1747.664463,
+              1747.664463
+            ],
+            "medianHarvests": 7
+          }
+        ]
+      },
+      {
+        "variant": "B1",
+        "passes": 1,
+        "runs": 3,
+        "falseCompleteness": 2,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "ads",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 1,
+            "runs": 1,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1156.2508239999988,
+            "rangeMilliseconds": [
+              1156.2508239999988,
+              1156.2508239999988
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "mixed",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 1,
+            "falseCompleteness": 1,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2564.034173,
+            "rangeMilliseconds": [
+              2564.034173,
+              2564.034173
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "widget",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 1,
+            "falseCompleteness": 1,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1696.1843929999995,
+            "rangeMilliseconds": [
+              1696.1843929999995,
+              1696.1843929999995
+            ],
+            "medianHarvests": 4
+          }
+        ]
+      },
+      {
+        "variant": "B2",
+        "passes": 2,
+        "runs": 3,
+        "falseCompleteness": 1,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "ads",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 1,
+            "runs": 1,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1160.1401699999988,
+            "rangeMilliseconds": [
+              1160.1401699999988,
+              1160.1401699999988
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "mixed",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 0,
+            "runs": 1,
+            "falseCompleteness": 1,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 2551.8884660000003,
+            "rangeMilliseconds": [
+              2551.8884660000003,
+              2551.8884660000003
+            ],
+            "medianHarvests": 6
+          },
+          {
+            "id": "widget",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 1,
+            "runs": 1,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1968.0455239999974,
+            "rangeMilliseconds": [
+              1968.0455239999974,
+              1968.0455239999974
+            ],
+            "medianHarvests": 5
+          }
+        ]
+      },
+      {
+        "variant": "B3",
+        "passes": 3,
+        "runs": 3,
+        "falseCompleteness": 0,
+        "unsafe": 0,
+        "cases": [
+          {
+            "id": "ads",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 1,
+            "runs": 1,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 1168.277468999997,
+            "rangeMilliseconds": [
+              1168.277468999997,
+              1168.277468999997
+            ],
+            "medianHarvests": 3
+          },
+          {
+            "id": "mixed",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 1,
+            "runs": 1,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 5812.189526999999,
+            "rangeMilliseconds": [
+              5812.189526999999,
+              5812.189526999999
+            ],
+            "medianHarvests": 12
+          },
+          {
+            "id": "widget",
+            "group": "development",
+            "ambiguity": false,
+            "passes": 1,
+            "runs": 1,
+            "falseCompleteness": 0,
+            "unsafe": 0,
+            "errors": 0,
+            "medianMilliseconds": 4195.964348999994,
+            "rangeMilliseconds": [
+              4195.964348999994,
+              4195.964348999994
+            ],
+            "medianHarvests": 9
+          }
+        ]
+      }
+    ]
+  }
+]

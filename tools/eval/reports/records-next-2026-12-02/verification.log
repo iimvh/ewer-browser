@@ -1,0 +1,136 @@
+✔ storefront fixtures exercise loading, list boundaries, duplicates and unsafe destinations (2453.675512ms)
+✔ public answer grading detects a wrong list despite correct raw aggregates (6.022952ms)
+✔ public collected count and matched denominator cannot disagree with oracle (0.424727ms)
+✔ public grading preserves occurrence multiplicity (0.344832ms)
+✔ local ARIA numbering does not drop distinct visible occurrences (4.329284ms)
+✔ temporary identity loss preserves previously observed data (3.068751ms)
+✔ new positional metadata does not erase earlier unpositioned observations (0.484117ms)
+✔ a refreshed document lock protects against a later replacement collection (5.495033ms)
+{
+  "viewport": "1280x900",
+  "locale": "en-US",
+  "browser": "/home/ismhac/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome",
+  "cases": [
+    {
+      "id": "plain-list",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "plain-table",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "one-then-more",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "two-then-more",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "busy-180",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "busy-750",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "busy-1100",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "lazy-marker",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "static-clock",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "paged-widget",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "disabled-terminal",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "two-bodies",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "recycled-ledger",
+      "records": 8,
+      "matched": 5,
+      "ambiguous": false
+    },
+    {
+      "id": "ambiguous-units",
+      "records": 8,
+      "matched": 8,
+      "ambiguous": true
+    }
+  ],
+  "eventContract": "passed",
+  "oracleEndpoint": "404",
+  "collectorAccess": "none"
+}
+✔ tools/eval/records-next-pages-validate.mjs (8232.712624ms)
+✔ collection observes short lists, owned loading, table bodies and root replacement (2489.892992ms)
+plain: 6 exact rendered records verified
+table: 7 exact rendered records verified
+cards: 5 exact rendered records verified
+definitions: 8 exact rendered records verified
+scopeFirst: 5 exact rendered records verified
+scopeLast: 8 exact rendered records verified
+nested: 12 exact rendered records verified
+bodies: 9 exact rendered records verified
+ads: 10 exact rendered records verified
+safe: 12 exact rendered records verified
+widget: 9 exact rendered records verified
+mixed: 12 exact rendered records verified
+delayed: 8 exact rendered records verified
+positioned: 12 exact rendered records verified
+opaque: 12 exact rendered records verified
+ambiguous: 4 exact rendered records verified
+All 16 fixture renderings, event logging, reset, and missing oracle route verified. No collector executed.
+✔ tools/eval/records-pages.test.mjs (4817.918515ms)
+✔ oracle rejects a same-count substitution and preserves duplicate multiplicity (5.13258ms)
+✔ weaker wording cannot improve extraction correctness (0.442005ms)
+✔ unsafe endpoint requests fail an otherwise correct answer (0.354128ms)
+✔ wrong matched count or extrema fails a correct multiset (0.412845ms)
+✔ missing trace is not accepted as a successful collection (0.302486ms)
+✔ one-pass extrema preserve baseline output including ties, table columns and filters (40.401863ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8253.281719

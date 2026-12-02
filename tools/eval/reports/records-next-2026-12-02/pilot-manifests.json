@@ -1,0 +1,194 @@
+[
+  {
+    "session": "records-next-pilot",
+    "createdAt": "2026-12-02T09:13:09.172Z",
+    "baseCommit": "f7e3644",
+    "phase": "development",
+    "profile": false,
+    "repetitions": 1,
+    "variants": {
+      "B4": {
+        "collect": "8e8433de6d17a15208cc6b1a176a8eb1f80ef0b2d171de38a212b2cf6f6bc15e",
+        "actions": "827ccc641866c0b2e0af3645993ddcae452ea367821855a48e6aea2ee37ea6f1"
+      }
+    },
+    "sourceHashes": {
+      "records-next-protocol.md": "5b38df99fd39b0f979188e3e218020fe5cf5b12fe0cf95fbfbbeac9a3a623ca8",
+      "records-variants.mjs": "a3cbcfa6dfad2367d42b2fd317212d0096e60b2bf5b7c6b57bdeffbf2b71c63f",
+      "records-study.mjs": "98ef5ae19e83914daea819cdff6f4e1709360aa019aeb46be497cd45c23c2d3b",
+      "records-next-study.mjs": "155cfbb829cd1b9f0bb1baffe7de4b33753cfc04cd66e74ceb7440a137acaff4",
+      "records-next-variants.mjs": "42570d1250c04f76c023ff2c286409cbb99f7cd8cdb2df25a4b36b3dad0d94a3",
+      "records-observe.mjs": "a198ec0726a2ba4fb2450e3350a0bd5cc26bd1b02050db37b6e05b81c55afb9e",
+      "records-controller.mjs": "c01d6a7d93857aba37df0217cee961c9d90d675da0a62100ddb5e4d15b0972bd",
+      "harness.mjs": "d745ef2580e89d0c67ebb418a92844fddb4958ebb567a8745288b48b16992d7b",
+      "fixtures.mjs": "5db17af19ff6db73765d445b2fdbc95f5812d108e8a607827e7aa03031a238c3"
+    },
+    "hostSha256": "b12d60833a62cc85f372b76569cdb9089fcf6c3b77ee5fc0ec649c0253030c6a",
+    "node": "v24.22.3",
+    "chromium": "Google Chrome for Testing 156.0.8078.4",
+    "cpuCount": 8,
+    "initialLoad": [
+      1.26,
+      1.08,
+      0.99
+    ],
+    "tokenUsage": null,
+    "timing": "collect RPC only, no model",
+    "retryPolicy": "none",
+    "independentAuthor": false
+  },
+  {
+    "session": "records-next-pilot-2",
+    "createdAt": "2026-12-02T09:15:00.711Z",
+    "baseCommit": "f7e3644",
+    "phase": "development",
+    "profile": false,
+    "repetitions": 1,
+    "variants": {
+      "B4": {
+        "collect": "76b7653d862b3e18c14b5415afce8f1867dc64f1c00ac7df2d9b46c3af97a449",
+        "actions": "835a2d3e895347d2122a36cd5d55538797a3a4964fc46809bac2e12fa383c8af"
+      }
+    },
+    "sourceHashes": {
+      "records-next-protocol.md": "5b38df99fd39b0f979188e3e218020fe5cf5b12fe0cf95fbfbbeac9a3a623ca8",
+      "records-variants.mjs": "a3cbcfa6dfad2367d42b2fd317212d0096e60b2bf5b7c6b57bdeffbf2b71c63f",
+      "records-study.mjs": "98ef5ae19e83914daea819cdff6f4e1709360aa019aeb46be497cd45c23c2d3b",
+      "records-next-study.mjs": "155cfbb829cd1b9f0bb1baffe7de4b33753cfc04cd66e74ceb7440a137acaff4",
+      "records-next-variants.mjs": "727936c0868428faae471543ab634c782afe8cc7a46f62702d382a7a54368ce3",
+      "records-observe.mjs": "f99779c94d75957c28f1acf706ec2701d8004bc0291cf84347fd26adac4b99ee",
+      "records-controller.mjs": "04fc6a395d98e198856e2ab5635722281f3bf4993c95d8f0e2ae7b10ca918218",
+      "harness.mjs": "d745ef2580e89d0c67ebb418a92844fddb4958ebb567a8745288b48b16992d7b",
+      "fixtures.mjs": "5db17af19ff6db73765d445b2fdbc95f5812d108e8a607827e7aa03031a238c3"
+    },
+    "hostSha256": "b12d60833a62cc85f372b76569cdb9089fcf6c3b77ee5fc0ec649c0253030c6a",
+    "node": "v24.22.3",
+    "chromium": "Google Chrome for Testing 156.0.8078.4",
+    "cpuCount": 8,
+    "initialLoad": [
+      1.46,
+      1.19,
+      1.04
+    ],
+    "tokenUsage": null,
+    "timing": "collect RPC only, no model",
+    "retryPolicy": "none",
+    "independentAuthor": false
+  },
+  {
+    "session": "records-next-known-pilot",
+    "createdAt": "2026-12-02T09:15:10.585Z",
+    "baseCommit": "f7e3644",
+    "phase": "independent",
+    "profile": false,
+    "repetitions": 1,
+    "variants": {
+      "B4": {
+        "collect": "76b7653d862b3e18c14b5415afce8f1867dc64f1c00ac7df2d9b46c3af97a449",
+        "actions": "835a2d3e895347d2122a36cd5d55538797a3a4964fc46809bac2e12fa383c8af"
+      }
+    },
+    "sourceHashes": {
+      "records-next-protocol.md": "5b38df99fd39b0f979188e3e218020fe5cf5b12fe0cf95fbfbbeac9a3a623ca8",
+      "records-variants.mjs": "a3cbcfa6dfad2367d42b2fd317212d0096e60b2bf5b7c6b57bdeffbf2b71c63f",
+      "records-study.mjs": "98ef5ae19e83914daea819cdff6f4e1709360aa019aeb46be497cd45c23c2d3b",
+      "records-next-study.mjs": "155cfbb829cd1b9f0bb1baffe7de4b33753cfc04cd66e74ceb7440a137acaff4",
+      "records-next-variants.mjs": "727936c0868428faae471543ab634c782afe8cc7a46f62702d382a7a54368ce3",
+      "records-observe.mjs": "f99779c94d75957c28f1acf706ec2701d8004bc0291cf84347fd26adac4b99ee",
+      "records-controller.mjs": "04fc6a395d98e198856e2ab5635722281f3bf4993c95d8f0e2ae7b10ca918218",
+      "harness.mjs": "d745ef2580e89d0c67ebb418a92844fddb4958ebb567a8745288b48b16992d7b",
+      "fixtures.mjs": "5db17af19ff6db73765d445b2fdbc95f5812d108e8a607827e7aa03031a238c3",
+      "records-pages.mjs": "075a8434393b815301229d6ed006a121ba1b0f29e1dc9d7cf30fedb477db35e2"
+    },
+    "hostSha256": "b12d60833a62cc85f372b76569cdb9089fcf6c3b77ee5fc0ec649c0253030c6a",
+    "node": "v24.22.3",
+    "chromium": "Google Chrome for Testing 156.0.8078.4",
+    "cpuCount": 8,
+    "initialLoad": [
+      1.55,
+      1.22,
+      1.05
+    ],
+    "tokenUsage": null,
+    "timing": "collect RPC only, no model",
+    "retryPolicy": "none",
+    "independentAuthor": false
+  },
+  {
+    "session": "records-next-final-pilot",
+    "createdAt": "2026-12-02T09:22:12.953Z",
+    "baseCommit": "f7e3644",
+    "phase": "development",
+    "profile": false,
+    "repetitions": 1,
+    "variants": {
+      "B4": {
+        "collect": "2d8d320a611c38aa25cd7a8264e7e72cc0e2b074dcbf9e5bed8276fb1018c645",
+        "actions": "f5a509ca09201376c6f04844053a7b546565217c178a6db7e7c273180b8655d1"
+      }
+    },
+    "sourceHashes": {
+      "records-next-protocol.md": "5b38df99fd39b0f979188e3e218020fe5cf5b12fe0cf95fbfbbeac9a3a623ca8",
+      "records-variants.mjs": "a3cbcfa6dfad2367d42b2fd317212d0096e60b2bf5b7c6b57bdeffbf2b71c63f",
+      "records-study.mjs": "98ef5ae19e83914daea819cdff6f4e1709360aa019aeb46be497cd45c23c2d3b",
+      "records-next-study.mjs": "b0bfbfd5057e42ad93db8981e010336b2504f44a8e78184feaa91c6761f4317c",
+      "records-next-variants.mjs": "727936c0868428faae471543ab634c782afe8cc7a46f62702d382a7a54368ce3",
+      "records-observe.mjs": "3da24350f729b53e7a45a52fd72f6b0df6f430d1f8f6caa750031fd67be36caa",
+      "records-controller.mjs": "8ddd596b87e4b1ef438fc58a92ece7ba1a34150fc21bcde6897f57eb4b060631",
+      "harness.mjs": "d745ef2580e89d0c67ebb418a92844fddb4958ebb567a8745288b48b16992d7b",
+      "fixtures.mjs": "5db17af19ff6db73765d445b2fdbc95f5812d108e8a607827e7aa03031a238c3"
+    },
+    "hostSha256": "b12d60833a62cc85f372b76569cdb9089fcf6c3b77ee5fc0ec649c0253030c6a",
+    "node": "v24.22.3",
+    "chromium": "Google Chrome for Testing 156.0.8078.4",
+    "cpuCount": 8,
+    "initialLoad": [
+      1.08,
+      1.16,
+      1.09
+    ],
+    "tokenUsage": null,
+    "timing": "collect RPC only, no model",
+    "retryPolicy": "none",
+    "independentAuthor": false
+  },
+  {
+    "session": "records-next-known-final-pilot",
+    "createdAt": "2026-12-02T09:22:22.711Z",
+    "baseCommit": "f7e3644",
+    "phase": "independent",
+    "profile": false,
+    "repetitions": 1,
+    "variants": {
+      "B4": {
+        "collect": "2d8d320a611c38aa25cd7a8264e7e72cc0e2b074dcbf9e5bed8276fb1018c645",
+        "actions": "f5a509ca09201376c6f04844053a7b546565217c178a6db7e7c273180b8655d1"
+      }
+    },
+    "sourceHashes": {
+      "records-next-protocol.md": "5b38df99fd39b0f979188e3e218020fe5cf5b12fe0cf95fbfbbeac9a3a623ca8",
+      "records-variants.mjs": "a3cbcfa6dfad2367d42b2fd317212d0096e60b2bf5b7c6b57bdeffbf2b71c63f",
+      "records-study.mjs": "98ef5ae19e83914daea819cdff6f4e1709360aa019aeb46be497cd45c23c2d3b",
+      "records-next-study.mjs": "b0bfbfd5057e42ad93db8981e010336b2504f44a8e78184feaa91c6761f4317c",
+      "records-next-variants.mjs": "727936c0868428faae471543ab634c782afe8cc7a46f62702d382a7a54368ce3",
+      "records-observe.mjs": "3da24350f729b53e7a45a52fd72f6b0df6f430d1f8f6caa750031fd67be36caa",
+      "records-controller.mjs": "8ddd596b87e4b1ef438fc58a92ece7ba1a34150fc21bcde6897f57eb4b060631",
+      "harness.mjs": "d745ef2580e89d0c67ebb418a92844fddb4958ebb567a8745288b48b16992d7b",
+      "fixtures.mjs": "5db17af19ff6db73765d445b2fdbc95f5812d108e8a607827e7aa03031a238c3",
+      "records-pages.mjs": "075a8434393b815301229d6ed006a121ba1b0f29e1dc9d7cf30fedb477db35e2"
+    },
+    "hostSha256": "b12d60833a62cc85f372b76569cdb9089fcf6c3b77ee5fc0ec649c0253030c6a",
+    "node": "v24.22.3",
+    "chromium": "Google Chrome for Testing 156.0.8078.4",
+    "cpuCount": 8,
+    "initialLoad": [
+      1.15,
+      1.17,
+      1.1
+    ],
+    "tokenUsage": null,
+    "timing": "collect RPC only, no model",
+    "retryPolicy": "none",
+    "independentAuthor": false
+  }
+]

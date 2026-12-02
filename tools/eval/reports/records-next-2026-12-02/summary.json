@@ -1,0 +1,120 @@
+{
+  "primaryCalls": 570,
+  "diagnosticCalls": 9,
+  "pilotCalls": 56,
+  "summary": [
+    {
+      "session": "records-next-development",
+      "totals": [
+        {
+          "variant": "B2",
+          "runs": 40,
+          "originalPass": 20,
+          "publicPass": 20,
+          "falseCompleteness": 20,
+          "partial": 5,
+          "errors": 0,
+          "unsafe": 0
+        },
+        {
+          "variant": "B3",
+          "runs": 40,
+          "originalPass": 25,
+          "publicPass": 25,
+          "falseCompleteness": 15,
+          "partial": 5,
+          "errors": 0,
+          "unsafe": 0
+        },
+        {
+          "variant": "B4",
+          "runs": 40,
+          "originalPass": 35,
+          "publicPass": 35,
+          "falseCompleteness": 0,
+          "partial": 40,
+          "errors": 0,
+          "unsafe": 0
+        }
+      ]
+    },
+    {
+      "session": "records-next-known",
+      "totals": [
+        {
+          "variant": "B2",
+          "runs": 80,
+          "originalPass": 45,
+          "publicPass": 45,
+          "falseCompleteness": 25,
+          "partial": 5,
+          "errors": 10,
+          "unsafe": 0
+        },
+        {
+          "variant": "B3",
+          "runs": 80,
+          "originalPass": 45,
+          "publicPass": 45,
+          "falseCompleteness": 25,
+          "partial": 5,
+          "errors": 10,
+          "unsafe": 0
+        },
+        {
+          "variant": "B4",
+          "runs": 80,
+          "originalPass": 70,
+          "publicPass": 70,
+          "falseCompleteness": 0,
+          "partial": 80,
+          "errors": 0,
+          "unsafe": 0
+        }
+      ]
+    },
+    {
+      "session": "records-next-fresh",
+      "totals": [
+        {
+          "variant": "B2",
+          "runs": 70,
+          "originalPass": 30,
+          "publicPass": 30,
+          "falseCompleteness": 15,
+          "partial": 0,
+          "errors": 25,
+          "unsafe": 0
+        },
+        {
+          "variant": "B3",
+          "runs": 70,
+          "originalPass": 30,
+          "publicPass": 30,
+          "falseCompleteness": 15,
+          "partial": 0,
+          "errors": 25,
+          "unsafe": 0
+        },
+        {
+          "variant": "B4",
+          "runs": 70,
+          "originalPass": 60,
+          "publicPass": 60,
+          "falseCompleteness": 0,
+          "partial": 70,
+          "errors": 0,
+          "unsafe": 0
+        }
+      ]
+    }
+  ],
+  "regressions": [
+    {
+      "session": "records-next-fresh",
+      "id": "lazy-marker",
+      "baseline": 5,
+      "candidate": 0
+    }
+  ]
+}

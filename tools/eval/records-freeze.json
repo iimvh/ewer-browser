@@ -1,0 +1,29 @@
+{
+  "createdAt": "2026-12-02T08:21:28.957Z",
+  "baseCommit": "f7e3644",
+  "variants": {
+    "B0": {
+      "collect": "9814147185d982eda13ec46174ebbbb5f8d6aa5cf4afb6496087eeed8e47c052",
+      "actions": "b33ac559dc0005f5389229f93378a450d493f7539026d1bcad4d6657141e306f"
+    },
+    "B1": {
+      "collect": "cf5029a3126b4efa2f340ad60545b1900decb757bada6dc32ce6004785ffae62",
+      "actions": "a827b368e9c941a2dde77b99a73691cd2d067684a353ed812a59ef26abb6597b"
+    },
+    "B2": {
+      "collect": "8043a14ce9f59a1b0c3cc3906c6e77326566d561c2c4ce1237f10d8f16434651",
+      "actions": "b3b1f792c4b35bab79ff8b22662f326519ecb77be065fc3094911e66905df86f"
+    },
+    "B3": {
+      "collect": "8043a14ce9f59a1b0c3cc3906c6e77326566d561c2c4ce1237f10d8f16434651",
+      "actions": "a24b06c2ebb18c6a910b2c683d242dcaebbd9747c93a1e1d343719e5aa0e8d5e"
+    }
+  },
+  "files": {
+    "records-protocol.md": "02bd1d6923e446e3a737b876d5587c1aa4c0806c2a40c3e1d0fe24b2c570e777",
+    "records-variants.mjs": "a3cbcfa6dfad2367d42b2fd317212d0096e60b2bf5b7c6b57bdeffbf2b71c63f",
+    "records-study.mjs": "98ef5ae19e83914daea819cdff6f4e1709360aa019aeb46be497cd45c23c2d3b",
+    "records-study.test.mjs": "553767a3a36bec3238ef5fc046fb8bbe801ca5b489a5198f325fba642ba3739f"
+  },
+  "independentPagesSha256": "075a8434393b815301229d6ed006a121ba1b0f29e1dc9d7cf30fedb477db35e2"
+}

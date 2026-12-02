@@ -1,0 +1,82 @@
+[
+  {
+    "session": "records-baseline-pilot",
+    "createdAt": "2026-12-02T08:18:52.122Z",
+    "baseCommit": "f7e3644",
+    "phase": "development",
+    "profile": false,
+    "repetitions": 1,
+    "variants": {
+      "B0": {
+        "collect": "9814147185d982eda13ec46174ebbbb5f8d6aa5cf4afb6496087eeed8e47c052",
+        "actions": "b33ac559dc0005f5389229f93378a450d493f7539026d1bcad4d6657141e306f"
+      }
+    },
+    "sourceHashes": {
+      "records-protocol.md": "02bd1d6923e446e3a737b876d5587c1aa4c0806c2a40c3e1d0fe24b2c570e777",
+      "records-variants.mjs": "b7d09a581d4e367a8fb494d70ab26f806567d2136cc3b0e725b212d9862b9b52",
+      "records-study.mjs": "8e21ccaf6b8f8d204d918f250770ab5eb06f38ed14361b888b8b48078648869f",
+      "harness.mjs": "d745ef2580e89d0c67ebb418a92844fddb4958ebb567a8745288b48b16992d7b",
+      "fixtures.mjs": "5db17af19ff6db73765d445b2fdbc95f5812d108e8a607827e7aa03031a238c3"
+    },
+    "hostSha256": "b12d60833a62cc85f372b76569cdb9089fcf6c3b77ee5fc0ec649c0253030c6a",
+    "node": "v24.22.3",
+    "chromium": "Google Chrome for Testing 156.0.8078.4",
+    "cpuCount": 8,
+    "initialLoad": [
+      1.18,
+      1.03,
+      0.81
+    ],
+    "tokenUsage": null,
+    "timing": "collect RPC only, no model",
+    "retryPolicy": "none",
+    "independentAuthor": false
+  },
+  {
+    "session": "records-development-pilot",
+    "createdAt": "2026-12-02T08:20:15.435Z",
+    "baseCommit": "f7e3644",
+    "phase": "development",
+    "profile": false,
+    "repetitions": 1,
+    "variants": {
+      "B0": {
+        "collect": "9814147185d982eda13ec46174ebbbb5f8d6aa5cf4afb6496087eeed8e47c052",
+        "actions": "b33ac559dc0005f5389229f93378a450d493f7539026d1bcad4d6657141e306f"
+      },
+      "B1": {
+        "collect": "cf5029a3126b4efa2f340ad60545b1900decb757bada6dc32ce6004785ffae62",
+        "actions": "a827b368e9c941a2dde77b99a73691cd2d067684a353ed812a59ef26abb6597b"
+      },
+      "B2": {
+        "collect": "8043a14ce9f59a1b0c3cc3906c6e77326566d561c2c4ce1237f10d8f16434651",
+        "actions": "b3b1f792c4b35bab79ff8b22662f326519ecb77be065fc3094911e66905df86f"
+      },
+      "B3": {
+        "collect": "8043a14ce9f59a1b0c3cc3906c6e77326566d561c2c4ce1237f10d8f16434651",
+        "actions": "a24b06c2ebb18c6a910b2c683d242dcaebbd9747c93a1e1d343719e5aa0e8d5e"
+      }
+    },
+    "sourceHashes": {
+      "records-protocol.md": "02bd1d6923e446e3a737b876d5587c1aa4c0806c2a40c3e1d0fe24b2c570e777",
+      "records-variants.mjs": "b7d09a581d4e367a8fb494d70ab26f806567d2136cc3b0e725b212d9862b9b52",
+      "records-study.mjs": "98ef5ae19e83914daea819cdff6f4e1709360aa019aeb46be497cd45c23c2d3b",
+      "harness.mjs": "d745ef2580e89d0c67ebb418a92844fddb4958ebb567a8745288b48b16992d7b",
+      "fixtures.mjs": "5db17af19ff6db73765d445b2fdbc95f5812d108e8a607827e7aa03031a238c3"
+    },
+    "hostSha256": "b12d60833a62cc85f372b76569cdb9089fcf6c3b77ee5fc0ec649c0253030c6a",
+    "node": "v24.22.3",
+    "chromium": "Google Chrome for Testing 156.0.8078.4",
+    "cpuCount": 8,
+    "initialLoad": [
+      1.26,
+      1.13,
+      0.87
+    ],
+    "tokenUsage": null,
+    "timing": "collect RPC only, no model",
+    "retryPolicy": "none",
+    "independentAuthor": false
+  }
+]

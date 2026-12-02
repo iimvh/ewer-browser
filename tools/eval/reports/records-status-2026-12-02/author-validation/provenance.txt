@@ -1,0 +1,28 @@
+Goal: independently challenge status-aware collection with six synthetic cases.
+Base: f7e364408dbd20db58eda655f63e21019ffefa3c
+Worktree: /tmp/ewer-records-status-pages
+Provider: same-provider synthetic author. No representative-site claim.
+Isolation: no candidate source, candidate selectors, new suites, or collector runs inspected or executed.
+
+Frozen before browser validation:
+  fixture b92efc39381a83fc65d8ecb58bb04d921147af1a7bec404ebd92c84eaa50eebe
+  validator v1 16d5c445885b6bd698b530fcc96c0412b0ff7840670856104bb2522c67eaf3a8
+Original frozen hashes remain in records-status-pages.frozen.sha256.
+
+Root explicitly authorized the fixture-only browser validation window.
+First run failed at the nested local-position selector because JavaScript quoting
+in the validator produced an invalid expression. Fixture source did not change.
+The v1 validator and failed stdout/stderr are preserved beside the final files.
+Corrected only that selector, then reran all six cases successfully.
+Final validator a2dc41db78d501dc3d0a8cd4b2631151a0159cf02d19d92445bcad8eeff6c184
+Final hashes are in records-status-pages.final.sha256.
+
+Validation runtime:
+  /home/ismhac/.local/share/cursor-agent/versions/2026.11.30-6facbbb/node
+  /home/ismhac/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome
+  Chrome/156.0.8078.4, 1280x900, en-US
+Independent literal row truth in validator. Expected extrema are full record texts.
+Checks cover rendered rows, staged intermediate append, busy-to-ready transition,
+local position duplicates, disabled terminal control, 404, reset, decoy logging,
+and absence of accidental dangerous requests after reset.
+No collector result exists; fixture validation does not establish collection success.

@@ -1,0 +1,49 @@
+{
+  "primaryCalls": 200,
+  "pilotCalls": 14,
+  "summary": [
+    {
+      "session": "records-status-opened",
+      "totals": [
+        {
+          "variant": "B4",
+          "runs": 70,
+          "publicPass": 60,
+          "originalPass": 60,
+          "errors": 0,
+          "unsafe": 0
+        },
+        {
+          "variant": "B5",
+          "runs": 70,
+          "publicPass": 65,
+          "originalPass": 65,
+          "errors": 0,
+          "unsafe": 0
+        }
+      ]
+    },
+    {
+      "session": "records-status-fresh",
+      "totals": [
+        {
+          "variant": "B4",
+          "runs": 30,
+          "publicPass": 10,
+          "originalPass": 10,
+          "errors": 0,
+          "unsafe": 0
+        },
+        {
+          "variant": "B5",
+          "runs": 30,
+          "publicPass": 15,
+          "originalPass": 15,
+          "errors": 0,
+          "unsafe": 0
+        }
+      ]
+    }
+  ],
+  "regressions": []
+}

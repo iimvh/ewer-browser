@@ -1,0 +1,31 @@
+{
+  "createdAt": "2026-12-02T09:42:05.058Z",
+  "variants": {
+    "B4": {
+      "collect": "2d8d320a611c38aa25cd7a8264e7e72cc0e2b074dcbf9e5bed8276fb1018c645",
+      "actions": "f5a509ca09201376c6f04844053a7b546565217c178a6db7e7c273180b8655d1"
+    },
+    "B5": {
+      "collect": "ffffa52159a6b284adb61cc47fefac6078428762fc9e5c729d542faa21161886",
+      "actions": "f5a509ca09201376c6f04844053a7b546565217c178a6db7e7c273180b8655d1"
+    }
+  },
+  "sourceHashes": {
+    "records-status-protocol.md": "3c73bf66c52f92405c74dbd0f8abe40533084f7183b48ea008848641dae8d6c9",
+    "records-status-variants.mjs": "f1476b832d191b5140b6223d0a9991232d9e92ca803cbf800cbe2a78412f827c",
+    "records-status-study.mjs": "9a445bb33b9e48e5b1eca019a485e642c5c4176c39e4e89b3728fd9acc188ba7",
+    "records-status.test.mjs": "670bf3c9727f11b65b7dda65fe5b5f4af47fd856f174b6c9c273103d5f5fd6b8",
+    "records-next-study.mjs": "a738e22420da9c2a1b2b4496b918224c776a00dc0af636103ab23bc1ba196755",
+    "records-next-variants.mjs": "727936c0868428faae471543ab634c782afe8cc7a46f62702d382a7a54368ce3",
+    "records-observe.mjs": "3da24350f729b53e7a45a52fd72f6b0df6f430d1f8f6caa750031fd67be36caa",
+    "records-controller.mjs": "8ddd596b87e4b1ef438fc58a92ece7ba1a34150fc21bcde6897f57eb4b060631",
+    "records-study.mjs": "98ef5ae19e83914daea819cdff6f4e1709360aa019aeb46be497cd45c23c2d3b",
+    "records-answer.mjs": "34d34febfe95851ade35c481f03603f20b345feec0fd97b7cdc1e48d60ac13c5"
+  },
+  "freshPagesSha256": "b92efc39381a83fc65d8ecb58bb04d921147af1a7bec404ebd92c84eaa50eebe",
+  "repetitions": 5,
+  "phases": [
+    "opened",
+    "fresh"
+  ]
+}

@@ -4,6 +4,45 @@ Measures the `collect` tool. The Codex runner runs on Linux. The browser harness
 
 The [Codex report of 2026-12-02](reports/2026-12-02-codex.md) records 160 scored runs, per-task results, reproduced defects and measurement limits.
 
+## Collector algorithm study
+
+The [study protocol](records-protocol.md) defines four frozen collector variants and an independently authored synthetic suite. These variants run in temporary extension copies. They do not change the production collector. The [conclusion](reports/records-2026-12-02/conclusion.md) records the failed joint target. The [full results](reports/records-2026-12-02/report.md) preserve all cases. The [fixture reference](records-pages-report.md) explains the source oracle and ambiguous cases.
+
+Use Node 24 and the existing release host binary. Each measurement command requires a fresh session directory. Profile calls are separate from the five-repetition timing samples.
+
+```sh
+node --test tools/eval/records-study.test.mjs tools/eval/records-answer.test.mjs
+node tools/eval/records-pages.test.mjs
+node tools/eval/records-study.mjs --phase development --repetitions 5 --session tools/eval/runs/records-development
+node tools/eval/records-study.mjs --phase independent --repetitions 5 --session tools/eval/runs/records-independent
+node tools/eval/records-study.mjs --phase development --profile --cases ads,mixed,widget --repetitions 1 --session tools/eval/runs/records-profile
+node tools/eval/records-report.mjs
+```
+
+The report command checks source hashes and regrades every raw result before creating a compressed archive and tables. The separate public-answer check preserves the original grades. No model task runs in this study, so it cannot establish unchanged agent token usage. The eight older storefront fixtures are development cases now.
+
+## Evidence-directed follow-ups
+
+The follow-up [B4 results](reports/records-next-2026-12-02/report.md) and [B5 status results](reports/records-status-2026-12-02/report.md) preserve separate frozen rounds. The [implementation notes](records-observe.md) describe provisional discovery, occurrence merging and event-driven waiting. These remain research variants.
+
+Verify the saved follow-up archives without a browser or model:
+
+```sh
+node tools/eval/records-verify.mjs
+```
+
+Run a new comparison in fresh session directories:
+
+```sh
+node tools/eval/records-next-study.mjs --phase development --repetitions 5 --session tools/eval/runs/records-next-development
+node tools/eval/records-next-study.mjs --phase independent --repetitions 5 --session tools/eval/runs/records-next-known
+node tools/eval/records-next-study.mjs --phase fresh --repetitions 5 --session tools/eval/runs/records-next-fresh
+node tools/eval/records-status-study.mjs --phase opened --repetitions 5 --session tools/eval/runs/records-status-opened
+node tools/eval/records-status-study.mjs --phase fresh --repetitions 5 --session tools/eval/runs/records-status-fresh
+```
+
+These are direct collector calls. They do not run Codex. Report generation also expects preserved development pilots; use the saved-archive verifier when reviewing the published evidence.
+
 ## Run with Codex
 
 Use Node 24, Python 3, Rust, Chromium and a signed-in Codex CLI. Chromium defaults to the Playwright location in `tools/lib/test-chromium.mjs`; set `EWER_BROWSER_TEST_CHROMIUM` for another binary.

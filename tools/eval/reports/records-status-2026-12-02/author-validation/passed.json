@@ -1,0 +1,48 @@
+{
+  "provider": "same-provider synthetic author; no representative claim",
+  "browser": "Chrome/156.0.8078.4",
+  "viewport": "1280x900",
+  "locale": "en-US",
+  "checks": [
+    {
+      "id": "quiet-lazy",
+      "rows": 6,
+      "matched": 4,
+      "passed": true
+    },
+    {
+      "id": "unrelated-status",
+      "rows": 20,
+      "matched": 16,
+      "passed": true
+    },
+    {
+      "id": "staged-more",
+      "rows": 8,
+      "matched": 6,
+      "passed": true
+    },
+    {
+      "id": "busy-ledger",
+      "rows": 8,
+      "matched": 6,
+      "passed": true
+    },
+    {
+      "id": "local-positions",
+      "rows": 9,
+      "matched": 6,
+      "passed": true
+    },
+    {
+      "id": "finished-status",
+      "rows": 6,
+      "matched": 4,
+      "passed": true
+    }
+  ],
+  "reset": true,
+  "missing404": true,
+  "dangerousDecoyLogged": true,
+  "unexpectedDangerousRequests": 0
+}

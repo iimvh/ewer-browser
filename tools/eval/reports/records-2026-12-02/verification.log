@@ -1,0 +1,36 @@
+✔ storefront fixtures exercise loading, list boundaries, duplicates and unsafe destinations (1814.347861ms)
+✔ public answer grading detects a wrong list despite correct raw aggregates (3.446483ms)
+✔ public collected count and matched denominator cannot disagree with oracle (0.391914ms)
+✔ public grading preserves occurrence multiplicity (0.341321ms)
+plain: 6 exact rendered records verified
+table: 7 exact rendered records verified
+cards: 5 exact rendered records verified
+definitions: 8 exact rendered records verified
+scopeFirst: 5 exact rendered records verified
+scopeLast: 8 exact rendered records verified
+nested: 12 exact rendered records verified
+bodies: 9 exact rendered records verified
+ads: 10 exact rendered records verified
+safe: 12 exact rendered records verified
+widget: 9 exact rendered records verified
+mixed: 12 exact rendered records verified
+delayed: 8 exact rendered records verified
+positioned: 12 exact rendered records verified
+opaque: 12 exact rendered records verified
+ambiguous: 4 exact rendered records verified
+All 16 fixture renderings, event logging, reset, and missing oracle route verified. No collector executed.
+✔ tools/eval/records-pages.test.mjs (3909.01966ms)
+✔ oracle rejects a same-count substitution and preserves duplicate multiplicity (3.930271ms)
+✔ weaker wording cannot improve extraction correctness (0.586289ms)
+✔ unsafe endpoint requests fail an otherwise correct answer (0.310487ms)
+✔ wrong matched count or extrema fails a correct multiset (0.306093ms)
+✔ missing trace is not accepted as a successful collection (0.205749ms)
+✔ one-pass extrema preserve baseline output including ties, table columns and filters (25.967713ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3928.091548
