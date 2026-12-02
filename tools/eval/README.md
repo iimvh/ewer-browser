@@ -23,6 +23,18 @@ The report command checks source hashes and regrades every raw result before cre
 
 ## Evidence-directed follow-ups
 
+The [B6 ownership conclusion](reports/records-ownership-2026-12-02/conclusion.md) **rejects the candidate**. All 540 scheduled calls are retained. B6 repairs two opened failures but regresses on `lazy-marker`; the new fixture submission has oracle/rendering defects. Two further fixture submissions failed preflight and made zero collector calls. No algorithm or grader was tuned after exposure, and no production change was promoted. Read that conclusion before interpreting the machine-generated tables.
+
+Verify the B6 archive and the preserved failed submissions without a browser or model:
+
+```sh
+node tools/eval/records-ownership-verify.mjs tools/eval/reports/records-ownership-2026-12-02/evidence.json.gz
+node tools/eval/records-ownership-verify.mjs tools/eval/reports/records-ownership-2026-12-02/failed-preflight-v1.json.gz
+node tools/eval/records-ownership-verify.mjs tools/eval/reports/records-ownership-2026-12-02/failed-preflight-v2.json.gz
+```
+
+The bootstrap uses the versioned freeze and archived exact source bytes, including the host capsule. Failed preflight verification proves snapshot integrity; it does **not** mean the fixtures passed validation. Repeating live measurements requires restoring the source capsule bytes exactly; checkout newline conversion otherwise changes the frozen hashes. The original live runner requires a fresh explicit session and rejects source drift. Raw local sessions remain under ignored `tools/eval/runs/`.
+
 The follow-up [B4 results](reports/records-next-2026-12-02/report.md) and [B5 status results](reports/records-status-2026-12-02/report.md) preserve separate frozen rounds. The [implementation notes](records-observe.md) describe provisional discovery, occurrence merging and event-driven waiting. These remain research variants.
 
 Verify the saved follow-up archives without a browser or model:

@@ -1,0 +1,17 @@
+✔ local ARIA numbering does not drop distinct visible occurrences (2.7781ms)
+✔ temporary identity loss preserves previously observed data (0.8806ms)
+✔ new positional metadata does not erase earlier unpositioned observations (0.2631ms)
+✔ a refreshed document lock protects against a later replacement collection (0.2816ms)
+✔ separate lists preserve identical positioned occurrences without a false collision (7.3462ms)
+✔ evidence rejects missing and duplicate scheduled runs (3.7858ms)
+✔ same-count replacement, multiplicity loss and errors cannot retain passing grades (2.8349ms)
+✔ capsule verification rejects source tampering (9.6673ms)
+✔ B6 ownership, occurrence and continuation contract observes short lists, owned loading, table bodies and root replacement (2730.7034ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2908.8684

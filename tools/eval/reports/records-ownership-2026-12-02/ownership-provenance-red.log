@@ -1,0 +1,32 @@
+✔ evidence rejects missing and duplicate scheduled runs (3.068ms)
+✔ same-count replacement, multiplicity loss and errors cannot retain passing grades (2.035ms)
+✔ capsule verification rejects source tampering (31.0727ms)
+✖ provenance binds freeze and host capsule to a trusted freeze digest (0.8814ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 130.3667
+
+✖ failing tests:
+
+test at tools\eval\records-ownership-study.test.mjs:34:1
+✖ provenance binds freeze and host capsule to a trusted freeze digest (0.8814ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///C:/Users/hac/.codex/worktrees/bf30/browser-kernel/tools/eval/records-ownership-study.test.mjs:39:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /host/i,
+    operator: 'throws',
+    diff: 'simple'
+  }

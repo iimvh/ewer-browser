@@ -1,0 +1,55 @@
+{
+  "verifiedAt": "2026-12-02T12:56:45.869Z",
+  "primary": {
+    "scheduled": 540,
+    "retained": 540,
+    "regraded": 540,
+    "sourceDerivedTasks": 54,
+    "errors": 0,
+    "unsafeFixtureRequests": 0,
+    "retries": 0
+  },
+  "tests": {
+    "npmTest": {
+      "exitCode": 0,
+      "rust": 71,
+      "extension": 54,
+      "browser": 23
+    },
+    "eval": {
+      "exitCode": 0,
+      "passed": 28,
+      "failed": 0
+    },
+    "previousArchives": {
+      "rows": 779,
+      "verified": true
+    }
+  },
+  "liveFrozenSources": 21,
+  "variantHashesUnchanged": true,
+  "supplementary": [
+    {
+      "attempt": "v1",
+      "planned": 80,
+      "actual": 0,
+      "validationPassed": false
+    },
+    {
+      "attempt": "v2",
+      "planned": 80,
+      "actual": 0,
+      "validationPassed": false
+    }
+  ],
+  "decision": "REJECT_B6",
+  "productionChanged": false,
+  "modelBrowserTasks": 0,
+  "modelTokenUsage": null,
+  "totalAgentLatency": null,
+  "hashes": {
+    "evidence.json.gz": "d7a59f5e93311094aa13e707338a7da482a5f995ebbacefd0eaf4045f97cf4a8",
+    "failed-preflight-v1.json.gz": "d3ab44459c042fb99dccb409c2a9a0d165ecb227228d4ca7a505c417644d0b9c",
+    "failed-preflight-v2.json.gz": "507f9e1b8427271dde379c62e5b098b04782f898b8036c0e38e6743f9a58a4b1"
+  }
+}

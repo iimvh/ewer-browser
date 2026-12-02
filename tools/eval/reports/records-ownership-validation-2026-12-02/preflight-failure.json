@@ -1,0 +1,104 @@
+{
+  "phase": "fixture-preflight",
+  "plannedCollectorRuns": 80,
+  "actualCollectorRuns": 0,
+  "valid": false,
+  "problems": [
+    {
+      "id": "boundary-mixed",
+      "problem": "relative URL"
+    },
+    {
+      "id": "boundary-mixed",
+      "problem": "filteredLowest is not a record string"
+    },
+    {
+      "id": "boundary-mixed",
+      "problem": "filteredHighest is not a record string"
+    },
+    {
+      "id": "owned-controls",
+      "problem": "relative URL"
+    },
+    {
+      "id": "owned-controls",
+      "problem": "filteredLowest is not a record string"
+    },
+    {
+      "id": "owned-controls",
+      "problem": "filteredHighest is not a record string"
+    },
+    {
+      "id": "nested-groups",
+      "problem": "relative URL"
+    },
+    {
+      "id": "nested-groups",
+      "problem": "filteredLowest is not a record string"
+    },
+    {
+      "id": "nested-groups",
+      "problem": "filteredHighest is not a record string"
+    },
+    {
+      "id": "identity-duplicates",
+      "problem": "relative URL"
+    },
+    {
+      "id": "identity-duplicates",
+      "problem": "filteredLowest is not a record string"
+    },
+    {
+      "id": "identity-duplicates",
+      "problem": "filteredHighest is not a record string"
+    },
+    {
+      "id": "staged-loading",
+      "problem": "relative URL"
+    },
+    {
+      "id": "staged-loading",
+      "problem": "filteredLowest is not a record string"
+    },
+    {
+      "id": "staged-loading",
+      "problem": "filteredHighest is not a record string"
+    },
+    {
+      "id": "distractors",
+      "problem": "relative URL"
+    },
+    {
+      "id": "distractors",
+      "problem": "filteredLowest is not a record string"
+    },
+    {
+      "id": "distractors",
+      "problem": "filteredHighest is not a record string"
+    },
+    {
+      "id": "relation-challenge",
+      "problem": "relative URL"
+    },
+    {
+      "id": "relation-challenge",
+      "problem": "filteredLowest is not a record string"
+    },
+    {
+      "id": "relation-challenge",
+      "problem": "filteredHighest is not a record string"
+    },
+    {
+      "id": "static-negative",
+      "problem": "relative URL"
+    },
+    {
+      "id": "static-negative",
+      "problem": "filteredLowest is not a record string"
+    },
+    {
+      "id": "static-negative",
+      "problem": "filteredHighest is not a record string"
+    }
+  ]
+}

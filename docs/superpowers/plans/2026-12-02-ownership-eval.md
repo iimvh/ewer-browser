@@ -29,20 +29,20 @@
 
 Files: create tools/eval/records-ownership-variants.mjs and records-ownership.test.mjs.
 Interface: sources('B5'|'B6') => {collect,actions,hashes}; prior sources('B5') remains byte-identical.
-- [ ] Add browser tests for enclosing named lists/local positions, accessible external controls, unrelated widgets, delayed status loading and root replacement. Run against B5 and retain RED evidence.
-- [ ] Implement only generic ownership, position namespace and bounded continuation behavior. Run tests GREEN plus existing collector checks. Preserve development pilots.
+- [x] Add browser tests for enclosing named lists/local positions, accessible external controls, unrelated widgets, delayed status loading and root replacement. Run against B5 and retain RED evidence.
+- [x] Implement only generic ownership, position namespace and bounded continuation behavior. Run tests GREEN plus existing collector checks. Preserve development pilots.
 
 ## Task 2: Frozen driver and evidence verifier
 
 Files: create records-ownership-study.mjs, records-ownership-report.mjs and records-ownership-study.test.mjs; update README after results.
 Interfaces: existing grade(trace,output,expected,events,args), publicAnswer(row); JSON raw rows and manifest consumed by report/verifier.
-- [ ] Add tests proving same-count substitution, missing rows, duplicate rows, capsule tampering and errors fail verification; observe RED.
-- [ ] Implement driver/manifest/archive with complete scheduling, rotating order and immutable raw outputs. Run tests GREEN.
-- [ ] Freeze hashes and generated modules. Open new fixtures only after freeze. Run every old and new case five times on B5/B6. No algorithm edits after exposure.
+- [x] Add tests proving same-count substitution, missing rows, duplicate rows, capsule tampering and errors fail verification; observe RED.
+- [x] Implement driver/manifest/archive with complete scheduling, rotating order and immutable raw outputs. Run tests GREEN.
+- [x] Freeze hashes and generated modules. Open new fixtures only after freeze. Run every old and new case five times on B5/B6. No algorithm edits after exposure.
 
 ## Task 3: Audit and report
 
-- [ ] Regrade all raw rows, audit source oracles and hashes, report every failure and per-case latency regression. Build compressed rerunnable evidence capsule.
-- [ ] Run regression checks and repository verification appropriate to eval-only changes.
-- [ ] Request a fresh-context small-model/low review; fix only evidence integrity defects with RED/GREEN, never tune frozen algorithm on heldout results.
-- [ ] Leave reviewable research branch/worktree, no push/issue comment without explicit authorization.
+- [x] Regrade all raw rows, audit source oracles and hashes, report every failure and per-case latency regression. Build compressed rerunnable evidence capsule.
+- [x] Run regression checks and repository verification appropriate to eval-only changes.
+- [x] Request a fresh-context small-model/low review; fix only evidence integrity defects with RED/GREEN, never tune frozen algorithm on heldout results.
+- [x] Leave reviewable research branch/worktree, no push/issue comment without explicit authorization.
