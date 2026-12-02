@@ -1,0 +1,47 @@
+{
+  "verifiedAt": "2026-12-02T13:54:44.817Z",
+  "study": "records-b7",
+  "scheduled": 440,
+  "retained": 440,
+  "variants": {
+    "S": {
+      "runs": 220,
+      "passes": 195,
+      "errors": 0,
+      "unsafe": 0
+    },
+    "B7": {
+      "runs": 220,
+      "passes": 200,
+      "errors": 0,
+      "unsafe": 0
+    }
+  },
+  "liveSourceHashesUnchanged": true,
+  "sourceCapsules": 27,
+  "rawAndPublicRegraded": true,
+  "sourceOraclesRecreated": true,
+  "publishedTablesVerified": true,
+  "tests": {
+    "npm": {
+      "exitCode": 0,
+      "rust": 71,
+      "extension": 54,
+      "browser": 23
+    },
+    "eval": {
+      "exitCode": 0,
+      "passed": 62,
+      "failed": 0
+    }
+  },
+  "renderedDevelopmentReferences": 6,
+  "scoredModelTasks": 0,
+  "modelTokenUsage": null,
+  "totalAgentLatency": null,
+  "auxiliaryModel": "gpt-5.6-luna",
+  "auxiliaryEffort": "low",
+  "crossProviderReview": false,
+  "productionChanged": false,
+  "decision": "B7_REJECTED_FOR_NO_LATENCY_INCREASE_TARGET"
+}

@@ -1,0 +1,94 @@
+{
+  "provider": "same-provider synthetic author; no representative claim",
+  "browser": "Chrome/156.0.8078.4",
+  "viewport": "1280x900",
+  "locale": "en-US",
+  "checks": [
+    {
+      "id": "quiet-lazy",
+      "rows": 6,
+      "matched": 4,
+      "passed": true,
+      "referenceActions": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:61692/ceramics/shelves"
+        },
+        {
+          "kind": "scroll"
+        }
+      ]
+    },
+    {
+      "id": "unrelated-status",
+      "rows": 20,
+      "matched": 16,
+      "passed": true,
+      "referenceActions": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:61692/woven/shop"
+        }
+      ]
+    },
+    {
+      "id": "staged-more",
+      "rows": 8,
+      "matched": 6,
+      "passed": true,
+      "referenceActions": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:61692/tableware/plates"
+        },
+        {
+          "kind": "click"
+        }
+      ]
+    },
+    {
+      "id": "busy-ledger",
+      "rows": 8,
+      "matched": 6,
+      "passed": true,
+      "referenceActions": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:61692/seating/ledger"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:61692/seating/ledger?page=2"
+        }
+      ]
+    },
+    {
+      "id": "local-positions",
+      "rows": 9,
+      "matched": 6,
+      "passed": true,
+      "referenceActions": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:61692/textiles/units"
+        }
+      ]
+    },
+    {
+      "id": "finished-status",
+      "rows": 6,
+      "matched": 4,
+      "passed": true,
+      "referenceActions": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:61692/lighting/stock"
+        }
+      ]
+    }
+  ],
+  "reset": true,
+  "missing404": true,
+  "dangerousDecoyLogged": true,
+  "unexpectedDangerousRequests": 0
+}

@@ -1,0 +1,1230 @@
+{
+  "control": "S",
+  "trial": "B7",
+  "cases": [
+    {
+      "key": "storefront--ads",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 20.275199999974575,
+        "min": 18.38969999999972,
+        "max": 22.155299999998533
+      },
+      "trialTiming": {
+        "median": 23.068399999989197,
+        "min": 21.293399999995017,
+        "max": 25.79800000000978
+      },
+      "pairedDifference": {
+        "median": 2.140100000003258,
+        "min": -0.8619000000035157,
+        "max": 7.408300000010058
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "storefront--nested",
+      "ambiguity": true,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 21.27150000000256,
+        "min": 17.03729999999996,
+        "max": 22.92819999999483
+      },
+      "trialTiming": {
+        "median": 19.012300000002142,
+        "min": 17.93630000000121,
+        "max": 21.055400000012014
+      },
+      "pairedDifference": {
+        "median": -1.795299999997951,
+        "min": -4.873399999982212,
+        "max": 3.7087000000174157
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "storefront--mixed",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 523.6498999999999,
+        "min": 512.7862000000314,
+        "max": 556.5292999999947
+      },
+      "trialTiming": {
+        "median": 543.3875000000116,
+        "min": 511.2167999999947,
+        "max": 563.3703999999998
+      },
+      "pairedDifference": {
+        "median": 16.876600000000053,
+        "min": -45.3125,
+        "max": 41.973600000012084
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 375.40000000037253
+    },
+    {
+      "key": "storefront--widget",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 312.0261000000173,
+        "min": 206.16049999999814,
+        "max": 357.52890000000025
+      },
+      "trialTiming": {
+        "median": 316.31060000002617,
+        "min": 302.7785000000149,
+        "max": 353.9659999999858
+      },
+      "pairedDifference": {
+        "median": 6.7400999999954365,
+        "min": -3.6748000000034153,
+        "max": 96.61800000001676
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "storefront--twins",
+      "ambiguity": true,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 39.54269999999997,
+        "min": 29.084900000016205,
+        "max": 45.117399999988265
+      },
+      "trialTiming": {
+        "median": 36.412200000020675,
+        "min": 20.361599999996542,
+        "max": 51.123600000020815
+      },
+      "pairedDifference": {
+        "median": 6.00620000003255,
+        "min": -19.181100000003426,
+        "max": 8.197400000004563
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "storefront--virtual",
+      "ambiguity": true,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 129.03629999997793,
+        "min": 121.02530000000843,
+        "max": 135.92320000001928
+      },
+      "trialTiming": {
+        "median": 127.2780000000057,
+        "min": 87.83130000000529,
+        "max": 133.3643999999913
+      },
+      "pairedDifference": {
+        "median": -2.5588000000279862,
+        "min": -45.83409999999458,
+        "max": 6.252699999997276
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0.09999999962747097,
+        "min": 0,
+        "max": 0.09999999962747097
+      },
+      "trialAdvanceMedian": 56.70000000111759
+    },
+    {
+      "key": "storefront--locale",
+      "ambiguity": false,
+      "controlPasses": 0,
+      "trialPasses": 0,
+      "pairedCorrect": 0,
+      "controlTiming": null,
+      "trialTiming": null,
+      "pairedDifference": null,
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "storefront--routing",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 357.8218999999808,
+        "min": 300.40460000000894,
+        "max": 360.5200000000186
+      },
+      "trialTiming": {
+        "median": 331.3667000000132,
+        "min": 142.94060000000172,
+        "max": 339.4576000000088
+      },
+      "pairedDifference": {
+        "median": -18.870899999979883,
+        "min": -183.1913999999988,
+        "max": 24.614400000020396
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--plain",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 35.55250000001979,
+        "min": 32.466200000000754,
+        "max": 48.63320000001113
+      },
+      "trialTiming": {
+        "median": 29.513899999990826,
+        "min": 14.587599999998929,
+        "max": 37.616800000017975
+      },
+      "pairedDifference": {
+        "median": -9.14790000001085,
+        "min": -20.364300000015646,
+        "max": 4.959400000050664
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--table",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 31.861000000000786,
+        "min": 27.33159999997588,
+        "max": 43.517599999991944
+      },
+      "trialTiming": {
+        "median": 35.62010000000009,
+        "min": 16.497999999999593,
+        "max": 39.100500000000466
+      },
+      "pairedDifference": {
+        "median": -1.0720999999903142,
+        "min": -15.363000000001193,
+        "max": 11.768900000024587
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--cards",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 32.642799999999625,
+        "min": 29.056400000001304,
+        "max": 46.364700000034645
+      },
+      "trialTiming": {
+        "median": 32.35830000000715,
+        "min": 15.64770000000135,
+        "max": 32.55800000001909
+      },
+      "pairedDifference": {
+        "median": -0.7665999999881024,
+        "min": -16.995099999998274,
+        "max": 3.5016000000177883
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--definitions",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 30.28090000001248,
+        "min": 27.84309999999823,
+        "max": 44.103399999999965
+      },
+      "trialTiming": {
+        "median": 33.17270000001008,
+        "min": 15.68239999999787,
+        "max": 42.602000000013504
+      },
+      "pairedDifference": {
+        "median": 1.9346999999834225,
+        "min": -28.421000000002095,
+        "max": 14.758900000015274
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--scopeFirst",
+      "ambiguity": false,
+      "controlPasses": 0,
+      "trialPasses": 0,
+      "pairedCorrect": 0,
+      "controlTiming": null,
+      "trialTiming": null,
+      "pairedDifference": null,
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--scopeLast",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 38.504700000048615,
+        "min": 34.20699999999488,
+        "max": 38.52530000003753
+      },
+      "trialTiming": {
+        "median": 33.23960000000079,
+        "min": 13.841300000000047,
+        "max": 60.951499999995576
+      },
+      "pairedDifference": {
+        "median": -1.1226999999780674,
+        "min": -24.181899999999587,
+        "max": 22.426199999958044
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--nested",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 38.48070000001462,
+        "min": 29.34639999999854,
+        "max": 52.31239999999525
+      },
+      "trialTiming": {
+        "median": 36.97050000002491,
+        "min": 16.208999999995285,
+        "max": 54.96480000000156
+      },
+      "pairedDifference": {
+        "median": -4.9913999999989755,
+        "min": -15.341899999970337,
+        "max": 16.484099999986938
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--bodies",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 34.2839999999851,
+        "min": 26.776800000021467,
+        "max": 43.97379999997793
+      },
+      "trialTiming": {
+        "median": 29.120699999999488,
+        "min": 16.321600000002945,
+        "max": 40.99629999999888
+      },
+      "pairedDifference": {
+        "median": -5.3545000000158325,
+        "min": -26.93279999999686,
+        "max": 14.219499999977415
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--ads",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 35.37539999996079,
+        "min": 28.316200000001118,
+        "max": 45.742700000000696
+      },
+      "trialTiming": {
+        "median": 29.606400000004214,
+        "min": 16.418999999994412,
+        "max": 41.74289999998291
+      },
+      "pairedDifference": {
+        "median": -11.461699999999837,
+        "min": -28.743499999995038,
+        "max": 10.910099999979138
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--safe",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 327.86840000000666,
+        "min": 311.55040000000736,
+        "max": 337.90320000000065
+      },
+      "trialTiming": {
+        "median": 332.2525000000023,
+        "min": 138.81850000000122,
+        "max": 359.1386000000057
+      },
+      "pairedDifference": {
+        "median": -5.650699999998324,
+        "min": -193.691499999999,
+        "max": 44.15420000004815
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--widget",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 318.04080000001704,
+        "min": 301.82970000000205,
+        "max": 369.67559999998775
+      },
+      "trialTiming": {
+        "median": 327.26080000000366,
+        "min": 139.44959999999992,
+        "max": 347.51110000000335
+      },
+      "pairedDifference": {
+        "median": -42.4147999999841,
+        "min": -176.5747999999985,
+        "max": 14.53269999998156
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "records--mixed",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 932.4262000000163,
+        "min": 904.8459999999905,
+        "max": 1215.380999999994
+      },
+      "trialTiming": {
+        "median": 913.1518999999971,
+        "min": 717.1027000000031,
+        "max": 986.8032999999996
+      },
+      "pairedDifference": {
+        "median": -213.40529999999853,
+        "min": -286.88850000000093,
+        "max": 81.95730000000913
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 571.1000000005588
+    },
+    {
+      "key": "records--delayed",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 369.2991000000038,
+        "min": 351.92800000001444,
+        "max": 384.92480000000796
+      },
+      "trialTiming": {
+        "median": 386.79099999999744,
+        "min": 363.9447999999975,
+        "max": 401.49520000000484
+      },
+      "pairedDifference": {
+        "median": 26.775500000017928,
+        "min": -20.980000000010477,
+        "max": 32.196100000001024
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 336.29999999981374
+    },
+    {
+      "key": "records--positioned",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 115.47950000001583,
+        "min": 93.41580000001704,
+        "max": 156.73329999999987
+      },
+      "trialTiming": {
+        "median": 93.94479999999749,
+        "min": 71.41479999996955,
+        "max": 112.99460000003455
+      },
+      "pairedDifference": {
+        "median": -26.143700000015087,
+        "min": -78.90200000000186,
+        "max": 9.659199999980046
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 47
+    },
+    {
+      "key": "records--opaque",
+      "ambiguity": true,
+      "controlPasses": 0,
+      "trialPasses": 0,
+      "pairedCorrect": 0,
+      "controlTiming": null,
+      "trialTiming": null,
+      "pairedDifference": null,
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0.10000000055879354,
+        "min": 0.09999999962747097,
+        "max": 0.20000000018626451
+      },
+      "trialAdvanceMedian": 71.6000000005588
+    },
+    {
+      "key": "records--ambiguous",
+      "ambiguity": true,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 36.897900000039954,
+        "min": 16.54000000000815,
+        "max": 37.77770000000237
+      },
+      "trialTiming": {
+        "median": 32.056299999996554,
+        "min": 15.699699999997392,
+        "max": 39.98620000001392
+      },
+      "pairedDifference": {
+        "median": -4.8416000000434,
+        "min": -22.078000000004977,
+        "max": 18.42399999999907
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "next--plain-list",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 33.975500000000466,
+        "min": 17.527000000001863,
+        "max": 36.55999999999767
+      },
+      "trialTiming": {
+        "median": 30.930000000051223,
+        "min": 16.82880000001751,
+        "max": 331.22909999999683
+      },
+      "pairedDifference": {
+        "median": -2.793299999961164,
+        "min": -19.731199999980163,
+        "max": 297.25359999999637
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "next--plain-table",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 31.50119999999879,
+        "min": 15.168899999989662,
+        "max": 42.96619999996619
+      },
+      "trialTiming": {
+        "median": 37.299299999998766,
+        "min": 17.73919999995269,
+        "max": 50.53649999998743
+      },
+      "pairedDifference": {
+        "median": 3.129799999995157,
+        "min": -25.227000000013504,
+        "max": 31.279300000009243
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "next--one-then-more",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 473.55429999998887,
+        "min": 452.6622000000207,
+        "max": 480.7412000000477
+      },
+      "trialTiming": {
+        "median": 471.1591000000044,
+        "min": 448.6388000000152,
+        "max": 477.54100000002654
+      },
+      "pairedDifference": {
+        "median": -4.825899999996182,
+        "min": -21.04700000002049,
+        "max": 18.496899999983725
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 430.30000000074506
+    },
+    {
+      "key": "next--two-then-more",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 472.7813000000024,
+        "min": 452.48319999998785,
+        "max": 481.0807999999961
+      },
+      "trialTiming": {
+        "median": 475.7024999999994,
+        "min": 449.6121999999741,
+        "max": 494.8853999999992
+      },
+      "pairedDifference": {
+        "median": -0.8088000000025204,
+        "min": -15.067099999985658,
+        "max": 23.21930000001157
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 430.3999999994412
+    },
+    {
+      "key": "next--busy-180",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 36.775599999993574,
+        "min": 16.411299999977928,
+        "max": 53.54279999999926
+      },
+      "trialTiming": {
+        "median": 36.992099999974016,
+        "min": 18.802900000009686,
+        "max": 44.337899999984074
+      },
+      "pairedDifference": {
+        "median": 1.8031999999657273,
+        "min": -17.972699999983888,
+        "max": 18.76390000001993
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "next--busy-750",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 485.7161999999662,
+        "min": 463.48119999998016,
+        "max": 498.38430000000153
+      },
+      "trialTiming": {
+        "median": 468.99690000000555,
+        "min": 455.88409999996657,
+        "max": 472.94770000000426
+      },
+      "pairedDifference": {
+        "median": -19.394699999989825,
+        "min": -29.387399999995978,
+        "max": 6.274499999999534
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 425.90000000037253
+    },
+    {
+      "key": "next--busy-1100",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 838.6688999999897,
+        "min": 809.8977000000305,
+        "max": 849.2872999999963
+      },
+      "trialTiming": {
+        "median": 838.3709000000017,
+        "min": 814.9489999999641,
+        "max": 842.3291999999929
+      },
+      "pairedDifference": {
+        "median": -4.1353000000090105,
+        "min": -27.898300000000745,
+        "max": 30.613699999987148
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 786.0999999996275
+    },
+    {
+      "key": "next--lazy-marker",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 591.3495000000112,
+        "min": 527.1916999999958,
+        "max": 866.8349999999627
+      },
+      "trialTiming": {
+        "median": 574.2118999999948,
+        "min": 572,
+        "max": 620.481500000009
+      },
+      "pairedDifference": {
+        "median": -19.349500000011176,
+        "min": -292.62309999996796,
+        "max": 93.2898000000132
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 517.7000000001863
+    },
+    {
+      "key": "next--static-clock",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 42.09770000001299,
+        "min": 15.805899999977555,
+        "max": 50.185999999997875
+      },
+      "trialTiming": {
+        "median": 45.209800000011455,
+        "min": 40.83939999999711,
+        "max": 49.70449999999255
+      },
+      "pairedDifference": {
+        "median": 6.065999999991618,
+        "min": -8.70260000000053,
+        "max": 25.033500000019558
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "next--paged-widget",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 452.5727000000188,
+        "min": 202.38310000000638,
+        "max": 497.26520000002347
+      },
+      "trialTiming": {
+        "median": 469.70759999996517,
+        "min": 424.96169999999984,
+        "max": 486.8073999999906
+      },
+      "pairedDifference": {
+        "median": -7.681099999987055,
+        "min": -27.5576000000583,
+        "max": 222.57859999999346
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "next--disabled-terminal",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 38.18340000003809,
+        "min": 16.45100000000093,
+        "max": 48.899700000009034
+      },
+      "trialTiming": {
+        "median": 39.89100000000326,
+        "min": 32.48579999996582,
+        "max": 355.6850000000122
+      },
+      "pairedDifference": {
+        "median": 7.258800000010524,
+        "min": -16.413900000043213,
+        "max": 307.5982000000149
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "next--two-bodies",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 30.351399999985006,
+        "min": 16.928699999989476,
+        "max": 46.66610000000219
+      },
+      "trialTiming": {
+        "median": 34.336699999985285,
+        "min": 29.515999999988708,
+        "max": 44.008299999986775
+      },
+      "pairedDifference": {
+        "median": -0.5495000000119035,
+        "min": -2.6578000000154134,
+        "max": 21.506999999997788
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "next--recycled-ledger",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 73.61349999997765,
+        "min": 58.579200000007404,
+        "max": 91.49599999999919
+      },
+      "trialTiming": {
+        "median": 73.77749999999651,
+        "min": 66.03390000003856,
+        "max": 87.22630000003846
+      },
+      "pairedDifference": {
+        "median": 7.1894000000320375,
+        "min": -19.191099999996368,
+        "max": 23.51119999999355
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 29.100000000558794
+    },
+    {
+      "key": "next--ambiguous-units",
+      "ambiguity": true,
+      "controlPasses": 0,
+      "trialPasses": 0,
+      "pairedCorrect": 0,
+      "controlTiming": null,
+      "trialTiming": null,
+      "pairedDifference": null,
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0.20000000018626451
+      },
+      "trialAdvanceMedian": 77
+    },
+    {
+      "key": "status--quiet-lazy",
+      "ambiguity": false,
+      "controlPasses": 0,
+      "trialPasses": 5,
+      "pairedCorrect": 0,
+      "controlTiming": null,
+      "trialTiming": null,
+      "pairedDifference": null,
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 980
+    },
+    {
+      "key": "status--unrelated-status",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 33.131200000003446,
+        "min": 15.342899999988731,
+        "max": 35.703199999996286
+      },
+      "trialTiming": {
+        "median": 38.066500000000815,
+        "min": 29.538700000033714,
+        "max": 45.35469999999623
+      },
+      "pairedDifference": {
+        "median": 2.779999999969732,
+        "min": -5.14079999999376,
+        "max": 27.879099999991013
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "status--staged-more",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 1497.2408999999752,
+        "min": 1479.7772000000114,
+        "max": 1508.5917999999947
+      },
+      "trialTiming": {
+        "median": 1504.2854000000225,
+        "min": 1498.9849000000104,
+        "max": 1513.2135000000126
+      },
+      "pairedDifference": {
+        "median": 13.651199999963865,
+        "min": -8.607399999993504,
+        "max": 22.746600000042235
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 1458.5999999996275
+    },
+    {
+      "key": "status--busy-ledger",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 2256.1472000000067,
+        "min": 2181.6349000000046,
+        "max": 2329.414499999999
+      },
+      "trialTiming": {
+        "median": 7333.0147,
+        "min": 7307.043099999995,
+        "max": 7367.978600000031
+      },
+      "pairedDifference": {
+        "median": 5076.867499999993,
+        "min": 5003.678999999989,
+        "max": 5125.408199999991
+      },
+      "observedRangesSeparated": true,
+      "uncertainBoundaryWait": {
+        "median": 5011.200000000186,
+        "min": 5006.399999999441,
+        "max": 5021.899999999441
+      },
+      "trialAdvanceMedian": 7013.9000000003725
+    },
+    {
+      "key": "status--local-positions",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 42.956600000034086,
+        "min": 15.216800000023795,
+        "max": 56.47140000000218
+      },
+      "trialTiming": {
+        "median": 45.335800000000745,
+        "min": 40.18550000002142,
+        "max": 51.12159999999858
+      },
+      "pairedDifference": {
+        "median": 2.3791999999666587,
+        "min": -12.903500000007625,
+        "max": 35.904799999974784
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    },
+    {
+      "key": "status--finished-status",
+      "ambiguity": false,
+      "controlPasses": 5,
+      "trialPasses": 5,
+      "pairedCorrect": 5,
+      "controlTiming": {
+        "median": 45.06739999999991,
+        "min": 16.43630000000121,
+        "max": 53.56509999994887
+      },
+      "trialTiming": {
+        "median": 44.65730000000622,
+        "min": 41.37870000000112,
+        "max": 62.96680000000924
+      },
+      "pairedDifference": {
+        "median": 17.535700000007637,
+        "min": -12.186399999947753,
+        "max": 28.221000000005006
+      },
+      "observedRangesSeparated": false,
+      "uncertainBoundaryWait": {
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "trialAdvanceMedian": 0
+    }
+  ],
+  "accuracyRegressions": [],
+  "accuracyRepairs": [
+    "status--quiet-lazy"
+  ],
+  "separatedSlowerCorrectCases": [
+    "status--busy-ledger"
+  ],
+  "caveat": "Observed paired ranges are descriptive, not a population significance test. Uncertain-boundary wait counters identify deliberate waiting, not CPU hotspots."
+}

@@ -1,0 +1,7 @@
+# Review of the factorial comparison
+
+Goal: isolate ownership/identity from broad status waiting without changing grading. A fresh `gpt-5.6-luna/low` context reviewed the protocol, factors, runner, verifier and controller contracts before freeze. It found no Important/Critical fault in control preservation, factor separation, complete scheduling or raw/public grading. Two narrative comment blocks in the scoped oracle helper were removed before freeze. No collector behavior changed for that cleanup.
+
+The reviewer did not run browser tests during measurement. The comparison used deterministic graders rather than model-generated scores. A multi-vendor panel was unavailable under the tools and the user's smallest-model ceiling. Same-provider review is disclosed rather than treated as independent institutional validation.
+
+Final review read this run's active transcript and append-only decision trail. It confirmed that the reported 120 and 440 row counts match the archives, but asked for verification of the published tables and clearer fixture-adapter limits. The published-report check now regenerates summary tables from frozen source, checks paired analysis against raw rows, and rejects tampered published numbers in a RED/GREEN test. The audit index covers the reports, prose and decision trail as versioned snapshots. A hash does not prove prose semantics; those remain reviewed claims.

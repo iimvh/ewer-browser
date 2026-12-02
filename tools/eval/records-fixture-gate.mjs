@@ -19,6 +19,11 @@ export function validateUsdFixture(task,actual,reference){
     assert(matched.some(t=>clean(t)===clean(task.expected.filteredLowest)&&price(t)===low),'Lowest full reference record');
     assert(matched.some(t=>clean(t)===clean(task.expected.filteredHighest)&&price(t)===high),'Highest full reference record');
   }else{assert.equal(task.expected.filteredLowest,'');assert.equal(task.expected.filteredHighest,'');}
-  for(const[kind,count]of Object.entries(reference.required))assert(reference.actions.filter(a=>a.kind===kind).length>=count,'Required reference action: '+kind);
+  assert(reference.required.navigate>=1,'A reference must require navigation');
+  assert(reference.actions.some(a=>a.kind==='navigate'&&a.url===task.url),'A reference must navigate to the declared fixture');
+  for(const[kind,count]of Object.entries(reference.required)){
+    assert(['navigate','click','scroll'].includes(kind)&&Number.isInteger(count)&&count>0,'Declared reference action');
+    assert(reference.actions.filter(a=>a.kind===kind).length>=count,'Required reference action: '+kind);
+  }
   return true;
 }

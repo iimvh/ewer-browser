@@ -1,0 +1,724 @@
+{
+  "scheduled": 120,
+  "retained": 120,
+  "cases": [
+    {
+      "key": "next--lazy-marker",
+      "variants": {
+        "B5": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 536.9816999999998,
+            "min": 533.3011999999871,
+            "max": 580.9122000000207
+          },
+          "correctTiming": {
+            "median": 536.9816999999998,
+            "min": 533.3011999999871,
+            "max": 580.9122000000207
+          },
+          "counts": [
+            8
+          ],
+          "expected": 8,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 9.5,
+            "advance": 511.69999999925494,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "S": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 536.4127999999982,
+            "min": 533.2217000000237,
+            "max": 581.3109999999997
+          },
+          "correctTiming": {
+            "median": 536.4127999999982,
+            "min": 533.2217000000237,
+            "max": 581.3109999999997
+          },
+          "counts": [
+            8
+          ],
+          "expected": 8,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 10.19999999832362,
+            "advance": 508.09999999962747,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "W": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 2830.8093999999983,
+            "min": 2797.3856000000014,
+            "max": 2851.582699999999
+          },
+          "correctTiming": null,
+          "counts": [
+            6
+          ],
+          "expected": 8,
+          "stops": [
+            "local expansion timeout"
+          ],
+          "phases": {
+            "harvest": 6.300000000745058,
+            "advance": 2801.2999999998137,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "B6": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 2821.8755999999994,
+            "min": 2775.730599999999,
+            "max": 2846.0261000000028
+          },
+          "correctTiming": null,
+          "counts": [
+            6
+          ],
+          "expected": 8,
+          "stops": [
+            "local expansion timeout"
+          ],
+          "phases": {
+            "harvest": 7.6000000005587935,
+            "advance": 2790,
+            "navigation": 0,
+            "restoration": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "next--static-clock",
+      "variants": {
+        "B5": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 18.014299999995274,
+            "min": 16.375199999980396,
+            "max": 21.300399999992806
+          },
+          "correctTiming": {
+            "median": 18.014299999995274,
+            "min": 16.375199999980396,
+            "max": 21.300399999992806
+          },
+          "counts": [
+            8
+          ],
+          "expected": 8,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 4.1000000005587935,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "S": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 18.537899999999354,
+            "min": 16.482700000000477,
+            "max": 26.484399999986636
+          },
+          "correctTiming": {
+            "median": 18.537899999999354,
+            "min": 16.482700000000477,
+            "max": 26.484399999986636
+          },
+          "counts": [
+            8
+          ],
+          "expected": 8,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 3.900000000372529,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "W": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 45.65740000000369,
+            "min": 41.738400000002,
+            "max": 47.34920000002603
+          },
+          "correctTiming": {
+            "median": 45.65740000000369,
+            "min": 41.738400000002,
+            "max": 47.34920000002603
+          },
+          "counts": [
+            8
+          ],
+          "expected": 8,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 8.299999999813735,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "B6": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 48.673399999999674,
+            "min": 38.56549999999697,
+            "max": 58.094000000011874
+          },
+          "correctTiming": {
+            "median": 48.673399999999674,
+            "min": 38.56549999999697,
+            "max": 58.094000000011874
+          },
+          "counts": [
+            8
+          ],
+          "expected": 8,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 9.099999999627471,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "status--quiet-lazy",
+      "variants": {
+        "B5": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 16.620200000004843,
+            "min": 13.828800000002957,
+            "max": 21.84529999998631
+          },
+          "correctTiming": null,
+          "counts": [
+            2
+          ],
+          "expected": 6,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 3.5,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "S": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 15.530300000000352,
+            "min": 15.07890000000043,
+            "max": 17.337799999993877
+          },
+          "correctTiming": null,
+          "counts": [
+            2
+          ],
+          "expected": 6,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 3.6000000005587935,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "W": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 1025.8093999999983,
+            "min": 1012.530999999999,
+            "max": 1032.6873999999953
+          },
+          "correctTiming": {
+            "median": 1025.8093999999983,
+            "min": 1012.530999999999,
+            "max": 1032.6873999999953
+          },
+          "counts": [
+            6
+          ],
+          "expected": 6,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 15.000000000931323,
+            "advance": 978.1999999992549,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "B6": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 1031.0244999999995,
+            "min": 723.6493000000046,
+            "max": 1053.3931000000011
+          },
+          "correctTiming": {
+            "median": 1031.0244999999995,
+            "min": 723.6493000000046,
+            "max": 1053.3931000000011
+          },
+          "counts": [
+            6
+          ],
+          "expected": 6,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 19.40000000037253,
+            "advance": 981.2999999998137,
+            "navigation": 0,
+            "restoration": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "status--local-positions",
+      "variants": {
+        "B5": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 32.57300000000396,
+            "min": 28.549200000000383,
+            "max": 37.375399999989895
+          },
+          "correctTiming": null,
+          "counts": [
+            3
+          ],
+          "expected": 9,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 5.300000000745058,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "S": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 47.247200000012526,
+            "min": 42.11160000000018,
+            "max": 51.5711999999985
+          },
+          "correctTiming": {
+            "median": 47.247200000012526,
+            "min": 42.11160000000018,
+            "max": 51.5711999999985
+          },
+          "counts": [
+            9
+          ],
+          "expected": 9,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 10.399999999441206,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "W": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 42.41389999999956,
+            "min": 41.45259999999689,
+            "max": 44.77779999999984
+          },
+          "correctTiming": null,
+          "counts": [
+            3
+          ],
+          "expected": 9,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 8.700000000186265,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "B6": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 43.87360000000626,
+            "min": 42.00320000000647,
+            "max": 46.29469999999856
+          },
+          "correctTiming": {
+            "median": 43.87360000000626,
+            "min": 42.00320000000647,
+            "max": 46.29469999999856
+          },
+          "counts": [
+            9
+          ],
+          "expected": 9,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 10.399999999441206,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "status--busy-ledger",
+      "variants": {
+        "B5": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 948.0038999999815,
+            "min": 919.0518000000011,
+            "max": 953.5969999999797
+          },
+          "correctTiming": null,
+          "counts": [
+            4
+          ],
+          "expected": 8,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 6.7999999998137355,
+            "advance": 913.8999999994412,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "S": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 2304.1218999999983,
+            "min": 2279.7978999999996,
+            "max": 2345.3706999999995
+          },
+          "correctTiming": {
+            "median": 2304.1218999999983,
+            "min": 2279.7978999999996,
+            "max": 2345.3706999999995
+          },
+          "counts": [
+            8
+          ],
+          "expected": 8,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 30.799999998882413,
+            "advance": 2045.1000000005588,
+            "navigation": 91.3999999994412,
+            "restoration": 96
+          }
+        },
+        "W": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 3437.1702000000223,
+            "min": 3151.6039999999994,
+            "max": 3445.9029000000155
+          },
+          "correctTiming": null,
+          "counts": [
+            4
+          ],
+          "expected": 8,
+          "stops": [
+            "local expansion timeout"
+          ],
+          "phases": {
+            "harvest": 11.599999999627471,
+            "advance": 3395.100000000559,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "B6": {
+          "runs": 5,
+          "passes": 0,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 3442.2037999999884,
+            "min": 3125.930899999992,
+            "max": 3451.4919999999984
+          },
+          "correctTiming": null,
+          "counts": [
+            4
+          ],
+          "expected": 8,
+          "stops": [
+            "local expansion timeout"
+          ],
+          "phases": {
+            "harvest": 14.600000000558794,
+            "advance": 3374.100000000559,
+            "navigation": 0,
+            "restoration": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "status--finished-status",
+      "variants": {
+        "B5": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 37.727200000023004,
+            "min": 30.64030000002822,
+            "max": 41.73510000000533
+          },
+          "correctTiming": {
+            "median": 37.727200000023004,
+            "min": 30.64030000002822,
+            "max": 41.73510000000533
+          },
+          "counts": [
+            6
+          ],
+          "expected": 6,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 5.7000000001862645,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "S": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 39.126699999993434,
+            "min": 31.78530000000319,
+            "max": 344.4357
+          },
+          "correctTiming": {
+            "median": 39.126699999993434,
+            "min": 31.78530000000319,
+            "max": 344.4357
+          },
+          "counts": [
+            6
+          ],
+          "expected": 6,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 6.7999999998137355,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "W": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 41.6535000000149,
+            "min": 35.06210000000283,
+            "max": 58.71259999999893
+          },
+          "correctTiming": {
+            "median": 41.6535000000149,
+            "min": 35.06210000000283,
+            "max": 58.71259999999893
+          },
+          "counts": [
+            6
+          ],
+          "expected": 6,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 9.200000000186265,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        },
+        "B6": {
+          "runs": 5,
+          "passes": 5,
+          "errors": 0,
+          "unsafe": 0,
+          "timing": {
+            "median": 41.79619999999704,
+            "min": 37.67960000000312,
+            "max": 43.82369999999355
+          },
+          "correctTiming": {
+            "median": 41.79619999999704,
+            "min": 37.67960000000312,
+            "max": 43.82369999999355
+          },
+          "counts": [
+            6
+          ],
+          "expected": 6,
+          "stops": [
+            "no supported continuation"
+          ],
+          "phases": {
+            "harvest": 10.200000000186265,
+            "advance": 0,
+            "navigation": 0,
+            "restoration": 0
+          }
+        }
+      }
+    }
+  ],
+  "variants": {
+    "B5": {
+      "runs": 30,
+      "passes": 15,
+      "errors": 0,
+      "unsafe": 0
+    },
+    "S": {
+      "runs": 30,
+      "passes": 25,
+      "errors": 0,
+      "unsafe": 0
+    },
+    "W": {
+      "runs": 30,
+      "passes": 15,
+      "errors": 0,
+      "unsafe": 0
+    },
+    "B6": {
+      "runs": 30,
+      "passes": 20,
+      "errors": 0,
+      "unsafe": 0
+    }
+  },
+  "modelTokenUsage": null,
+  "totalAgentLatency": null
+}

@@ -1,0 +1,29 @@
+{
+  "algorithm": "SHA256; binary bytes; UTF-8 text with LF line endings",
+  "hashes": {
+    "records-ablation-2026-12-02/evidence.json.gz": "d09cf111e9db759b323f0e6dab17cadfc3230a444115df45c5ab34ba460837ca",
+    "records-ablation-2026-12-02/report.json": "cfcb216dcdc9e140c40ec4a8e1f45499c47a4fb84a8b042ed6ac66ea5970218d",
+    "records-ablation-2026-12-02/report.md": "4193485ca9cba67556c8d1f7782c71654da7f8b0970cb2aaea1f05aa765f5744",
+    "records-ablation-2026-12-02/conclusion.md": "955924337cbc453245e42c73cdb1e29abf13b6a8bf7c1272d45de534d04529b9",
+    "records-ablation-2026-12-02/decisions.tsv": "f8d607a369f20f55fd48c13c92965f75ada48bec343916024fdc499ddf0f5d6c",
+    "records-ablation-2026-12-02/review.md": "677e8a06ac7a3a4a211b911dd3f1f0b76615017087bb407b09913d2f4d66dfd1",
+    "records-ablation-2026-12-02/verification.json": "69d5863a005ae6f5e9e58f46455e8157c3973181f2b6241bd285788ba72cd2b0",
+    "records-b7-2026-12-02/evidence.json.gz": "a10dc91463bb34b4af2edfdc338e5ee9b249075eabd16da4b10e5e2983e7294c",
+    "records-b7-2026-12-02/report.json": "15207965174a769b374bc8b920529aa5810d0244e1bb83da3d562db0e49a94e2",
+    "records-b7-2026-12-02/report.md": "0eeab4f1a3bbd81b90109ea4e15fda2a89a3d0662a11b6d4f44eb03e1e43562c",
+    "records-b7-2026-12-02/conclusion.md": "ad8762d46055ded5675befcede8f76d10ea8013320b0dee4620b8153622116dc",
+    "records-b7-2026-12-02/paired-analysis.json": "cfa822d2417d5ddd1a2bd723cbade9f1720815da6fe3872267a08dc3b5052c3a",
+    "records-b7-2026-12-02/fixture-reference.json": "509df4191a3aa16eeea72a253860fe7e61a5ed12a24f3eaca234dc315e0153d7",
+    "records-b7-2026-12-02/review.md": "2968ec928cb0e8ba3fbc57d9e0acbb3c9a9d65f66b1acac4761512972cc685ce",
+    "records-b7-2026-12-02/verification.json": "972b5cfc95e2effc10a59fd9519cd5feee490d79ca4d6dc5e273b508f46f732d",
+    "records-ablation-2026-12-02/ablation-red.log.gz": "9bba549c34725ebd2ab91e56d8105f59938d11989198a42c6e79070ba68fa6f4",
+    "records-ablation-2026-12-02/ablation-browser-preflight.log.gz": "f94f1b912a6a7dabbeb934fa5cd7f52b8591d2e50244247cf9bc6b99cf06156c",
+    "records-b7-2026-12-02/b7-red.log.gz": "0a9480d36941fad3d871a7530afe4c84053e17349f8f762d1ac318bc11864065",
+    "records-b7-2026-12-02/b7-prefreeze.log.gz": "20d588b3d1c8223e72af53b43fd9de69cbd80c11002038299055f0bdd7ec1afa",
+    "records-b7-2026-12-02/fixture-gate-red.log.gz": "c10565de5c8826c2f7ab735c5cd14c2be592212149ba0c4f347a161c8c69406e",
+    "records-b7-2026-12-02/published-check-red.log.gz": "1e6ad78f515564d19da9155565e9a29c7d6b7bc8fc431c59b13be9da3d219113",
+    "records-b7-2026-12-02/ablation-b7-eval-test-final.log.gz": "e0a24c6a4ed1613d0e91ccb05f0d9ae6f59728ef4475cf5d68956a4b50dd09a6",
+    "records-b7-2026-12-02/ablation-b7-npm-test.log.gz": "2ee58b6c47b30cdc6da096b428514c9dd587e3278c85cbecff057406f4a01070",
+    "records-b7-2026-12-02/reference-before-freeze.json": "46f50cb75c9e1ccb83102a931def332e96b9ce10c12098042d843c82939cd3b1"
+  }
+}

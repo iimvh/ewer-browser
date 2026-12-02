@@ -23,6 +23,20 @@ The report command checks source hashes and regrades every raw result before cre
 
 ## Evidence-directed follow-ups
 
+The [factorial diagnosis](reports/records-ablation-2026-12-02/conclusion.md) retains 120 calls that separate ownership/identity from broad status waiting. The [B7 conclusion](reports/records-b7-2026-12-02/conclusion.md) retains another 440 calls on all 44 opened cases. B7 repairs quiet-lazy against structure-only S, but adds about five seconds of unnecessary waiting on equally correct busy-ledger work. B7 is not promoted. There is no new-site or token/agent-latency claim.
+
+Verify the exact archived sources and published tables from this repository with the historical Git fixture commit available:
+
+```sh
+node tools/eval/records-controlled-verify.mjs tools/eval/reports/records-ablation-2026-12-02/evidence.json.gz
+node tools/eval/records-controlled-verify.mjs tools/eval/reports/records-b7-2026-12-02/evidence.json.gz
+node tools/eval/records-published-check.mjs tools/eval/reports/records-ablation-2026-12-02/evidence.json.gz tools/eval/reports/records-ablation-2026-12-02
+node tools/eval/records-published-check.mjs tools/eval/reports/records-b7-2026-12-02/evidence.json.gz tools/eval/reports/records-b7-2026-12-02
+node tools/eval/records-audit-index.mjs
+```
+
+The [decision trail](reports/records-ablation-2026-12-02/decisions.tsv) is append-only. The audit index hashes its versioned snapshot and human prose; hashes do not prove prose semantics. Published summary tables and paired analysis are regenerated from retained rows. `records-fixture-reference.mjs` demonstrates the USD fixture-acceptance checks on six existing real Chromium reference paths. It is a trusted adapter, not a new independently authored dataset or a certificate for untrusted action claims.
+
 The [B6 ownership conclusion](reports/records-ownership-2026-12-02/conclusion.md) **rejects the candidate**. All 540 scheduled calls are retained. B6 repairs two opened failures but regresses on `lazy-marker`; the new fixture submission has oracle/rendering defects. Two further fixture submissions failed preflight and made zero collector calls. No algorithm or grader was tuned after exposure, and no production change was promoted. Read that conclusion before interpreting the machine-generated tables.
 
 Verify the B6 archive and the preserved failed submissions without a browser or model:
