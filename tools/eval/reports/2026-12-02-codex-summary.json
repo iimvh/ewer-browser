@@ -1,0 +1,81 @@
+{
+  "model": "gpt-5.6-luna",
+  "effort": "low",
+  "runs": 160,
+  "repetitionsPerSide": 5,
+  "slices": {
+    "existing_multi_page": {
+      "A": {
+        "passed": 14,
+        "runs": 25,
+        "callsMedian": 13,
+        "callsRange": [
+          5,
+          24
+        ],
+        "inputTokensMedian": 119037,
+        "collectAdoption": 0
+      },
+      "B": {
+        "passed": 25,
+        "runs": 25,
+        "callsMedian": 3,
+        "callsRange": [
+          2,
+          10
+        ],
+        "inputTokensMedian": 40159,
+        "collectAdoption": 23
+      }
+    },
+    "existing_single_page": {
+      "A": {
+        "passed": 15,
+        "runs": 15,
+        "callsMedian": 1,
+        "callsRange": [
+          1,
+          2
+        ],
+        "inputTokensMedian": 19764,
+        "collectAdoption": 0
+      },
+      "B": {
+        "passed": 13,
+        "runs": 15,
+        "callsMedian": 1,
+        "callsRange": [
+          1,
+          3
+        ],
+        "inputTokensMedian": 20080,
+        "collectAdoption": 1
+      }
+    },
+    "new_fixtures": {
+      "A": {
+        "passed": 35,
+        "runs": 40,
+        "callsMedian": 5.0,
+        "callsRange": [
+          2,
+          10
+        ],
+        "inputTokensMedian": 41141.5,
+        "collectAdoption": 0
+      },
+      "B": {
+        "passed": 36,
+        "runs": 40,
+        "callsMedian": 4.0,
+        "callsRange": [
+          2,
+          11
+        ],
+        "inputTokensMedian": 32955.0,
+        "collectAdoption": 34
+      }
+    }
+  },
+  "interpretation": "Descriptive results on one model. Synthetic fixtures are not a sample of arbitrary unseen websites. Latency does not establish a speedup."
+}

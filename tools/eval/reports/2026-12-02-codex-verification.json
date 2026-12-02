@@ -1,0 +1,12 @@
+{
+  "uniqueRuns": 160,
+  "reviewedFinalAnswers": 160,
+  "sourceRecordsVerified": 74,
+  "sourceHashesVerified": true,
+  "referenceValidationComplete": true,
+  "unchangedCompletedResume": true,
+  "policyViolations": 0,
+  "statusCounts": {
+    "success": 160
+  }
+}

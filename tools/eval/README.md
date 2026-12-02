@@ -1,6 +1,48 @@
 # Collector experiment
 
-Measures the `collect` tool of this branch against a build without it. Windows only.
+Measures the `collect` tool. The Codex runner runs on Linux. The browser harness also preserves Windows support for the historical Claude experiment.
+
+The [Codex report of 2026-12-02](reports/2026-12-02-codex.md) records 160 scored runs, per-task results, reproduced defects and measurement limits.
+
+## Run with Codex
+
+Use Node 24, Python 3, Rust, Chromium and a signed-in Codex CLI. Chromium defaults to the Playwright location in `tools/lib/test-chromium.mjs`; set `EWER_BROWSER_TEST_CHROMIUM` for another binary.
+
+```sh
+cargo build --release --locked
+codex login status
+node --test tools/eval/fixtures.test.mjs
+python3 -I tools/eval/codex-grade.py --self-test
+
+# Four model smoke runs, separate from the scored runs.
+node tools/eval/codex-run.mjs --smoke --tasks fiction,ads --session tools/eval/runs/codex-smoke
+
+# Eight public tasks and eight frozen storefront fixtures, five repetitions per side.
+node tools/eval/codex-run.mjs --repetitions 5 --session tools/eval/runs/codex-main
+
+# Resume an interrupted session. Keep its source, binary and task selection unchanged.
+node tools/eval/codex-run.mjs --resume --repetitions 5 --session tools/eval/runs/codex-main
+```
+
+The runner fixes the model to `gpt-5.6-luna` and reasoning effort to `low`. It spends the signed-in account's usage. It never substitutes another model. The selection follows the local model catalog's description for simpler tasks, not a measured ranking of all available models.
+
+Both sides use the same release binary. Side A removes `collect` and its server guidance through `bridge.mjs`; side B exposes it. An attempted `collect` call on A is rejected. Each run has a fresh browser profile and MCP connection. Runs execute sequentially with alternating side order. The limit is eight minutes per run. Infrastructure failures get at most one retry; model failures and timeouts remain failures.
+
+Before any scored run, the runner saves independently fetched public reference data and source bytes, freezes source hashes, captures both actual outgoing tool catalogs with a local endpoint, calls the collector directly and runs smoke tasks. Fixtures cover advertisements, nested lists, lazy loading with pagination, unrelated Next links, identical list markup, virtual repeated rows, localized prices and safe pagination alongside checkout links. Their expected values come from source arrays, never the collector.
+
+Codex 0.173.0 model metadata enables code-mode and delegation independently of feature flags. The runner saves the original catalog and a session-local copy that changes only the selected model's `tool_mode`, `multi_agent_version` and `supports_search_tool` to expose MCP directly without delegation. Model identity and reasoning stay unchanged. Shell, web, plugins, skills and other MCP servers are disabled. Codex still advertises resource helpers, `request_user_input` and `apply_patch` in a read-only sandbox. Catalog preflight rejects other tool surfaces, and non-browser execution invalidates a run. This tool configuration differs from the stock Codex interface and is identical on both sides.
+
+Artifacts stay under the git-ignored session directory:
+
+- `manifest.json`, original and effective model catalogs, `source/` with frozen runner code, and public `truth.json` with source snapshots.
+- `preflight/` for request catalogs, direct collector output and smoke transcripts.
+- `runs/` for raw Codex stdout, stderr, MCP traffic and normalized results.
+- `truth-after.json`, `drift.json` and `reference-validation.json` for reference changes and blocked sources after the run.
+- `report.json` and `report.md` for automatic scores, missing runs, failures, paired results and median/range metrics.
+
+Do not publish raw transcripts. They contain local paths and page contents. Reports do not estimate dollars from token usage. Automatic text checks are provisional until every final answer is reviewed. Record justified content overrides in the session's `reviews.json`, then rerun `python3 -I tools/eval/codex-grade.py SESSION`.
+
+Reported seconds cover the Codex invocation and its tool operations. They exclude browser provisioning, cleanup and reference fetching. Latency is descriptive; the report does not establish a speedup without evidence of the limiting resource.
 
 ## Files
 
