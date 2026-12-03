@@ -95,7 +95,7 @@ function newSession(id) {
   const chat = id.startsWith('chat-');
   const index = chat ? 0 : ++sequence;
   const s = {id, chat, label: chat ? 'Chat' : 'Agent ' + index, color: chat ? 'green' : colors[(index - 1) % colors.length], group: null,
-    tabs: new Map(), opened: [], queue: Promise.resolve(), activity: 'Ready', busy: false};
+    tabs: new Map(), focused: null, opened: [], queue: Promise.resolve(), activity: 'Ready', busy: false};
   sessions.set(id, s);
   return s;
 }
@@ -107,21 +107,12 @@ async function refreshGroup(s) {
   if (count && sessions.get(s.id) === s) await chrome.tabGroups.update(s.group, {title: (s.busy ? '▶ ' : '') + s.label + ' · ' + count, color: s.color});
 }
 
-// Keep the acting tab in front so the user sees the work, but never take the
-// window away from a tab the user opened themselves.
-async function reveal(id, check) {
-  const tab = await chrome.tabs.get(id);
-  if (tab.active) return;
-  const [current] = await chrome.tabs.query({active: true, windowId: tab.windowId});
-  check();
-  if (!current || owners.has(current.id) || !/^https?:/.test(current.url || '')) await chrome.tabs.update(id, {active: true});
-}
-
 // A shared tab is one the user had open and handed to the chat; it stays out of the group.
 function adopt(s, tabId, shared = false) {
   const handle = crypto.randomUUID();
   owners.set(tabId, {session: s, handle, shared, controller: new AbortController()});
   s.tabs.set(handle, tabId);
+  s.focused = handle;
   updateTargets();
   return handle;
 }
@@ -132,6 +123,7 @@ function removeOwned(id) {
   entry.controller.abort();
   owners.delete(id);
   entry.session.tabs.delete(entry.handle);
+  if (entry.session.focused === entry.handle) entry.session.focused = null;
   updateTargets();
 }
 
@@ -234,7 +226,7 @@ async function open(s, args, check) {
   if (s.group !== null) group = await chrome.tabGroups.get(s.group).catch(() => null);
   check();
   // Create and group a blank tab before navigating so its ownership is visible on first paint.
-  const tab = await chrome.tabs.create({url: 'about:blank', active: true, ...(group && {windowId: group.windowId})});
+  const tab = await chrome.tabs.create({url: 'about:blank', active: false, ...(group && {windowId: group.windowId})});
   try {
     check();
     s.group = await chrome.tabs.group({tabIds: [tab.id], ...(group && {groupId: group.id})});
@@ -267,7 +259,7 @@ async function run(s, packet) {
   if (name === 'list_tabs') {
     const tabs = await Promise.all([...s.tabs].map(async ([handle, id]) => {
       const tab = await chrome.tabs.get(id).catch(() => null);
-      return {tab: handle, url: tab?.url, title: tab?.title, active: tab?.active || undefined};
+      return {tab: handle, url: tab?.url, title: tab?.title, active: handle === s.focused || undefined};
     }));
     return message({tabs});
   }
@@ -287,8 +279,7 @@ async function run(s, packet) {
     removeOwned(id);
     return message(outcome);
   }
-  if (name !== 'screenshot') await reveal(id, checkOwner).catch(() => {});
-  checkOwner();
+  s.focused = args.tab;
   s.acting = id;
   const result = await act(id, name, args, entry.controller.signal).finally(() => { s.acting = null; });
   if (s.opened.length && result.content?.[0]?.type === 'text') {

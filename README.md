@@ -99,7 +99,11 @@ Ewer Browser was previously named Browser Kernel. It uses a different install fo
 
 While an agent controls a page, a black and white border surrounds it. Before an action, a pointer moves to the target element, a frame outlines the element and a label names the action, for example `Click “Issues”`. Typed text appears one character at a time.
 
-Ewer Browser brings the agent's tab to the front unless you are on one of your own tabs. The tab group shows ▶ while the agent is running, and the extension popup shows the current action. You can disconnect all agents from the extension popup.
+Ewer Browser opens its tabs in the background and does not select a tab before operating it. Native links targeting `_blank` use the browser's background-tab gesture. The tab group shows ▶ while the agent is running, and the extension popup shows the current action. You can disconnect all agents from the extension popup.
+
+While the debugger controls a tab, Ewer emulates page focus so the page can render and process input as active. This does not select its Chrome tab. Disconnecting or releasing the tab ends the emulation.
+
+Page scripts can still open and select popups, including delayed `window.open()` calls. Background operation does not isolate the browser from arbitrary page scripts or guarantee operating-system window focus.
 
 ### Sessions
 
@@ -114,11 +118,11 @@ On the default port 47831, only one profile per Windows account can be connected
 | Tool | Parameters | Result |
 | --- | --- | --- |
 | `open_tab` | `url` | Tab handle, group name and a snapshot of the loaded page |
-| `list_tabs` | None | Handles, URLs and titles of the current connection's tabs |
+| `list_tabs` | None | Handles, URLs and titles; `active` marks the agent's current task tab, independently of Chrome's selected tab |
 | `snapshot` | `tab`, optional `find` | Page outline. With `find`, only the matching lines and their context |
 | `click`, `hover` | `tab`, `uid` | Clicks or hovers over the element, then reports what changed |
-| `fill` | `tab`, `uid`, `value`, optional `submit` | Replaces the field content. `submit: true` then presses Enter |
-| `select_option` | `tab`, `uid`, `value` | Selects a `<select>` option by label or value |
+| `fill` | `tab`, `uid`, `value`, optional `submit` | Replaces and verifies field content. `submit: true` presses Enter only after verification |
+| `select_option` | `tab`, `uid`, `value` | Selects a `<select>` option by label or value and verifies the selection |
 | `press_key` | `tab`, `key` | Sends a key or key combination, for example `Enter` or `Control+a` |
 | `scroll` | `tab`, and `pixels` or `uid` | Scrolls by a signed pixel count or to an element, then returns a snapshot of the new area |
 | `navigate` | `tab`, `url` | Opens an HTTP or HTTPS URL, or goes `back` or `forward`, then returns a snapshot |
@@ -128,9 +132,13 @@ On the default port 47831, only one profile per Windows account can be connected
 
 ### Snapshots
 
-A snapshot is an outline of the page in document order, indented by structure. A line for an actionable element starts with its handle, for example `[e42] button "Save"`. A link inside a paragraph stays inline, as in `[Mozilla](e16)`. Handles stay valid until the page navigates, so an agent can reuse them without taking another snapshot.
+A snapshot is an outline of the page in document order, indented by structure. A line for an actionable element starts with its handle, for example `[e42] button "Save"`. A link inside a paragraph stays inline, as in `[Mozilla](e16)`. Handles identify nodes in the current document. Navigation or element replacement can invalidate them. Read the page again after a stale-element error.
 
 After each action, the tool waits until navigation finishes, new fetch and XHR requests stop, and the DOM stops changing. It returns the full outline if the URL changed, and only the changed lines otherwise. The agent does not need a separate `snapshot` call.
+
+`fill` and `select_option` check the observed field state after that wait. A rejected, replaced, or changed field returns an error. A failed fill never sends its optional Enter. Textarea and editable-text line endings are normalized to LF before typing. The checks observe the field at that point; later page scripts can change it again.
+
+Field verification does not prove that the application saved the value. Verify the requested application state before reporting completion. An unchanged outline or uncertain response is not a reason to repeat an approval, submission, payment, or deletion.
 
 Ewer Browser trims a large page around the viewport to about 20,000 characters, roughly 5,500 tokens. Outside the viewport, it keeps actionable elements first. Use `find` or `scroll` to see the rest.
 
