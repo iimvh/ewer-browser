@@ -53,6 +53,15 @@ const pages = {
   white: '<title>White</title><body style="margin:0;height:100vh;background:#fff"><button aria-label=Target style="position:fixed;left:200px;top:200px;width:80px;height:40px;border:0;background:#fff"></button>',
   black: '<title>Black</title><body style="margin:0;height:100vh;background:#000"><button aria-label=Target style="position:fixed;left:200px;top:200px;width:80px;height:40px;border:0;background:#000"></button>',
   select: '<title>Select</title><label>Colour <select><option>Red</option><option>Green</option></select></label>',
+  entry: `<title>Entry</title><form id="form"><label>Query <input id="query"></label><button>Send</button></form>
+    <label>Notes <textarea id="notes"></textarea></label><div id="editor" role="textbox" aria-label="Draft" contenteditable="true"></div>
+    <script>window.submissions=[];form.onsubmit=e=>{e.preventDefault();submissions.push(query.value)}</script>`,
+  rejected: `<title>Rejected value</title><form id="form"><label>Query <input id="query"></label><button>Send</button></form>
+    <script>window.submissions=[];query.oninput=()=>{query.value=''};form.onsubmit=e=>{e.preventDefault();submissions.push(query.value)}</script>`,
+  replaced: `<title>Replaced field</title><form id="form"><label>Query <input id="query"></label><button>Send</button></form>
+    <script>window.submissions=[];query.oninput=()=>{query.replaceWith(query.cloneNode())};form.onsubmit=e=>{e.preventDefault();submissions.push(document.querySelector('#query').value)}</script>`,
+  rejectedSelect: `<title>Rejected selection</title><label>Colour <select id="colour"><option value="red">Red</option><option value="green">Green</option></select></label>
+    <script>colour.onchange=()=>{colour.value='red'}</script>`,
   quote: '<title>Quote</title><button aria-label=\'Save" (e1) now\'>Save</button>',
   slow: '<title>Slow</title><a href="/delayed">Slow link</a>',
   links: '<title>Links</title><a href="/second" target="_blank">Open in new tab</a>',
@@ -147,6 +156,7 @@ globalThis.__test = {dispatch, sessions, owners, state,
   const target = await until(async () => (await cdp('Target.getTargets')).targetInfos.find(t => t.url === base + 'background/worker.js'), 'Extension worker missing');
   worker = (await cdp('Target.attachToTarget', {targetId: target.targetId, flatten: true})).sessionId;
   await until(() => sw('!!globalThis.__test'), 'Worker hook missing');
+  await sw('globalThis.__focusEvents=[];chrome.tabs.onActivated.addListener(event=>__focusEvents.push(event))');
 });
 
 after(async () => {
@@ -156,6 +166,106 @@ after(async () => {
   server?.closeAllConnections();
   server?.close();
   await rm(profile, {recursive: true, force: true, maxRetries: 8, retryDelay: 250}).catch(() => {});
+});
+
+async function selectedUserTab(url) {
+  const tab = await sw('chrome.tabs.create({url:' + JSON.stringify(url) + ',active:true})');
+  await sw('__focusEvents=[]');
+  return tab;
+}
+async function assertUserSelection(tab) {
+  const observed = await sw('(async()=>({active:await chrome.tabs.query({active:true,windowId:' + tab.windowId + '}),events:__focusEvents}))()');
+  assert.equal(observed.active[0]?.id, tab.id, 'The selected user tab must remain selected');
+  assert.deepEqual(observed.events.filter(event => event.windowId === tab.windowId && event.tabId !== tab.id), [], 'No transient activation of another tab');
+}
+
+for (const userPage of ['http', 'blank']) {
+  test('background agent preserves selected user ' + userPage + ' tab across open and actions', async () => {
+    const user = await selectedUserTab(userPage === 'http' ? origin + '/plain?personal=' + userPage : 'about:blank#personal');
+    const session = 'background-' + userPage;
+    const first = await open(session, '/entry?first=' + userPage);
+    await assertUserSelection(user);
+    const second = await open(session, '/plain?second=' + userPage);
+    await assertUserSelection(user);
+    const filled = await call(session, 'fill', {tab: first.tab, uid: uid(first.text, /textbox "Query"/), value: 'bisect'});
+    assert.equal(filled.error, false, filled.text);
+    const page = await attachPage('/entry?first=' + userPage);
+    assert.equal(await evaluate(page, 'query.value'), 'bisect');
+    await assertUserSelection(user);
+    await call(session, 'snapshot', {tab: second.tab});
+    await assertUserSelection(user);
+    await call(session, 'navigate', {tab: first.tab, url: origin + '/second?returned=' + userPage});
+    await assertUserSelection(user);
+    const tabs = JSON.parse((await call(session, 'list_tabs')).text).tabs;
+    assert.equal(tabs.find(tab => tab.active)?.tab, first.tab, 'Agent task context follows the last targeted tab');
+    await call(session, 'close_tab', {tab: first.tab});
+    await assertUserSelection(user);
+  });
+}
+
+test('background agent does not switch away from another agent tab selected by the user', async () => {
+  const other = await open('other-session', '/plain?other-session');
+  const selected = await sw('(async()=>{const tabs=await chrome.tabs.query({});const tab=tabs.find(t=>t.url===' + JSON.stringify(origin + '/plain?other-session') + ');await chrome.tabs.update(tab.id,{active:true});__focusEvents=[];return tab})()');
+  const own = await open('own-session', '/entry?own-session');
+  await assertUserSelection(selected);
+  await call('own-session', 'snapshot', {tab: own.tab});
+  await assertUserSelection(selected);
+  assert.equal((await call('own-session', 'snapshot', {tab: other.tab})).error, true);
+});
+
+test('background agent target=_blank stays in its group without selecting the new tab', async () => {
+  const user = await selectedUserTab(origin + '/plain?popup-personal');
+  const {tab, text} = await open('background-popup', '/links?background-popup');
+  await assertUserSelection(user);
+  const clicked = await call('background-popup', 'click', {tab, uid: uid(text, /Open in new tab/)});
+  assert.equal(clicked.error, false, clicked.text);
+  const tabs = await until(async () => {
+    const list = JSON.parse((await call('background-popup', 'list_tabs')).text).tabs;
+    return list.length === 2 && list;
+  }, 'Popup belongs to the originating agent');
+  await assertUserSelection(user);
+  assert(tabs.some(entry => entry.url === origin + '/second'));
+});
+
+test('fill rejects a page-rejected value before submitting the form', async () => {
+  const {tab, text} = await open('rejected-fill', '/rejected');
+  const result = await call('rejected-fill', 'fill', {tab, uid: uid(text, /textbox "Query"/), value: 'bisect', submit: true});
+  const page = await attachPage('/rejected');
+  assert.equal(await evaluate(page, 'query.value'), '');
+  assert.equal(result.error, true, 'A missing requested value must not be reported as done');
+  assert.deepEqual(await evaluate(page, 'submissions'), [], 'Rejected input must never be submitted');
+});
+
+test('fill rejects a replaced input without submitting its form', async () => {
+  const {tab, text} = await open('replaced-fill', '/replaced');
+  const result = await call('replaced-fill', 'fill', {tab, uid: uid(text, /textbox "Query"/), value: 'bisect', submit: true});
+  assert.equal(result.error, true);
+  assert.deepEqual(await evaluate(await attachPage('/replaced'), 'submissions'), []);
+});
+
+test('select_option rejects a value reverted by the page', async () => {
+  const {tab, text} = await open('rejected-select', '/rejectedSelect');
+  const result = await call('rejected-select', 'select_option', {tab, uid: uid(text, /combobox "Colour"/), value: 'Green'});
+  assert.equal(await evaluate(await attachPage('/rejectedSelect'), 'colour.value'), 'red');
+  assert.equal(result.error, true, 'A reverted option must not be reported as selected');
+});
+
+test('fill verifies normal inputs, multiline textarea and editable text without changing Enter submission', async () => {
+  const {tab, text} = await open('verified-fill', '/entry?verified');
+  const input = uid(text, /textbox "Query"/), notes = uid(text, /textbox "Notes"/), editor = uid(text, /textbox "Draft"/);
+  const page = await attachPage('/entry?verified');
+  for (const value of ['first', '', 'Tiếng Việt 🌱']) {
+    const result = await call('verified-fill', 'fill', {tab, uid: input, value});
+    assert.equal(result.error, false, result.text);
+    assert.equal(await evaluate(page, 'query.value'), value);
+  }
+  assert.equal((await call('verified-fill', 'fill', {tab, uid: notes, value: 'one\r\ntwo\n'})).error, false);
+  assert.equal(await evaluate(page, 'notes.value'), 'one\ntwo\n');
+  assert.equal((await call('verified-fill', 'fill', {tab, uid: editor, value: 'one\ntwo'})).error, false);
+  assert.equal(await evaluate(page, 'editor.innerText'), 'one\ntwo');
+  const submitted = await call('verified-fill', 'fill', {tab, uid: input, value: 'bisect', submit: true});
+  assert.equal(submitted.error, false, submitted.text);
+  assert.deepEqual(await evaluate(page, 'submissions'), ['bisect']);
 });
 
 test('an alert opened by a click is closed, reported, and the tab stays usable', async () => {
