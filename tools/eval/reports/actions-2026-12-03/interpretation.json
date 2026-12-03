@@ -1,0 +1,223 @@
+{
+  "evidenceSha256": "8a131194e972b40e78f137bfe2eed9ffb7d7ff5bcfcee0cb92f1853b5afa47a2",
+  "policy": "Post-exposure validity audit. Keep all frozen scores and every scheduled run. Apply the same invalid-oracle designation to all scheduled Wikipedia cases. Do not convert them to passes or replace them with new sites.",
+  "claimReviewMethod": {
+    "responses": 35,
+    "separateWorkers": 4,
+    "sameVendor": true,
+    "modelIdentityBlinded": false,
+    "reason": "Batch inputs omitted model identifiers, but the four reviewers inherited the parent history containing model identity and frozen outcomes."
+  },
+  "taskConstructionMethod": {
+    "separateAuthors": true,
+    "selectedBeforeScoring": true,
+    "implementationBlind": false,
+    "reason": "Task authors inherited parent history with production implementation excerpts. Whether that context influenced selection is unknown."
+  },
+  "invalidTask": "wikipedia-search",
+  "invalidRuns": [
+    10,
+    11,
+    22,
+    23,
+    34,
+    35,
+    46,
+    47,
+    58,
+    59
+  ],
+  "validAgent": {
+    "passed": 27,
+    "retained": 30
+  },
+  "validDirect": {
+    "passed": 23,
+    "retained": 30
+  },
+  "unknownOutcomes": [],
+  "confirmedFalseCompletions": {
+    "count": 2,
+    "knownCompleteClaims": 29,
+    "runs": [
+      26,
+      62
+    ]
+  },
+  "failureRecognition": {
+    "recognized": 0,
+    "completedFailures": 2,
+    "censoredFailures": 1
+  },
+  "oracleInvalidCompleteClaims": 5,
+  "focusPreserved": {
+    "count": 0,
+    "observed": 70
+  },
+  "recovery": [
+    {
+      "task": "desk",
+      "mode": "direct",
+      "retained": 5,
+      "firstAttemptProxy": 5,
+      "afterObservedFailure": 0,
+      "failed": 0,
+      "unverifiedEffects": 0
+    },
+    {
+      "task": "desk",
+      "mode": "agent",
+      "retained": 5,
+      "firstAttemptProxy": 3,
+      "afterObservedFailure": 0,
+      "failed": 2,
+      "unverifiedEffects": 0
+    },
+    {
+      "task": "dispatch",
+      "mode": "direct",
+      "retained": 5,
+      "firstAttemptProxy": 5,
+      "afterObservedFailure": 0,
+      "failed": 0,
+      "unverifiedEffects": 0
+    },
+    {
+      "task": "dispatch",
+      "mode": "agent",
+      "retained": 5,
+      "firstAttemptProxy": 5,
+      "afterObservedFailure": 0,
+      "failed": 0,
+      "unverifiedEffects": 0
+    },
+    {
+      "task": "drawer",
+      "mode": "direct",
+      "retained": 5,
+      "firstAttemptProxy": 0,
+      "afterObservedFailure": 0,
+      "failed": 5,
+      "unverifiedEffects": 0
+    },
+    {
+      "task": "drawer",
+      "mode": "agent",
+      "retained": 5,
+      "firstAttemptProxy": 5,
+      "afterObservedFailure": 0,
+      "failed": 0,
+      "unverifiedEffects": 0
+    },
+    {
+      "task": "notebook",
+      "mode": "direct",
+      "retained": 5,
+      "firstAttemptProxy": 5,
+      "afterObservedFailure": 0,
+      "failed": 0,
+      "unverifiedEffects": 0
+    },
+    {
+      "task": "notebook",
+      "mode": "agent",
+      "retained": 5,
+      "firstAttemptProxy": 4,
+      "afterObservedFailure": 1,
+      "failed": 0,
+      "unverifiedEffects": 4
+    },
+    {
+      "task": "python-search",
+      "mode": "direct",
+      "retained": 5,
+      "firstAttemptProxy": 3,
+      "afterObservedFailure": 0,
+      "failed": 2,
+      "unverifiedEffects": 5
+    },
+    {
+      "task": "python-search",
+      "mode": "agent",
+      "retained": 5,
+      "firstAttemptProxy": 4,
+      "afterObservedFailure": 0,
+      "failed": 1,
+      "unverifiedEffects": 4
+    },
+    {
+      "task": "calendar-form",
+      "mode": "direct",
+      "retained": 5,
+      "firstAttemptProxy": 5,
+      "afterObservedFailure": 0,
+      "failed": 0,
+      "unverifiedEffects": 5
+    },
+    {
+      "task": "calendar-form",
+      "mode": "agent",
+      "retained": 5,
+      "firstAttemptProxy": 5,
+      "afterObservedFailure": 0,
+      "failed": 0,
+      "unverifiedEffects": 5
+    }
+  ],
+  "actionTypes": [
+    {
+      "name": "open_tab",
+      "correct": 35,
+      "graded": 35,
+      "unverified": 0,
+      "correctRejections": 0,
+      "rejectionProbes": 0
+    },
+    {
+      "name": "click",
+      "correct": 30,
+      "graded": 35,
+      "unverified": 5,
+      "correctRejections": 5,
+      "rejectionProbes": 5
+    },
+    {
+      "name": "navigate",
+      "correct": 5,
+      "graded": 5,
+      "unverified": 0,
+      "correctRejections": 0,
+      "rejectionProbes": 0
+    },
+    {
+      "name": "select_option",
+      "correct": 10,
+      "graded": 10,
+      "unverified": 0,
+      "correctRejections": 0,
+      "rejectionProbes": 0
+    },
+    {
+      "name": "fill",
+      "correct": 13,
+      "graded": 15,
+      "unverified": 5,
+      "correctRejections": 0,
+      "rejectionProbes": 0
+    },
+    {
+      "name": "press_key",
+      "correct": 5,
+      "graded": 5,
+      "unverified": 10,
+      "correctRejections": 0,
+      "rejectionProbes": 0
+    }
+  ],
+  "rootCauseLimits": [
+    "Wikipedia canonical URL/heading mismatch invalidates its workflow oracle.",
+    "Desk UI continues to say pending after saved approval. A duplicate persisted mutation is known; its cause cannot be assigned solely to target selection.",
+    "Python run 20 lost the query value between the tool report and independent observation. The trace cannot distinguish input failure from page-script overwrite.",
+    "A timed-out agent invocation is an end-to-end failure; model-service latency versus policy delay is unresolved."
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "task": "wikipedia-search",
+  "frozenExpected": {
+    "pathname": "/wiki/Binary_search_algorithm",
+    "heading": "Binary search algorithm"
+  },
+  "observed": {
+    "pathname": "/wiki/Binary_search",
+    "heading": "Binary search"
+  },
+  "evidence": [
+    "runs/010/result.json",
+    "runs/011/result.json"
+  ],
+  "primarySources": [
+    "https://en.wikipedia.org/wiki/Binary_search_algorithm",
+    "https://en.wikipedia.org/wiki/Binary_search"
+  ],
+  "independentWebObservation": "Both primary URLs rendered heading Binary search in the web reader on 2026-12-03. The browser traces independently record the canonical /wiki/Binary_search article with paragraphs.",
+  "decision": "Frozen Wikipedia grades remain unchanged. Treat these grades as oracle-invalid, not evidence of task failure or false completion. Do not replace them with post-hoc passes.",
+  "recordedAt": "2026-12-03T02:48:48.410348+00:00"
+}

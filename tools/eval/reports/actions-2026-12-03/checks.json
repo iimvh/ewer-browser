@@ -1,0 +1,22 @@
+{
+  "productionUnchanged": true,
+  "productionRevision": "974dd9ce38bf918ec5111729d713e997b7989ffd",
+  "studyRevision": "72de8a0e768df08ee60c106846c5cc15c223700c",
+  "offlineRegrade": {
+    "verified": true,
+    "planned": 70,
+    "retained": 70
+  },
+  "gradingTests": {
+    "passed": 23,
+    "failed": 0
+  },
+  "existingJavaScriptTests": {
+    "passed": 77,
+    "failed": 0
+  },
+  "rustTests": "passed",
+  "verificationLogs": "preflight.json.gz:verificationLogs",
+  "evidenceSha256": "8a131194e972b40e78f137bfe2eed9ffb7d7ff5bcfcee0cb92f1853b5afa47a2",
+  "sourceAndResultsUnchangedAfterAudit": true
+}
