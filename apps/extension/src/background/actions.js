@@ -126,6 +126,7 @@ async function attach(tabId,signal) {
     inflight:new Map(), mainFrame:null, signal, dialog:null, running:false, discarding:false, kept:false, notes:[]};
   attached.set(tabId,state);
   try {
+    await command(tabId,'Emulation.setFocusEmulationEnabled',{enabled:true});
     await command(tabId,'Page.enable');
     await command(tabId,'Network.enable',{maxPostDataSize:0});
     state.mainFrame=(await command(tabId,'Page.getFrameTree')).frameTree.frame.id;
@@ -467,7 +468,12 @@ function visiblePoint() {
     for (const [fx,fy] of [[.5,.5],[.2,.5],[.8,.5],[.5,.25],[.5,.75]]) {
       const x=left+(right-left)*fx, y=top+(bottom-top)*fy;
       const hit=root.elementFromPoint(x,y);
-      if (accepts(hit)) return {x,y};
+      if (accepts(hit)) {
+        const link=hit.closest?.('a[href],area[href]');
+        const target=link?.getAttribute('target') || document.querySelector('base[target]')?.target;
+        const modifiers=link && target?.toLowerCase()==='_blank'?/Mac/.test(navigator.platform)?4:2:0;
+        return {x,y,modifiers};
+      }
     }
   }
   const hit=whole.width && whole.height ? root.elementFromPoint(whole.left+whole.width/2,whole.top+whole.height/2) : null;
@@ -477,23 +483,64 @@ function visiblePoint() {
 function centre() {
   (this.nodeType===Node.TEXT_NODE?this.parentElement:this)?.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
 }
-function prepareText() {
+function prepareText(value) {
   const active=this.getRootNode().activeElement;
-  if (this!==active && !this.contains(active)) throw Error('Input did not receive focus.');
+  if (this!==active) throw Error('Input did not receive focus.');
   if (this instanceof HTMLTextAreaElement || this instanceof HTMLInputElement) {
     if (this.disabled || this.readOnly) throw Error('Field is disabled or read-only.');
-    if (this instanceof HTMLTextAreaElement || ['text','password','search','email','url','tel',''].includes(this.type)) { this.select(); return 'type'; }
-    if (['number','date','time','datetime-local','month','week','color','range'].includes(this.type)) return 'set';
+    if (this instanceof HTMLTextAreaElement || ['text','password','search','email','url','tel',''].includes(this.type)) {
+      this.select();
+      return {mode:'type',value:this instanceof HTMLTextAreaElement?value.replace(/\r\n?/g,'\n'):value};
+    }
+    if (['number','date','time','datetime-local','month','week','color','range'].includes(this.type)) return {mode:'set',value};
     throw Error('This input type cannot be filled as text. Use click for checkboxes, radios and buttons.');
   }
   if (!this.isContentEditable) throw Error('Element is not an editable text field.');
   const selection=window.getSelection(), range=document.createRange();
   range.selectNodeContents(this); selection.removeAllRanges(); selection.addRange(range);
-  return 'type';
+  return {mode:'type',value:value.replace(/\r\n?/g,'\n')};
+}
+async function verifyText(value,submit) {
+  if (!this.isConnected) throw Error('The field was replaced. Take another snapshot.');
+  const active=this.getRootNode().activeElement;
+  if (submit && this!==active) throw Error('The field lost focus. The form was not submitted.');
+  let actual;
+  if (this instanceof HTMLInputElement || this instanceof HTMLTextAreaElement) actual=this.value;
+  else {
+    if (this.innerText===value) return;
+    if (this!==active) throw Error('The editable field could not be verified after focus changed. Take another snapshot.');
+    const selection=window.getSelection(), ranges=[];
+    for (let i=0;i<selection.rangeCount;i++) ranges.push(selection.getRangeAt(i).cloneRange());
+    const {anchorNode,anchorOffset,focusNode,focusOffset}=selection;
+    const markup=this.innerHTML;
+    let changed;
+    const observed=new Promise(resolve=>{
+      changed=resolve;
+      document.addEventListener('selectionchange',changed,{once:true});
+    });
+    try {
+      try {
+        const range=document.createRange();
+        range.selectNodeContents(this); selection.removeAllRanges(); selection.addRange(range);
+        actual=selection.toString();
+      } finally {
+        selection.removeAllRanges();
+        if (ranges.length===1) selection.setBaseAndExtent(anchorNode,anchorOffset,focusNode,focusOffset);
+        else for (const range of ranges) selection.addRange(range);
+      }
+      await observed;
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if (!this.isConnected || this.innerHTML!==markup) throw Error('The editable field changed during verification. Take another snapshot.');
+      if (submit && this.getRootNode().activeElement!==this) throw Error('The field lost focus. The form was not submitted.');
+    } finally {
+      document.removeEventListener('selectionchange',changed);
+    }
+  }
+  if (actual!==value) throw Error('The field did not retain the requested value. Take another snapshot.');
 }
 function setValue(value) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(this,value);
-  if (this.value!==value) throw Error('The field rejected the value '+JSON.stringify(value)+'.');
+  if (this.value!==value) throw Error('The field rejected the requested value.');
   this.dispatchEvent(new Event('input',{bubbles:true}));
   this.dispatchEvent(new Event('change',{bubbles:true}));
 }
@@ -502,13 +549,21 @@ function chooseOption(wanted) {
   if (!select) throw Error('Element is not a native <select>. Click it, then click the option.');
   if (select.disabled) throw Error('The select is disabled.');
   const norm=s=>s.replace(/\s+/g,' ').trim().toLowerCase(), want=norm(wanted), options=[...select.options];
-  const option=options.find(o=>o.value===wanted) || options.find(o=>norm(o.label)===want) || options.find(o=>norm(o.label).includes(want));
+  const byValue=options.find(o=>o.value===wanted);
+  const option=byValue || options.find(o=>norm(o.label)===want) || options.find(o=>norm(o.label).includes(want));
   if (!option) throw Error('No option matches. Options: '+options.slice(0,40).map(o=>o.label.trim()).join(' | '));
   if (option.disabled) throw Error('That option is disabled.');
-  if (select.multiple) option.selected=true; else select.value=option.value;
+  const expected={label:option.label.trim(),value:option.value,byValue:!!byValue};
+  option.selected=true;
   select.dispatchEvent(new Event('input',{bubbles:true}));
   select.dispatchEvent(new Event('change',{bubbles:true}));
-  return option.label.trim();
+  return expected;
+}
+function verifyOption(expected) {
+  const select=this instanceof HTMLSelectElement?this:this.closest?.('select');
+  if (!this.isConnected || !select?.isConnected || ![...select.selectedOptions].some(option=>option.value===expected.value && (expected.byValue || option.label.trim()===expected.label))) {
+    throw Error('The select did not retain the requested option. Take another snapshot.');
+  }
 }
 const verbs={click:'Click',hover:'Hover',fill:'Enter',select_option:'Select',upload_file:'Upload file'};
 async function typeVisibly(tabId,value) {
@@ -528,13 +583,14 @@ async function elementAction(tabId,state,name,args) {
   try { ({object}=await command(tabId,'DOM.resolveNode',{backendNodeId,executionContextId:contextId})); }
   catch { throw Error('Element '+args.uid+' no longer exists. Take a snapshot.'); }
   const onNode=async (fn,...values)=>unpack(await command(tabId,'Runtime.callFunctionOn',{objectId:object.objectId,functionDeclaration:fn.toString(),
-    arguments:values.map(value=>({value})),returnByValue:true}));
+    arguments:values.map(value=>({value})),returnByValue:true,awaitPromise:true}));
   const since=Date.now();
-  let detail='';
+  let detail='', expected;
+  const documentVersion=state.committed;
   try {
     await command(tabId,'DOM.scrollIntoViewIfNeeded',{backendNodeId}).catch(()=>{});
     // A sticky header or footer can cover an element left at the edge of the viewport.
-    let {x,y}=await onNode(visiblePoint).catch(async()=>{
+    let {x,y,modifiers:pointModifiers}=await onNode(visiblePoint).catch(async()=>{
       await onNode(centre);
       return onNode(visiblePoint);
     });
@@ -543,27 +599,40 @@ async function elementAction(tabId,state,name,args) {
       const duration=await evaluate(tabId,state,drawPointer,x,y,{pulse:name!=='hover',caption});
       await wait(duration);
       const checked=await onNode(visiblePoint);
-      if (Math.abs(checked.x-x)<=2 && Math.abs(checked.y-y)<=2) break;
+      if (Math.abs(checked.x-x)<=2 && Math.abs(checked.y-y)<=2) { ({x,y,modifiers:pointModifiers}=checked); break; }
       if (attempt===3) throw Error('Target is still moving. Take another snapshot.');
-      ({x,y}=checked);
+      ({x,y,modifiers:pointModifiers}=checked);
     }
-    const mouse=(type,options={})=>command(tabId,'Input.dispatchMouseEvent',{type,x,y,...options});
+    const modifiers=name==='click'?pointModifiers:0;
+    const mouse=(type,options={})=>command(tabId,'Input.dispatchMouseEvent',{type,x,y,modifiers,...options});
     await mouse('mouseMoved');
     if (name==='click' || name==='upload_file') {
       await mouse('mousePressed',{button:'left',buttons:1,clickCount:1});
       await mouse('mouseReleased',{button:'left',buttons:0,clickCount:1});
     } else if (name==='fill') {
       await command(tabId,'DOM.focus',{backendNodeId});
-      const mode=await onNode(prepareText);
-      if (mode==='set') await onNode(setValue,args.value);
-      else if (args.value==='') await pressKey(tabId,'Backspace');
-      else await typeVisibly(tabId,args.value);
-      if (args.submit) await pressKey(tabId,'Enter');
+      expected=await onNode(prepareText,args.value);
+      if (expected.mode==='set') await onNode(setValue,expected.value);
+      else if (expected.value==='') await pressKey(tabId,'Backspace');
+      else await typeVisibly(tabId,expected.value);
     } else if (name==='select_option') {
-      detail=' "'+await onNode(chooseOption,args.value)+'"';
+      expected=await onNode(chooseOption,args.value);
+      detail=' "'+expected.label+'"';
+    }
+    await settle(tabId,state,since);
+    if (name==='fill' || name==='select_option') {
+      if (state.committed!==documentVersion) throw Error('The page changed before the requested value could be verified. Take another snapshot.');
+      if (name==='select_option') await onNode(verifyOption,expected);
+      else {
+        await onNode(verifyText,expected.value,!!args.submit);
+        if (args.submit) {
+          const submitted=Date.now();
+          await pressKey(tabId,'Enter');
+          await settle(tabId,state,submitted);
+        }
+      }
     }
   } finally { await command(tabId,'Runtime.releaseObject',{objectId:object.objectId}).catch(()=>{}); }
-  await settle(tabId,state,since);
   return report(tabId,state,name+' '+JSON.stringify(label)+' ('+args.uid+')'+detail+' done.');
 }
 
@@ -828,12 +897,10 @@ async function runAction(tabId,state,name,args) {
       await caption(tabId,state,'Scroll to “'+clean(state.names.get(args.uid),40)+'”');
     } else {
       if (!Number.isInteger(args.pixels) || Math.abs(args.pixels)>5000) throw Error('Invalid scroll distance.');
-      // The wheel goes to the middle of the page. Wherever the cursor last stopped may be
-      // a sidebar or another box with its own scrolling.
       const {x,y}=await evaluate(tabId,state,()=>({x:Math.floor(innerWidth*.52),y:Math.floor(innerHeight*.54)}));
       const duration=await evaluate(tabId,state,drawPointer,x,y,{caption:args.pixels>0?'Scroll down':'Scroll up'});
       await wait(duration);
-      await command(tabId,'Input.dispatchMouseEvent',{type:'mouseWheel',x,y,deltaX:0,deltaY:args.pixels});
+      await evaluate(tabId,state,pixels=>window.scrollBy({top:pixels,behavior:'instant'}),args.pixels);
     }
     // Smooth scrolling animates; wait for the position to stop moving.
     let last=-1;

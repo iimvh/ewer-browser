@@ -62,6 +62,27 @@ const pages = {
     <script>window.submissions=[];query.oninput=()=>{query.replaceWith(query.cloneNode())};form.onsubmit=e=>{e.preventDefault();submissions.push(document.querySelector('#query').value)}</script>`,
   rejectedSelect: `<title>Rejected selection</title><label>Colour <select id="colour"><option value="red">Red</option><option value="green">Green</option></select></label>
     <script>colour.onchange=()=>{colour.value='red'}</script>`,
+  reorderedSelect: `<title>Reordered selection</title><label>Colour <select id="colour"><option value="red">Red</option><option value="green">Green</option></select></label>
+    <script>colour.onchange=()=>{colour.append(colour.options[0])}</script>`,
+  rewrittenSelect: `<title>Rewritten selection</title><label>Colour <select id="colour"><option value="red">Red</option><option value="green">Green</option></select></label>
+    <script>colour.onchange=()=>{colour.selectedOptions[0].value='blue'}</script>`,
+  duplicateSelect: '<title>Duplicate values</title><label>Colour <select id="colour"><option value="same">Red</option><option value="same">Green</option></select></label>',
+  revertedDuplicateSelect: `<title>Reverted label</title><label>Colour <select id="colour"><option value="same">Red</option><option value="same">Green</option></select></label>
+    <script>colour.onchange=()=>{colour.selectedIndex=0}</script>`,
+  renamedSelect: `<title>Renamed option</title><label>Colour <select id="colour"><option value="red">Red</option><option value="green">Green</option></select></label>
+    <script>colour.onchange=()=>{colour.selectedOptions[0].label='Vert'}</script>`,
+  lostFocus: `<title>Moved focus</title><form id="form"><label>Query <input id="query"></label><button>Send</button></form><button id="other">Other action</button>
+    <script>window.submissions=[];window.otherActions=0;query.oninput=()=>{if(query.value==='bisect')other.focus()};other.onclick=()=>otherActions++;form.onsubmit=e=>{e.preventDefault();submissions.push(query.value)}</script>`,
+  lostEditableFocus: `<title>Moved editing focus</title><div id="editor" role="textbox" aria-label="Draft" contenteditable="true"></div><button id="other">Other action</button>
+    <script>editor.oninput=()=>other.focus()</script>`,
+  nestedEditableFocus: `<title>Nested control</title><div id="editor" role="textbox" aria-label="Draft" contenteditable="true"></div>
+    <script>window.otherActions=0;editor.oninput=()=>{if(editor.textContent==='bisect'){const button=document.createElement('button');button.onclick=()=>otherActions++;editor.append(button);button.focus()}}</script>`,
+  observedCaret: `<title>Observed caret</title><div id="editor" contenteditable="true" role="textbox" aria-label="Draft"></div><button id="other">Other action</button>
+    <script>window.otherActions=0;let armed=false,timer;editor.oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>armed=true,100)};
+    document.addEventListener('selectionchange',()=>{if(armed)other.focus()});other.onclick=()=>otherActions++;</script>`,
+  baseLinks: '<title>Base target</title><base target="_blank"><a href="/second?inherited">Open reference</a><a href="/second?same-tab" target="_self">Continue here</a>',
+  emptyTarget: '<title>Empty target</title><base target="_blank"><a href="/second?empty-target" target="">Open reference</a>',
+  cardLink: '<title>Linked card</title><div role="button" aria-label="Open card" style="position:relative;width:400px;height:100px"><a href="/second?card" target="_blank" style="display:block;width:100%;height:100%">Reference</a></div>',
   quote: '<title>Quote</title><button aria-label=\'Save" (e1) now\'>Save</button>',
   slow: '<title>Slow</title><a href="/delayed">Slow link</a>',
   links: '<title>Links</title><a href="/second" target="_blank">Open in new tab</a>',
@@ -225,7 +246,47 @@ test('background agent target=_blank stays in its group without selecting the ne
   }, 'Popup belongs to the originating agent');
   await assertUserSelection(user);
   assert(tabs.some(entry => entry.url === origin + '/second'));
+  for (const entry of tabs) await call('background-popup', 'close_tab', {tab: entry.tab});
+  await assertUserSelection(user);
 });
+
+test('background agent respects base target and keeps ordinary navigation in its original tab', async () => {
+  const user = await selectedUserTab(origin + '/plain?base-personal');
+  const {tab, text} = await open('background-base', '/baseLinks');
+  assert.equal((await call('background-base', 'click', {tab, uid: uid(text, /Open reference/)})).error, false);
+  await assertUserSelection(user);
+  await until(async () => JSON.parse((await call('background-base', 'list_tabs')).text).tabs.length === 2, 'Inherited target opens another tab');
+  const snapshot = await call('background-base', 'snapshot', {tab});
+  assert.equal((await call('background-base', 'click', {tab, uid: uid(snapshot.text, /Continue here/)})).error, false);
+  await assertUserSelection(user);
+  const tabs = JSON.parse((await call('background-base', 'list_tabs')).text).tabs;
+  assert.equal(tabs.length, 2);
+  assert.equal(tabs.find(entry => entry.tab === tab).url, origin + '/second?same-tab');
+});
+
+test('background agent emulates page focus without selecting Chrome tabs and releases it on disconnect', async () => {
+  const user = await selectedUserTab(origin + '/plain?emulation-personal');
+  await open('background-emulation', '/entry?emulation');
+  const page = await attachPage('/entry?emulation');
+  assert.deepEqual(await evaluate(page, '({visibility:document.visibilityState,focused:document.hasFocus()})'), {visibility: 'visible', focused: true});
+  await assertUserSelection(user);
+  assert.equal((await call('background-emulation', 'disconnect')).error, false);
+  await until(() => evaluate(page, 'document.visibilityState==="hidden" && !document.hasFocus()'), 'Disconnect restores actual page visibility and focus');
+  await assertUserSelection(user);
+});
+
+for (const [path, label] of [['/emptyTarget', /Open reference/], ['/cardLink', /button "Open card"/]]) {
+  test('background agent opens the actual blank link under ' + path + ' without selecting it', async () => {
+    const user = await selectedUserTab(origin + '/plain?native-personal=' + path.slice(1));
+    const session = 'background-' + path.slice(1);
+    const {tab, text} = await open(session, path);
+    const result = await call(session, 'click', {tab, uid: uid(text, label)});
+    assert.equal(result.error, false, result.text);
+    await until(async () => JSON.parse((await call(session, 'list_tabs')).text).tabs.length === 2, 'Native link opens in an owned tab');
+    await assertUserSelection(user);
+    await call(session, 'disconnect');
+  });
+}
 
 test('fill rejects a page-rejected value before submitting the form', async () => {
   const {tab, text} = await open('rejected-fill', '/rejected');
@@ -250,6 +311,74 @@ test('select_option rejects a value reverted by the page', async () => {
   assert.equal(result.error, true, 'A reverted option must not be reported as selected');
 });
 
+test('select_option accepts a retained value when the page reorders options', async () => {
+  const {tab, text} = await open('reordered-select', '/reorderedSelect');
+  const result = await call('reordered-select', 'select_option', {tab, uid: uid(text, /combobox "Colour"/), value: 'Green'});
+  assert.equal(result.error, false, result.text);
+  assert.equal(await evaluate(await attachPage('/reorderedSelect'), 'colour.value'), 'green');
+});
+
+test('select_option rejects a value rewritten during selection events', async () => {
+  const {tab, text} = await open('rewritten-select', '/rewrittenSelect');
+  const result = await call('rewritten-select', 'select_option', {tab, uid: uid(text, /combobox "Colour"/), value: 'Green'});
+  assert.equal(await evaluate(await attachPage('/rewrittenSelect'), 'colour.value'), 'blue');
+  assert.equal(result.error, true);
+});
+
+test('select_option chooses the requested label when option values are duplicated', async () => {
+  const {tab, text} = await open('duplicate-select', '/duplicateSelect');
+  const result = await call('duplicate-select', 'select_option', {tab, uid: uid(text, /combobox "Colour"/), value: 'Green'});
+  assert.equal(result.error, false, result.text);
+  assert.equal(await evaluate(await attachPage('/duplicateSelect'), 'colour.selectedOptions[0].label'), 'Green');
+});
+
+test('select_option rejects a reverted label even if its value is unchanged', async () => {
+  const {tab, text} = await open('reverted-duplicate', '/revertedDuplicateSelect');
+  const result = await call('reverted-duplicate', 'select_option', {tab, uid: uid(text, /combobox "Colour"/), value: 'Green'});
+  assert.equal(await evaluate(await attachPage('/revertedDuplicateSelect'), 'colour.selectedOptions[0].label'), 'Red');
+  assert.equal(result.error, true);
+});
+
+test('select_option by value accepts a retained value with an updated display label', async () => {
+  const {tab, text} = await open('renamed-select', '/renamedSelect');
+  const result = await call('renamed-select', 'select_option', {tab, uid: uid(text, /combobox "Colour"/), value: 'green'});
+  assert.equal(result.error, false, result.text);
+  assert.equal(await evaluate(await attachPage('/renamedSelect'), 'colour.value'), 'green');
+});
+
+test('fill can retain a value after blur but never submits through another focused control', async () => {
+  const {tab, text} = await open('lost-focus-fill', '/lostFocus');
+  const field = uid(text, /textbox "Query"/), page = await attachPage('/lostFocus');
+  assert.equal((await call('lost-focus-fill', 'fill', {tab, uid: field, value: 'bisect'})).error, false);
+  assert.equal(await evaluate(page, 'query.value'), 'bisect');
+  const result = await call('lost-focus-fill', 'fill', {tab, uid: field, value: 'bisect', submit: true});
+  assert.equal(result.error, true);
+  assert.deepEqual(await evaluate(page, 'submissions'), []);
+  assert.equal(await evaluate(page, 'otherActions'), 0);
+});
+
+test('fill verification does not reclaim focus from another control after editable input', async () => {
+  const {tab, text} = await open('editable-blur', '/lostEditableFocus');
+  const result = await call('editable-blur', 'fill', {tab, uid: uid(text, /textbox "Draft"/), value: 'x'});
+  assert.equal(result.error, false, result.text);
+  const observed = await evaluate(await attachPage('/lostEditableFocus'), '({text:editor.textContent,active:document.activeElement.id})');
+  assert.deepEqual(observed, {text: 'x', active: 'other'});
+});
+
+test('fill never submits through a nested control that takes editing-host focus', async () => {
+  const {tab, text} = await open('nested-editable', '/nestedEditableFocus');
+  const result = await call('nested-editable', 'fill', {tab, uid: uid(text, /textbox "Draft"/), value: 'bisect', submit: true});
+  assert.equal(result.error, true);
+  assert.equal(await evaluate(await attachPage('/nestedEditableFocus'), 'otherActions'), 0);
+});
+
+test('fill observes caret-change handlers before deciding whether Enter is safe', async () => {
+  const {tab, text} = await open('observed-caret', '/observedCaret');
+  const result = await call('observed-caret', 'fill', {tab, uid: uid(text, /textbox "Draft"/), value: 'tail\n', submit: true});
+  assert.equal(result.error, true);
+  assert.equal(await evaluate(await attachPage('/observedCaret'), 'otherActions'), 0);
+});
+
 test('fill verifies normal inputs, multiline textarea and editable text without changing Enter submission', async () => {
   const {tab, text} = await open('verified-fill', '/entry?verified');
   const input = uid(text, /textbox "Query"/), notes = uid(text, /textbox "Notes"/), editor = uid(text, /textbox "Draft"/);
@@ -263,6 +392,10 @@ test('fill verifies normal inputs, multiline textarea and editable text without 
   assert.equal(await evaluate(page, 'notes.value'), 'one\ntwo\n');
   assert.equal((await call('verified-fill', 'fill', {tab, uid: editor, value: 'one\ntwo'})).error, false);
   assert.equal(await evaluate(page, 'editor.innerText'), 'one\ntwo');
+  assert.equal((await call('verified-fill', 'fill', {tab, uid: editor, value: 'tail\n'})).error, false);
+  assert.equal(await evaluate(page, 'editor.innerText'), 'tail\n\n');
+  assert.equal((await call('verified-fill', 'press_key', {tab, key: 'x'})).error, false);
+  assert.equal(await evaluate(page, 'editor.innerText'), 'tail\nx');
   const submitted = await call('verified-fill', 'fill', {tab, uid: input, value: 'bisect', submit: true});
   assert.equal(submitted.error, false, submitted.text);
   assert.deepEqual(await evaluate(page, 'submissions'), ['bisect']);
@@ -486,6 +619,7 @@ const measure = data => `(async () => {
 for (const name of ['white', 'black']) {
   test('the control overlay is monochrome and visible on a ' + name + ' page', async () => {
     const {tab, text} = await open('overlay-' + name, '/' + name);
+    await sw('chrome.tabs.query({}).then(tabs=>chrome.tabs.update(tabs.find(tab=>tab.url===' + JSON.stringify(origin + '/' + name) + ').id,{active:true}))');
     const clicked = await call('overlay-' + name, 'click', {tab, uid: uid(text, /Target/)});
     assert.equal(clicked.error, false, clicked.text);
     const page = await attachPage('/' + name);
