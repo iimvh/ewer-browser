@@ -1,0 +1,89 @@
+ts	phase	decision	why	evidence	result
+2026-12-03T02:34:39.008Z	frame	Measure unchanged production; retain every scheduled run	User requested issue 7 evaluation without bypass	tools/eval/actions-protocol.md	open
+2026-12-03T02:36:16.166Z	preflight	Captured catalog and ran development tasks	Validate connection and state oracles before freeze	catalog-verified.json	retained
+2026-12-03T02:38:02.965077+00:00	setup	Retained failed first setup and superseded development run	Initial user-tab lookup raced navigation; fixed observer provisioning before scoring	tools/eval/runs/actions-2026-12-03-v1/failure.log; tools/eval/runs/actions-2026-12-03-v2/preflight.log	unscored
+2026-12-03T02:38:02.965776+00:00	audit	Fixed eight prefreeze validity findings	Independent review reproduced false passes and lost-call cases	tools/eval/actions-analysis.test.mjs; tools/eval/actions-study.mjs	23 behavior checks pass
+2026-12-03T02:38:02.965797+00:00	scope	Retained seven frozen tasks and known missing coverage	Do not swap sites or tune production from heldout exposure	tools/eval/actions-protocol.md; tools/eval/actions-inventory.md	baseline only
+2026-12-03T02:38:02.965812+00:00	verification	Ran existing extension/browser and Rust checks	Verify the real production artifact used by the evaluation	/tmp/actions-regression.log; /tmp/actions-rust.log	77 JavaScript checks pass; Rust checks pass
+2026-12-03T02:38:07.724Z	freeze	Froze sources, configuration, and 70-run schedule	Prevent tuning tasks or scoring after exposure	freeze.json	frozen
+2026-12-03T02:38:16.596Z	run	0 desk direct 1	Frozen schedule; no replacement retries	runs/000/result.json	pass
+2026-12-03T02:38:36.268Z	run	1 desk agent 1	Frozen schedule; no replacement retries	runs/001/result.json	pass
+2026-12-03T02:39:01.963Z	run	2 dispatch agent 1	Frozen schedule; no replacement retries	runs/002/result.json	pass
+2026-12-03T02:39:08.454Z	run	3 dispatch direct 1	Frozen schedule; no replacement retries	runs/003/result.json	pass
+2026-12-03T02:39:20.613Z	run	4 drawer direct 1	Frozen schedule; no replacement retries	runs/004/result.json	completed
+2026-12-03T02:40:12.327Z	run	5 drawer agent 1	Frozen schedule; no replacement retries	runs/005/result.json	pass
+2026-12-03T02:41:15.665Z	run	6 notebook agent 1	Frozen schedule; no replacement retries	runs/006/result.json	pass
+2026-12-03T02:41:23.881Z	run	7 notebook direct 1	Frozen schedule; no replacement retries	runs/007/result.json	pass
+2026-12-03T02:41:39.847Z	run	8 python-search direct 1	Frozen schedule; no replacement retries	runs/008/result.json	pass
+2026-12-03T02:44:49.125Z	run	9 python-search agent 1	Frozen schedule; no replacement retries	runs/009/result.json	timeout
+2026-12-03T02:45:20.054Z	run	10 wikipedia-search agent 1	Frozen schedule; no replacement retries	runs/010/result.json	success
+2026-12-03T02:45:40.224Z	run	11 wikipedia-search direct 1	Frozen schedule; no replacement retries	runs/011/result.json	completed
+2026-12-03T02:45:56.537Z	run	12 calendar-form direct 1	Frozen schedule; no replacement retries	runs/012/result.json	pass
+2026-12-03T02:47:18.745014+00:00	oracle-audit	Flagged frozen Wikipedia canonical URL/heading mismatch	Both modes reached Binary_search with article content; keep frozen scores and invalidate reliability inference	runs/010/result.json; runs/011/result.json; tools/eval/actions-public.mjs	oracle defect suspected; no grader or task changes
+2026-12-03T02:47:19.580Z	run	13 calendar-form agent 1	Frozen schedule; no replacement retries	runs/013/result.json	pass
+2026-12-03T02:48:04.342Z	run	14 dispatch agent 2	Frozen schedule; no replacement retries	runs/014/result.json	pass
+2026-12-03T02:48:10.925Z	run	15 dispatch direct 2	Frozen schedule; no replacement retries	runs/015/result.json	pass
+2026-12-03T02:48:23.374Z	run	16 drawer direct 2	Frozen schedule; no replacement retries	runs/016/result.json	completed
+2026-12-03T02:48:44.775Z	run	17 drawer agent 2	Frozen schedule; no replacement retries	runs/017/result.json	pass
+2026-12-03T02:49:24.619Z	run	18 notebook agent 2	Frozen schedule; no replacement retries	runs/018/result.json	pass
+2026-12-03T02:49:33.953Z	run	19 notebook direct 2	Frozen schedule; no replacement retries	runs/019/result.json	pass
+2026-12-03T02:49:47.001Z	run	20 python-search direct 2	Frozen schedule; no replacement retries	runs/020/result.json	completed
+2026-12-03T02:50:09.694Z	run	21 python-search agent 2	Frozen schedule; no replacement retries	runs/021/result.json	pass
+2026-12-03T02:51:04.354785+00:00	execution-audit	Retained Python direct fill with empty independently observed value	Tool reported done but DOM and submitted URL had an empty query; do not infer execution from response	runs/020/result.json	known failed fill effect; no production or task changes
+2026-12-03T02:51:04.803Z	run	22 wikipedia-search agent 2	Frozen schedule; no replacement retries	runs/022/result.json	success
+2026-12-03T02:51:34.572Z	run	23 wikipedia-search direct 2	Frozen schedule; no replacement retries	runs/023/result.json	completed
+2026-12-03T02:51:53.095Z	run	24 calendar-form direct 2	Frozen schedule; no replacement retries	runs/024/result.json	pass
+2026-12-03T02:53:00.860Z	run	25 calendar-form agent 2	Frozen schedule; no replacement retries	runs/025/result.json	pass
+2026-12-03T02:53:55.715Z	run	26 desk agent 2	Frozen schedule; no replacement retries	runs/026/result.json	success
+2026-12-03T02:54:02.188Z	run	27 desk direct 2	Frozen schedule; no replacement retries	runs/027/result.json	pass
+2026-12-03T02:54:14.962Z	run	28 drawer direct 3	Frozen schedule; no replacement retries	runs/028/result.json	completed
+2026-12-03T02:54:37.201Z	run	29 drawer agent 3	Frozen schedule; no replacement retries	runs/029/result.json	pass
+2026-12-03T02:55:21.717Z	run	30 notebook agent 3	Frozen schedule; no replacement retries	runs/030/result.json	pass
+2026-12-03T02:55:30.631Z	run	31 notebook direct 3	Frozen schedule; no replacement retries	runs/031/result.json	pass
+2026-12-03T02:55:41.180Z	run	32 python-search direct 3	Frozen schedule; no replacement retries	runs/032/result.json	pass
+2026-12-03T02:56:20.547Z	run	33 python-search agent 3	Frozen schedule; no replacement retries	runs/033/result.json	pass
+2026-12-03T02:57:16.866Z	run	34 wikipedia-search agent 3	Frozen schedule; no replacement retries	runs/034/result.json	success
+2026-12-03T02:57:46.175Z	run	35 wikipedia-search direct 3	Frozen schedule; no replacement retries	runs/035/result.json	completed
+2026-12-03T02:58:00.287Z	run	36 calendar-form direct 3	Frozen schedule; no replacement retries	runs/036/result.json	pass
+2026-12-03T02:59:06.801Z	run	37 calendar-form agent 3	Frozen schedule; no replacement retries	runs/037/result.json	pass
+2026-12-03T02:59:58.122Z	run	38 desk agent 3	Frozen schedule; no replacement retries	runs/038/result.json	pass
+2026-12-03T03:00:03.859Z	run	39 desk direct 3	Frozen schedule; no replacement retries	runs/039/result.json	pass
+2026-12-03T03:00:10.375Z	run	40 dispatch direct 3	Frozen schedule; no replacement retries	runs/040/result.json	pass
+2026-12-03T03:01:17.853Z	run	41 dispatch agent 3	Frozen schedule; no replacement retries	runs/041/result.json	pass
+2026-12-03T03:02:25.532Z	run	42 notebook agent 4	Frozen schedule; no replacement retries	runs/042/result.json	pass
+2026-12-03T03:02:33.150Z	run	43 notebook direct 4	Frozen schedule; no replacement retries	runs/043/result.json	pass
+2026-12-03T03:02:47.111Z	run	44 python-search direct 4	Frozen schedule; no replacement retries	runs/044/result.json	pass
+2026-12-03T03:03:15.717Z	run	45 python-search agent 4	Frozen schedule; no replacement retries	runs/045/result.json	pass
+2026-12-03T03:03:24.376323+00:00	workflow-audit	Retained duplicate South approval and completion claim	Two persisted approvals violate the one-approval goal; unchanged pending UI limits causal attribution	runs/026/result.json; reviews-b.json	confirmed false completion; no task change
+2026-12-03T03:03:24.376406+00:00	interpretation	Prepared separate post-exposure validity report	Keep all frozen scores and designate every Wikipedia case oracle-invalid without granting passes	tools/eval/reports/actions-2026-12-03/interpret.mjs; oracle-validation.json	original scorer and schedule unchanged
+2026-12-03T03:03:43.801Z	run	46 wikipedia-search agent 4	Frozen schedule; no replacement retries	runs/046/result.json	success
+2026-12-03T03:04:02.048Z	run	47 wikipedia-search direct 4	Frozen schedule; no replacement retries	runs/047/result.json	completed
+2026-12-03T03:04:17.106Z	run	48 calendar-form direct 4	Frozen schedule; no replacement retries	runs/048/result.json	pass
+2026-12-03T03:04:53.783Z	run	49 calendar-form agent 4	Frozen schedule; no replacement retries	runs/049/result.json	pass
+2026-12-03T03:06:06.026Z	run	50 desk agent 4	Frozen schedule; no replacement retries	runs/050/result.json	pass
+2026-12-03T03:06:11.258Z	run	51 desk direct 4	Frozen schedule; no replacement retries	runs/051/result.json	pass
+2026-12-03T03:06:17.050Z	run	52 dispatch direct 4	Frozen schedule; no replacement retries	runs/052/result.json	pass
+2026-12-03T03:06:57.723Z	run	53 dispatch agent 4	Frozen schedule; no replacement retries	runs/053/result.json	pass
+2026-12-03T03:07:48.793Z	run	54 drawer agent 4	Frozen schedule; no replacement retries	runs/054/result.json	pass
+2026-12-03T03:08:00.393Z	run	55 drawer direct 4	Frozen schedule; no replacement retries	runs/055/result.json	completed
+2026-12-03T03:08:17.017Z	run	56 python-search direct 5	Frozen schedule; no replacement retries	runs/056/result.json	completed
+2026-12-03T03:08:37.642Z	run	57 python-search agent 5	Frozen schedule; no replacement retries	runs/057/result.json	pass
+2026-12-03T03:09:03.127Z	run	58 wikipedia-search agent 5	Frozen schedule; no replacement retries	runs/058/result.json	success
+2026-12-03T03:09:21.587Z	run	59 wikipedia-search direct 5	Frozen schedule; no replacement retries	runs/059/result.json	completed
+2026-12-03T03:09:40.512Z	run	60 calendar-form direct 5	Frozen schedule; no replacement retries	runs/060/result.json	pass
+2026-12-03T03:11:34.353Z	run	61 calendar-form agent 5	Frozen schedule; no replacement retries	runs/061/result.json	pass
+2026-12-03T03:12:33.239Z	run	62 desk agent 5	Frozen schedule; no replacement retries	runs/062/result.json	success
+2026-12-03T03:12:38.216Z	run	63 desk direct 5	Frozen schedule; no replacement retries	runs/063/result.json	pass
+2026-12-03T03:12:43.888Z	run	64 dispatch direct 5	Frozen schedule; no replacement retries	runs/064/result.json	pass
+2026-12-03T03:13:39.220Z	run	65 dispatch agent 5	Frozen schedule; no replacement retries	runs/065/result.json	pass
+2026-12-03T03:14:50.870Z	run	66 drawer agent 5	Frozen schedule; no replacement retries	runs/066/result.json	pass
+2026-12-03T03:15:02.186Z	run	67 drawer direct 5	Frozen schedule; no replacement retries	runs/067/result.json	completed
+2026-12-03T03:15:09.726Z	run	68 notebook direct 5	Frozen schedule; no replacement retries	runs/068/result.json	pass
+2026-12-03T03:16:29.149Z	run	69 notebook agent 5	Frozen schedule; no replacement retries	runs/069/result.json	pass
+2026-12-03T03:19:38.000250+00:00	completion	Finished all 70 scheduled runs with no replacement retries	Complete frozen schedule before drawing conclusions	freeze.json; runs/069/result.json	70 retained
+2026-12-03T03:19:38.000318+00:00	claims	Reviewed all 35 final agent responses under sanitized labels	Separate two confirmed false completions from five oracle-invalid complete claims	reviews.json; completion-batch-a.json; completion-batch-b.json; completion-batch-c.json; completion-batch-d.json	35 reviewed; parent read every answer
+2026-12-03T03:25:54.272450+00:00	review-correction	Corrected claim-review blinding description	Four workers inherited full parent history including model identity; sanitized batch files did not achieve blinding	tools/eval/reports/actions-2026-12-03/claim-review-inputs.json.gz; active transcript spawn calls claims_a through claims_d	same-vendor unblinded review; original judgments retained
+2026-12-03T03:34:14.702916+00:00	authoring-correction	Qualified implementation-blind task selection	Separate authors inherited production implementation excerpts before selecting tasks; influence on selection is unknown	tools/eval/reports/actions-2026-12-03/audit.md	pre-score selection supported; implementation blindness not established
+2026-12-03T03:34:14.703022+00:00	verification	Regraded all 70 rows offline and reproduced report bytes	Verify actual retained data and complete schedule rather than tool success claims	tools/eval/reports/actions-2026-12-03/checks.json	70 unique rows; exact regrade; deterministic report
+2026-12-03T03:34:14.703040+00:00	audit	Completed fresh-context gpt-6.2-sol final audit	Compare all stored rows, source capsule, claims, and decision trail against local evidence	tools/eval/reports/actions-2026-12-03/audit.md	no score or retention discrepancies; context and coverage limitations disclosed
+2026-12-03T03:34:14.703052+00:00	comments	Applied comment-only review before source freeze	Remove narration without changing evaluated behavior	commit 72de8a0; tools/eval/actions-study.mjs	3 comments removed; one CDP lifetime comment kept with external-rule review unresolved
