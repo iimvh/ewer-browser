@@ -98,6 +98,40 @@ impl Tab {
         Ok(())
     }
 
+    /// Elements that answer to clicks through listeners, keyed by backend node id with their gestures.
+    /// Any failure leaves the outline without them rather than without a page.
+    fn listener_targets(&self) -> HashMap<i64, String> {
+        let mut found = HashMap::new();
+        let Ok(reply) = self.command(
+            "Runtime.evaluate",
+            json!({"expression":scripts::LISTENERS,"includeCommandLineAPI":true,"returnByValue":false,"silent":true}),
+        ) else {
+            return found;
+        };
+        let Some(array) = reply["result"]["objectId"].as_str() else { return found };
+        let kinds = self
+            .command(
+                "Runtime.callFunctionOn",
+                json!({"objectId":array,"functionDeclaration":"function(){return JSON.stringify(this.kinds||[])}","returnByValue":true}),
+            )
+            .ok()
+            .and_then(|r| r["result"]["value"].as_str().and_then(|s| serde_json::from_str::<Vec<String>>(s).ok()))
+            .unwrap_or_default();
+        if let Ok(properties) = self.command("Runtime.getProperties", json!({"objectId":array,"ownProperties":true})) {
+            for property in properties["result"].as_array().into_iter().flatten() {
+                let Some(index) = property["name"].as_str().and_then(|n| n.parse::<usize>().ok()) else { continue };
+                let Some(object) = property["value"]["objectId"].as_str() else { continue };
+                if let Ok(described) = self.command("DOM.describeNode", json!({"objectId":object})) {
+                    if let (Some(id), Some(kind)) = (described["node"]["backendNodeId"].as_i64(), kinds.get(index)) {
+                        found.insert(id, kind.clone());
+                    }
+                }
+            }
+        }
+        let _ = self.command("Runtime.releaseObject", json!({"objectId":array}));
+        found
+    }
+
     /// One DOM snapshot per outline build: element tops for the budget, and pointer roots
     /// (cursor:pointer under a parent without it) mapped to a label.
     fn page_layout(&self) -> Res<Layout> {
@@ -111,7 +145,7 @@ impl Tab {
         let (nodes, layout) = (&doc["nodes"], &doc["layout"]);
         let ints = |v: &Value| -> Vec<i64> { v.as_array().map(|a| a.iter().map(|x| x.as_i64().unwrap_or(-1)).collect()).unwrap_or_default() };
         let (backend, kinds, parents) = (ints(&nodes["backendNodeId"]), ints(&nodes["nodeType"]), ints(&nodes["parentIndex"]));
-        let mut out = Layout::default();
+        let mut out = Layout { gestures: self.listener_targets(), ..Layout::default() };
         let mut boxed: HashMap<usize, usize> = HashMap::new();
         for (i, node) in ints(&layout["nodeIndex"]).iter().enumerate() {
             let b = &layout["bounds"][i];
@@ -124,12 +158,13 @@ impl Tab {
         }
         let style = |node: usize, k: usize| boxed.get(&node).map(|i| text(&layout["styles"][*i][k])).unwrap_or("");
         let pointer = |node: i64| node >= 0 && style(node as usize, 0) == "pointer";
+        let listens = |node: usize| backend.get(node).is_some_and(|b| out.gestures.contains_key(b));
         // Nodes come in document order, so a parent's owning root is known before its children.
         let mut owner: Vec<Option<usize>> = vec![None; parents.len()];
         let mut contents: HashMap<usize, String> = HashMap::new();
         let mut order: Vec<usize> = Vec::new();
         for (node, &parent) in parents.iter().enumerate() {
-            if kinds[node] == 1 && pointer(node as i64) && !pointer(parent) {
+            if kinds[node] == 1 && ((pointer(node as i64) && !pointer(parent)) || listens(node)) {
                 owner[node] = Some(node);
                 contents.insert(node, String::new());
                 order.push(node);
@@ -157,7 +192,13 @@ impl Tab {
                 .find(|s| !s.is_empty())
                 .unwrap_or_else(|| {
                     let content = clean(&contents[&node], 160);
-                    if content.is_empty() { colour } else { content }
+                    if !content.is_empty() {
+                        content
+                    } else if let Some(near) = nearby_text(node, &parents, &kinds, &boxed, &nodes["nodeValue"], &strings) {
+                        near
+                    } else {
+                        colour
+                    }
                 });
             out.pointers.insert(backend[node], label);
         }
@@ -268,4 +309,41 @@ mod tests {
         assert_eq!(parse_colour("rgba(1, 2, 3, 0)"), "");
         assert_eq!(parse_colour("transparent"), "");
     }
+}
+
+/// The text of the closest enclosing element that has any, for a control with no label of its own,
+/// such as an icon button in a table row. Looks up at most three levels and gives at most 60 characters.
+fn nearby_text(
+    node: usize,
+    parents: &[i64],
+    kinds: &[i64],
+    boxed: &HashMap<usize, usize>,
+    values: &Value,
+    strings: &[&str],
+) -> Option<String> {
+    let text = |i: usize| values[i].as_i64().filter(|v| *v >= 0).and_then(|v| strings.get(v as usize).copied()).unwrap_or("");
+    let mut up = usize::try_from(parents[node]).ok()?;
+    for _ in 0..3 {
+        // Nodes are in document order, so a subtree is the run of nodes that descend from `up`.
+        let mut words = String::new();
+        for i in up + 1..parents.len() {
+            let mut at = i as i64;
+            while at > up as i64 {
+                at = parents[at as usize];
+            }
+            if at != up as i64 {
+                break;
+            }
+            if kinds[i] == 3 && boxed.contains_key(&i) {
+                words.push(' ');
+                words.push_str(text(i));
+            }
+        }
+        let words = clean(&words, 60);
+        if !words.is_empty() {
+            return Some(words);
+        }
+        up = usize::try_from(parents[up]).ok()?;
+    }
+    None
 }

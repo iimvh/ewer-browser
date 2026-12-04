@@ -50,7 +50,7 @@ impl Tab {
     }
 
     /// Label the pointer where an action has no target of its own (keys, scrolling).
-    fn caption(&self, label: &str) {
+    pub(crate) fn caption(&self, label: &str) {
         let at = self.evaluate(scripts::CURSOR_POSITION, &[]).ok();
         if let Some(p) = at {
             let _ = self.evaluate(scripts::DRAW_POINTER, &[p["x"].clone(), p["y"].clone(), json!({"caption":label})]);
@@ -165,8 +165,13 @@ impl Tab {
         let mut expected = Value::Null;
         match name {
             "click" | "upload_file" => {
-                mouse("mousePressed", json!({"button":"left","buttons":1,"clickCount":1}))?;
-                mouse("mouseReleased", json!({"button":"left","buttons":0,"clickCount":1}))?;
+                // A double click is two clicks, the second one counted as such, like a real mouse sends it.
+                let right = name == "click" && args["button"] == "right";
+                let (button, held) = if right { ("right", 2) } else { ("left", 1) };
+                for count in 1..=if name == "click" && args["double"] == true { 2 } else { 1 } {
+                    mouse("mousePressed", json!({"button":button,"buttons":held,"clickCount":count}))?;
+                    mouse("mouseReleased", json!({"button":button,"buttons":0,"clickCount":count}))?;
+                }
             }
             "fill" => {
                 let value = args["value"].as_str().unwrap_or("");
@@ -372,6 +377,7 @@ impl Tab {
                 text(self.report(&format!("Pressed {key}."), false)?)
             }
             "scroll" => text(self.scroll(args)?),
+            "collect" => text(self.collect(args)?),
             "screenshot" => {
                 let reply = self.command("Page.captureScreenshot", json!({"format":"jpeg","quality":80,"captureBeyondViewport":false}))?;
                 let data = reply["data"].as_str().unwrap_or("").to_owned();

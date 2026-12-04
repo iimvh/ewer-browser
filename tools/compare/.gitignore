@@ -1,0 +1,3 @@
+# Per-run transcripts hold screenshots. The rows, logs and tables are kept.
+runs/*/*.json
+!runs/*/rows.json

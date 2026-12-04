@@ -21,6 +21,7 @@ script!(REMOVE_OVERLAYS, "remove_overlays.js");
 script!(CURSOR_POSITION, "cursor_position.js");
 script!(MUTATION_AGE, "mutation_age.js");
 script!(HARVEST, "harvest.js");
+script!(LISTENERS, "listeners.js");
 
 pub const READY: &str = "()=>document.readyState!=='loading'";
 pub const LOAD_STATE: &str =

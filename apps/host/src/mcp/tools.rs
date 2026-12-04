@@ -50,9 +50,9 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "click",
-        description: "Move the visible cursor to an element and click it. Waits for any navigation or update, then reports what changed.",
+        description: "Move the visible cursor to an element and click it. Waits for any navigation or update, then reports what changed. Set `double` for a double click: an element marked \"double-click only\" in the snapshot needs it, and a row that opens on a double click does nothing for a single one. Set `button` to \"right\" for a context menu.",
         required: &["tab", "uid"],
-        optional: &[],
+        optional: &["double", "button"],
     },
     Tool {
         name: "hover",
@@ -121,7 +121,8 @@ fn schema(field: &str) -> Value {
         "pixels" => json!({"type":"integer","minimum":-5000,"maximum":5000}),
         "uid" => json!({"type":"string","description":"Element uid from a snapshot, without brackets, e.g. e42"}),
         "tab" => json!({"type":"string","description":"Tab handle returned by open_tab"}),
-        "submit" => json!({"type":"boolean"}),
+        "submit" | "double" => json!({"type":"boolean"}),
+        "button" => json!({"type":"string","enum":["left","right"]}),
         "min" | "max" => json!({"type":"number"}),
         "max_pages" => json!({"type":"integer","minimum":1,"maximum":50}),
         "find" => json!({"type":"string","description":"Text to search for"}),
@@ -167,7 +168,8 @@ fn http_url(s: &str) -> bool {
 fn valid(tool: &str, field: &str, value: &Value) -> bool {
     match field {
         "pixels" => value.as_i64().is_some_and(|i| (-5000..=5000).contains(&i)),
-        "submit" | "multiple" => value.is_boolean(),
+        "submit" | "multiple" | "double" => value.is_boolean(),
+        "button" => matches!(value.as_str(), Some("left" | "right")),
         "min" | "max" => value.is_number(),
         "max_pages" => value.as_i64().is_some_and(|i| (1..=50).contains(&i)),
         "question" => value.as_str().is_some_and(|s| !s.trim().is_empty() && s.len() <= 2000),

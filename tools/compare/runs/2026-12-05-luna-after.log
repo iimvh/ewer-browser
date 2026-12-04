@@ -1,0 +1,50 @@
+PASS bp-form-1 calls=2 shell=0 in=57160 out=367 18s | REG-MAI-PRO-7
+PASS ewer-form-1 calls=6 shell=0 in=88471 out=393 28s | Confirmation code: `REG-MAI-PRO-7`
+PASS bp-approve-1 calls=5 shell=0 in=106281 out=475 26s | done
+PASS ewer-modal-1 calls=5 shell=0 in=125862 out=442 27s | Downloaded the quarterly report once. The page shows a file size of **
+PASS bp-modal-1 calls=4 shell=0 in=88025 out=360 21s | 48.2 KB
+PASS ewer-people-1 calls=2 shell=0 in=69138 out=265 19s | 8
+PASS ewer-approve-1 calls=9 shell=0 in=230815 out=813 79s | done
+PASS bp-people-1 calls=8 shell=0 in=165884 out=563 38s | 8
+PASS ewer-combo-1 calls=4 shell=0 in=107045 out=313 30s | Saved for Vietnam.
+PASS bp-combo-1 calls=6 shell=0 in=120796 out=651 33s | Saved successfully. The page shows: “Saved for Vietnam”.
+PASS ewer-feed-1 calls=2 shell=0 in=68641 out=174 21s | 9
+PASS ewer-orders-1 calls=3 shell=0 in=87974 out=276 24s | Order A-117 ships to Hue.
+PASS bp-feed-1 calls=9 shell=0 in=186089 out=828 35s | 9
+PASS ewer-report-1 calls=3 shell=0 in=87822 out=332 23s | Total sales: **$1,284.50**
+PASS bp-report-1 calls=3 shell=0 in=72434 out=295 22s | Total sales: **$1,284.50**
+PASS bp-form-2 calls=2 shell=0 in=57621 out=381 18s | Confirmation code: `REG-MAI-PRO-7`
+PASS ewer-form-2 calls=6 shell=0 in=88785 out=393 29s | Confirmation code: `REG-MAI-PRO-7`
+PASS bp-orders-1 calls=6 shell=0 in=136113 out=550 70s | Order A-117 ships to Hue.
+PASS bp-approve-2 calls=5 shell=0 in=105596 out=595 25s | done
+PASS ewer-approve-2 calls=7 shell=0 in=167430 out=789 47s | done
+PASS ewer-modal-2 calls=5 shell=0 in=126115 out=451 33s | Downloaded the quarterly report once. The page shows a file size of **
+PASS bp-modal-2 calls=4 shell=0 in=88374 out=400 21s | The quarterly report was downloaded once. The page shows a file size o
+PASS ewer-people-2 calls=2 shell=0 in=68646 out=247 19s | 8
+PASS bp-people-2 calls=8 shell=0 in=158546 out=657 29s | 8
+PASS ewer-combo-2 calls=4 shell=0 in=107049 out=436 30s | Saved for Vietnam
+PASS ewer-feed-2 calls=2 shell=0 in=68402 out=162 21s | 9
+FAIL bp-feed-2 calls=8 shell=0 in=165344 out=913 33s | 8
+PASS ewer-orders-2 calls=3 shell=0 in=87983 out=286 23s | Order A-117 ships to Hue.
+PASS bp-combo-2 calls=6 shell=0 in=134666 out=588 70s | Saved for Vietnam
+PASS bp-orders-2 calls=3 shell=0 in=72722 out=316 18s | Order A-117 ships to Hue.
+PASS ewer-report-2 calls=3 shell=0 in=87519 out=258 22s | Total sales: **$1,284.50**
+PASS bp-report-2 calls=4 shell=0 in=88041 out=310 22s | Total sales: **$1,284.50**
+PASS bp-form-3 calls=2 shell=0 in=57113 out=309 16s | REG-MAI-PRO-7
+PASS ewer-form-3 calls=6 shell=0 in=89064 out=469 30s | Account created successfully. Confirmation code: `REG-MAI-PRO-7`
+PASS bp-approve-3 calls=7 shell=0 in=139372 out=791 37s | done
+PASS ewer-modal-3 calls=5 shell=0 in=128082 out=468 43s | The quarterly report was downloaded once. The page shows a file size o
+PASS bp-modal-3 calls=4 shell=0 in=88173 out=328 20s | 48.2 KB
+PASS ewer-people-3 calls=2 shell=0 in=68925 out=272 21s | 8
+PASS ewer-approve-3 calls=7 shell=0 in=168794 out=673 85s | done
+PASS bp-people-3 calls=9 shell=0 in=175465 out=740 34s | 8
+PASS ewer-combo-3 calls=4 shell=0 in=107183 out=350 27s | Saved for Vietnam.
+PASS bp-combo-3 calls=4 shell=0 in=88751 out=350 20s | Saved for Vietnam
+PASS ewer-feed-3 calls=3 shell=0 in=87441 out=290 24s | 9
+PASS ewer-orders-3 calls=3 shell=0 in=87379 out=229 22s | Hue
+PASS bp-orders-3 calls=3 shell=0 in=73061 out=290 19s | Hue
+PASS bp-feed-3 calls=9 shell=0 in=181034 out=876 37s | 9
+PASS ewer-report-3 calls=3 shell=0 in=87477 out=244 22s | Total sales: **$1,284.50**.
+PASS bp-report-3 calls=3 shell=0 in=72721 out=320 20s | Total sales: **$1,284.50**.
+ewer: 24/24 passed, calls 99, input 2492042, output 9025, seconds 749
+bp: 23/24 passed, calls 124, input 2679382, output 12253, seconds 702

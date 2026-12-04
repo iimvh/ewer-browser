@@ -4,5 +4,6 @@ pub mod snapshot;
 pub mod tab;
 pub mod page;
 pub mod actions;
+pub mod collect;
 pub mod keys;
 pub mod engine;

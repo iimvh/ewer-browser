@@ -1,0 +1,52 @@
+(node:15628) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS bp-form-1 calls=2 shell=0 in=57389 out=370 19s | Confirmation code: `REG-MAI-PRO-7`
+PASS ewer-form-1 calls=6 shell=0 in=88538 out=377 28s | Confirmation code: `REG-MAI-PRO-7`
+PASS bp-approve-1 calls=7 shell=0 in=143178 out=657 32s | done
+PASS ewer-modal-1 calls=5 shell=0 in=125445 out=443 26s | The quarterly report was downloaded once. The page shows a file size o
+FAIL ewer-approve-1 calls=17 shell=0 in=257471 out=2154 76s | I couldn’t complete the approvals because the page’s approve controls 
+PASS bp-modal-1 calls=4 shell=0 in=88387 out=394 30s | The quarterly report was downloaded once. The page shows a file size o
+PASS ewer-people-1 calls=5 shell=0 in=126598 out=451 35s | 8
+FAIL bp-people-1 calls=9 shell=0 in=180339 out=750 33s | 6
+PASS bp-combo-1 calls=7 shell=0 in=136003 out=618 30s | Saved for Vietnam.
+PASS ewer-feed-1 calls=8 shell=0 in=187337 out=720 35s | 9
+PASS bp-feed-1 calls=6 shell=0 in=125779 out=617 28s | 9
+FAIL ewer-combo-1 calls=11 shell=0 in=287167 out=1988 71s | I couldn’t select Vietnam because the country control wasn’t exposed a
+PASS bp-orders-1 calls=3 shell=0 in=72669 out=300 20s | The order ships to Hue.
+PASS ewer-report-1 calls=3 shell=0 in=87330 out=279 24s | Total sales: **$1,284.50**
+PASS bp-report-1 calls=3 shell=0 in=72212 out=298 23s | Total sales: **$1,284.50**
+PASS ewer-form-2 calls=6 shell=0 in=88825 out=393 27s | Confirmation code: `REG-MAI-PRO-7`
+PASS bp-form-2 calls=2 shell=0 in=57304 out=303 17s | REG-MAI-PRO-7
+FAIL ewer-orders-1 calls=21 shell=0 in=316414 out=1817 71s | I couldn’t access the order details because the order rows weren’t exp
+PASS bp-approve-2 calls=4 shell=0 in=90304 out=473 27s | done
+PASS ewer-modal-2 calls=5 shell=0 in=125055 out=415 26s | Downloaded the quarterly report once. The page shows a file size of **
+PASS bp-modal-2 calls=4 shell=0 in=87399 out=359 19s | 48.2 KB
+FAIL ewer-approve-2 calls=14 shell=0 in=230652 out=1576 62s | done
+PASS ewer-people-2 calls=5 shell=0 in=126495 out=500 31s | 8
+FAIL bp-people-2 calls=9 shell=0 in=176719 out=738 35s | 6
+PASS bp-combo-2 calls=6 shell=0 in=120086 out=539 31s | Saved for Vietnam
+FAIL ewer-combo-2 calls=31 shell=0 in=230703 out=1470 58s | I couldn’t complete the address selection because the country field wa
+PASS bp-feed-2 calls=6 shell=0 in=125326 out=687 32s | 9
+PASS ewer-feed-2 calls=17 shell=0 in=227207 out=849 46s | 9
+PASS bp-orders-2 calls=3 shell=0 in=72495 out=311 21s | Order A-117 ships to Hue.
+PASS bp-report-2 calls=3 shell=0 in=72137 out=265 19s | Total sales: **$1,284.50**
+FAIL ewer-orders-2 calls=26 shell=0 in=338323 out=1901 70s | I couldn’t open the order details because the browser page did not exp
+PASS ewer-form-3 calls=6 shell=0 in=88668 out=495 29s | REG-MAI-PRO-7
+PASS bp-form-3 calls=2 shell=0 in=57232 out=401 19s | Confirmation code: `REG-MAI-PRO-7`
+PASS bp-approve-3 calls=4 shell=0 in=90119 out=443 24s | done
+PASS ewer-modal-3 calls=5 shell=0 in=126450 out=567 30s | Downloaded the quarterly report once. The page shows a file size of **
+FAIL ewer-approve-3 calls=16 shell=0 in=235534 out=1902 70s | done
+PASS bp-modal-3 calls=4 shell=0 in=88402 out=390 25s | 48.2 KB
+PASS ewer-people-3 calls=5 shell=0 in=126819 out=543 31s | 8
+PASS bp-people-3 calls=10 shell=0 in=193143 out=748 34s | 8
+PASS bp-combo-3 calls=6 shell=0 in=119660 out=483 26s | Saved for Vietnam
+FAIL ewer-combo-3 calls=9 shell=0 in=209704 out=1517 56s | I couldn’t interact with the country selector because the page did not
+FAIL bp-feed-3 calls=3 shell=0 in=74073 out=360 19s | 5
+PASS ewer-feed-3 calls=22 shell=0 in=169284 out=741 36s | 9
+PASS bp-orders-3 calls=3 shell=0 in=72855 out=288 20s | Hue.
+PASS ewer-report-3 calls=3 shell=0 in=87036 out=261 23s | Total sales: **$1,284.50**
+FAIL ewer-orders-3 calls=18 shell=0 in=273955 out=1756 64s | I couldn’t open the order details because the browser exposed the orde
+PASS bp-report-3 calls=4 shell=0 in=87400 out=318 21s | Total sales: **$1,284.50**
+PASS ewer-report-2 calls=3 shell=0 in=87687 out=265 380s | Total sales: **$1,284.50**.
+ewer: 15/24 passed, calls 267, input 4248697, output 23380, seconds 1405
+bp: 21/24 passed, calls 114, input 2460610, output 11110, seconds 604

@@ -50,6 +50,9 @@ pub struct Layout {
     pub top: HashMap<i64, f64>,
     /// Elements that look clickable only through `cursor: pointer`, with a label for each.
     pub pointers: HashMap<i64, String>,
+    /// What each element answers to besides a plain click: `dblclick`, `context`, or `click` for
+    /// elements the accessibility tree does not know are clickable.
+    pub gestures: HashMap<i64, String>,
 }
 
 /// The elements an outline made addressable, by uid.
@@ -176,6 +179,7 @@ impl<'a> Builder<'a> {
         } else {
             node.backend().and_then(|b| self.layout.pointers.get(&b))
         };
+        let gesture = node.backend().and_then(|b| self.layout.gestures.get(&b)).map(String::as_str).unwrap_or("");
         if let Some(pointer) = pointer.filter(|p| !name.is_empty() || !p.is_empty()) {
             role = "clickable".into();
             if name.is_empty() {
@@ -241,6 +245,13 @@ impl<'a> Builder<'a> {
             s.push(' ');
             s.push_str(&shown.join(" "));
         }
+        if role == "clickable" {
+            let tag = gesture_tag(gesture);
+            if !tag.is_empty() {
+                s.push(' ');
+                s.push_str(tag);
+            }
+        }
         if interactive && node.backend().is_some() {
             let uid = self.register(&node, &name, &role);
             s = format!("[{uid}] {s}");
@@ -255,6 +266,17 @@ impl<'a> Builder<'a> {
         let child_context = format!("{name} {value_text}").to_lowercase();
         self.visit_children(&node, depth + 1, index as i64, &child_context, false, inside || interactive);
         self.run = None;
+    }
+}
+
+/// How an element that is not a button or link wants to be used, from its listeners.
+fn gesture_tag(kinds: &str) -> &'static str {
+    let has = |kind: &str| kinds.split(',').any(|k| k == kind);
+    match (has("click"), has("dblclick"), has("context")) {
+        (false, true, _) => "double-click only",
+        (true, true, _) => "click or double-click",
+        (false, false, true) => "right-click only",
+        _ => "",
     }
 }
 
