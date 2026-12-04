@@ -42,9 +42,51 @@ pub fn data(size: u32) -> IconData {
     IconData { rgba, width: size, height: size }
 }
 
+/// The `.ico` file of the executable: PNG pictures at the sizes Windows asks for.
+#[cfg(test)]
+fn ico() -> Vec<u8> {
+    let pictures: Vec<(u32, Vec<u8>)> = [16u32, 24, 32, 48, 64, 128, 256]
+        .into_iter()
+        .map(|size| {
+            let mut bytes = Vec::new();
+            let mut encoder = png::Encoder::new(&mut bytes, size, size);
+            encoder.set_color(png::ColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            encoder.set_compression(png::Compression::High);
+            encoder.write_header().unwrap().write_image_data(&data(size).rgba).unwrap();
+            (size, bytes)
+        })
+        .collect();
+    let mut file = vec![0, 0, 1, 0];
+    file.extend((pictures.len() as u16).to_le_bytes());
+    let mut offset = 6 + 16 * pictures.len() as u32;
+    for (size, bytes) in &pictures {
+        let side = if *size == 256 { 0 } else { *size as u8 };
+        file.extend([side, side, 0, 0, 1, 0, 32, 0]);
+        file.extend((bytes.len() as u32).to_le_bytes());
+        file.extend(offset.to_le_bytes());
+        offset += bytes.len() as u32;
+    }
+    for (_, bytes) in pictures {
+        file.extend(bytes);
+    }
+    file
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../packaging/windows/ewer.ico");
+
+    /// The file the `.exe` carries. Run `EWER_WRITE_ICON=1 cargo test icon_file` to redraw it.
+    #[test]
+    fn the_icon_file_matches_the_drawing() {
+        if std::env::var_os("EWER_WRITE_ICON").is_some() {
+            std::fs::write(FILE, ico()).unwrap();
+        }
+        assert!(std::fs::read(FILE).expect("packaging/windows/ewer.ico") == ico(), "ewer.ico is out of date");
+    }
 
     #[test]
     fn the_tile_is_rounded_and_the_prompt_is_dark_on_it() {

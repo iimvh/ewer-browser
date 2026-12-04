@@ -106,6 +106,7 @@ fn command_in(program: &Path, directory: &Path) -> Command {
     let mut command = Command::new(program);
     command.current_dir(directory).env("NO_OPEN_BROWSER", "1").env("NO_COLOR", "1")
         .env_remove("EWER_BROWSER_TOKEN");
+    super::detach(&mut command);
     command
 }
 

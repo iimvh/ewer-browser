@@ -1,5 +1,5 @@
 //! The application window: a chat with local agents that drive a browser the app controls.
-mod icon;
+pub mod icon;
 mod library;
 mod markdown;
 pub mod model;

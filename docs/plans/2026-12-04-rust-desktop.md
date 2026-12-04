@@ -51,9 +51,19 @@ Each ends with a build, tests and a commit.
   and MCP servers pages (switches kept per agent and folder, checked four at a time), and the
   window icon (drawn in code). The icon of the `.exe` file itself comes with packaging (5).
   Debug builds read `EWER_BROWSER_PREVIEW=slash|skills|mcp` to open on a screen for screenshots.
-- 5 Packaging: toolchain decided, MSVC for releases, with the C runtime built in (`.cargo/config.toml`)
-  and `lto` in the release profile. The release is 9.1 MB and imports no `vcruntime`, `msvcp` or
-  `ucrt` DLL. Still to do: installer, `.exe` icon, signing, provenance, CI.
+- 5 Packaging: done except what needs the author's accounts. MSVC release with the C runtime built in
+  and `lto` (9.5 MB, no `vcruntime` DLL). The `.exe` has its icon and version details (`build.rs`,
+  `packaging/windows/ewer.ico`, redrawn by `EWER_WRITE_ICON=1 cargo test icon`) and is a window
+  program, so no console opens; `mcp`, `ui` and `--version` still work over pipes and from a terminal.
+  `ewer-browser install` and `uninstall [--purge]` replace the old installer scripts: they copy the
+  program to the user's folders, add the Start menu entry and the Installed apps line (Windows) or a
+  desktop entry and icon (Linux), and write `mcp-config.json`. `packaging/windows/package.ps1` and
+  `packaging/linux/package.sh` make the archives with checksums; the Windows script signs with
+  `EWER_SIGN_PFX` or `EWER_SIGN_THUMBPRINT` (the signing step ran against a throwaway certificate).
+  `.github/workflows/ci.yml` tests and packages both systems, attests provenance on tags and drafts a
+  release. Still needs the author: a code signing certificate (repository secrets
+  `WINDOWS_CERTIFICATE_BASE64` and `WINDOWS_CERTIFICATE_PASSWORD`), and a first CI run on Linux, which
+  only compiles on this machine.
 - 6 to 7: not started.
 
 ## Risks to watch

@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# Build the Linux release archive and its SHA-256 file in target/dist.
+# Build the Linux release archive and its SHA-256 file in target/dist. The archive holds the
+# program, which installs itself with `./ewer-browser install`.
 set -euo pipefail
 source_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-. "$source_dir/deployment.sh"
-find_layout "$source_dir"
-$in_source || die 'Run package.sh from the source tree.'
+root_dir=$(cd "$source_dir/../.." && pwd)
 cd "$root_dir"
-extension_origin "$extension_dir/manifest.json" >/dev/null
-version=$(sed -n 's/^ *"version": *"\([0-9.]*\)".*/\1/p' "$extension_dir/manifest.json")
-[[ $version =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || die 'Invalid extension version.'
+version=$(sed -n 's/^version = "\([0-9][0-9.]*\)".*/\1/p' Cargo.toml | head -n 1)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Cargo.toml has no workspace version.' >&2; exit 1; }
 # Panic messages carry source paths. Replace this computer's folders in them, so the release
 # does not name the account or the project folder. The last matching rule wins.
 cargo_home=${CARGO_HOME:-$HOME/.cargo}
@@ -28,18 +26,14 @@ mkdir -p "$dist"
 stage="$dist/.package-$$"
 trap 'rm -rf -- "$stage"' EXIT
 rm -rf -- "$stage"
-mkdir -p "$stage/payload"
-payload="$stage/payload"
-cp -- "$target_dir/release/ewer-browser" README.md "$source_dir/deployment.sh" "$source_dir/install.sh" \
-    "$source_dir/uninstall.sh" "$payload/"
-cp -R -- "$extension_dir" "$payload/extension"
-chmod -R u=rwX,go=rX "$payload"
-chmod 755 "$payload/ewer-browser" "$payload/install.sh" "$payload/uninstall.sh"
-(cd "$payload" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | tr '\n' '\0' | xargs -0 sha256sum > ../SHA256SUMS.txt)
-mv -- "$stage/SHA256SUMS.txt" "$payload/"
-id=$(sha256sum "$payload/SHA256SUMS.txt" | cut -c1-12)
-name="ewer-browser-linux-x64-$version-$id"
-mv -- "$payload" "$stage/$name"
+name="ewer-browser-linux-x64-$version"
+payload="$stage/$name"
+mkdir -p "$payload"
+cp -- "$target_dir/release/ewer-browser" README.md "$payload/"
+for license in LICENSE LICENSE.txt; do [ -f "$license" ] && cp -- "$license" "$payload/"; done
+chmod 644 "$payload"/*
+chmod 755 "$payload/ewer-browser"
+(cd "$payload" && find . -type f ! -name SHA256SUMS.txt | sed 's|^\./||' | LC_ALL=C sort | tr '\n' '\0' | xargs -0 sha256sum > SHA256SUMS.txt)
 archive="$dist/$name.tar.gz"
 # Fixed order, owners and times, so the same files give the same archive.
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -C "$stage" -cf - "$name" | gzip -n -9 > "$stage/archive"

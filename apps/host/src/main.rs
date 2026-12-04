@@ -1,8 +1,12 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 mod agents;
 mod app;
 mod backend;
 mod bridge;
 mod chat;
+mod console;
+mod install;
 mod mcp;
 mod workspace;
 
@@ -297,6 +301,10 @@ fn upload_path(raw: &Value) -> Result<String> {
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
+    let window = args.is_empty();
+    if !window {
+        console::attach();
+    }
     let result = match args.first().map(String::as_str) {
         Some("mcp") if args.len() == 1 => mcp(),
         Some("--version") if args.len() == 1 => {
@@ -304,11 +312,18 @@ fn main() {
             Ok(())
         }
         Some("ui") if args.len() == 1 => ui_bus(),
+        Some("install") if args.len() == 1 => install::install().map(|text| console::say(&text)),
+        Some("uninstall") if args.len() == 1 => install::uninstall(false).map(|text| console::say(&text)),
+        Some("uninstall") if args.len() == 2 && args[1] == "--purge" => install::uninstall(true).map(|text| console::say(&text)),
         None => app::run(),
-        _ => Err("Usage: ewer-browser [mcp | ui | --version]".into()),
+        _ => Err("Usage: ewer-browser [mcp | ui | install | uninstall [--purge] | --version]".into()),
     };
     if let Err(e) = result {
-        eprintln!("{e}");
+        if window {
+            console::fail(&e.to_string());
+        } else {
+            eprintln!("{e}");
+        }
         std::process::exit(1);
     }
 }
