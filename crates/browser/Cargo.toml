@@ -1,0 +1,9 @@
+[package]
+name = "ewer-browser-engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+ewer-cdp = { path = "../cdp" }
+serde_json = "=1.0.154"
