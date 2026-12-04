@@ -1,6 +1,9 @@
 //! The application window: a chat with local agents that drive a browser the app controls.
+mod icon;
+mod library;
 mod markdown;
 pub mod model;
+mod slash;
 pub mod store;
 mod theme;
 mod window;
@@ -17,6 +20,7 @@ pub fn run() -> Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("Ewer Browser")
+            .with_icon(Arc::new(icon::data(256)))
             .with_inner_size([520.0, 760.0])
             .with_min_inner_size([360.0, 480.0]),
         ..Default::default()

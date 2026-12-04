@@ -3,6 +3,7 @@
 use super::model::{Chat, HistoryEntry, Workspace};
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeMap,
     fs,
     path::PathBuf,
     time::{SystemTime, UNIX_EPOCH},
@@ -20,6 +21,9 @@ pub struct Saved {
     pub workspaces: Vec<Workspace>,
     #[serde(default)]
     pub history: Vec<HistoryEntry>,
+    /// Servers the user turned on, with the definition each was turned on with.
+    #[serde(default)]
+    pub mcp_enabled: BTreeMap<String, String>,
 }
 
 pub struct Store {

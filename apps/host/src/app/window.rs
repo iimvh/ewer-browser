@@ -1,10 +1,14 @@
 //! The chat window.
 
+mod sheet;
+
 use super::{
     markdown,
     model::{Message, Model},
+    slash::Suggestion,
     theme,
 };
+use sheet::{Kind, Sheet};
 use crate::backend::Backend;
 use eframe::egui::{self, Align, Color32, Key, Layout, Modifiers, RichText, Sense, Stroke, Ui};
 use serde_json::Value;
@@ -31,13 +35,42 @@ pub struct App {
     picks: HashMap<(usize, String), Vec<String>>,
     folders_open: bool,
     history_open: bool,
+    sheet: Option<Sheet>,
     path_input: String,
     stick: bool,
     focus_input: bool,
+    /// Move the text cursor to the end of the message on the next frame.
+    cursor_to_end: bool,
+    /// The `/` menu: the entry chosen, whether it was closed with Esc, and the text it was made for.
+    slash_index: usize,
+    slash_closed: bool,
+    slash_text: String,
+    slash_scroll: bool,
+    slash_hover: bool,
 }
 
 impl App {
     pub fn new(model: Model, backend: Arc<Backend>, events: Receiver<Value>) -> App {
+        let app = App::blank(model, backend, events);
+        #[cfg(debug_assertions)]
+        let app = app.previewed();
+        app
+    }
+
+    /// Debug builds only: open on a given screen so it can be photographed without clicking.
+    /// `EWER_BROWSER_PREVIEW` is `slash`, `skills` or `mcp`.
+    #[cfg(debug_assertions)]
+    fn previewed(mut self) -> App {
+        match std::env::var("EWER_BROWSER_PREVIEW").as_deref() {
+            Ok("slash") => self.input = "/".into(),
+            Ok("skills") => self.open_sheet(Kind::Skills),
+            Ok("mcp") => self.open_sheet(Kind::Mcp),
+            _ => {}
+        }
+        self
+    }
+
+    fn blank(model: Model, backend: Arc<Backend>, events: Receiver<Value>) -> App {
         App {
             model,
             backend,
@@ -48,9 +81,16 @@ impl App {
             picks: HashMap::new(),
             folders_open: false,
             history_open: false,
+            sheet: None,
             path_input: String::new(),
             stick: true,
             focus_input: true,
+            cursor_to_end: false,
+            slash_index: 0,
+            slash_closed: false,
+            slash_text: String::new(),
+            slash_scroll: false,
+            slash_hover: false,
         }
     }
 
@@ -111,6 +151,14 @@ impl App {
             if ui.add_enabled(!busy, egui::Button::new("Add folder")).clicked() {
                 self.model.pick_workspace();
             }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if ui.button("MCP").clicked() {
+                    self.open_sheet(Kind::Mcp);
+                }
+                if ui.button("Skills").clicked() {
+                    self.open_sheet(Kind::Skills);
+                }
+            });
         });
         if self.folders_open {
             egui::Frame::new().fill(theme::SURFACE).stroke(theme::line()).corner_radius(12).inner_margin(10).show(ui, |ui| {
@@ -411,12 +459,54 @@ impl App {
     }
 
     fn composer(&mut self, ui: &mut Ui) {
-        egui::Frame::new().fill(theme::SURFACE).stroke(theme::line()).corner_radius(16).inner_margin(10).show(ui, |ui| {
+        let shown = egui::Frame::new().fill(theme::SURFACE).stroke(theme::line()).corner_radius(16).inner_margin(10).show(ui, |ui| {
             ui.set_width(ui.available_width());
             let id = egui::Id::NULL.with("composer-input");
             let focused = ui.ctx().memory(|m| m.has_focus(id));
-            let submit = focused && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
             let editable = self.model.agent().is_some_and(|a| a.available);
+            let blocked = !editable || self.model.is_running() || self.model.working();
+            // Typing changes what the menu offers and brings the first choice back.
+            if self.input != self.slash_text {
+                self.slash_text = self.input.clone();
+                self.slash_index = 0;
+                self.slash_closed = false;
+            }
+            if !blocked && self.input.trim_start().starts_with('/') {
+                self.model.ensure_library();
+            }
+            let items = if blocked || self.slash_closed || !(focused || self.slash_hover) {
+                Vec::new()
+            } else {
+                self.model.suggestions(&self.input)
+            };
+            self.slash_index = self.slash_index.min(items.len().saturating_sub(1));
+            let mut chosen = None;
+            if focused && !items.is_empty() {
+                let (up, down, tab, escape) = ui.input_mut(|i| {
+                    (
+                        i.consume_key(Modifiers::NONE, Key::ArrowUp),
+                        i.consume_key(Modifiers::NONE, Key::ArrowDown),
+                        i.consume_key(Modifiers::NONE, Key::Tab),
+                        i.consume_key(Modifiers::NONE, Key::Escape),
+                    )
+                });
+                if up || down {
+                    let len = items.len();
+                    self.slash_index = if up { (self.slash_index + len - 1) % len } else { (self.slash_index + 1) % len };
+                    self.slash_scroll = true;
+                }
+                if escape {
+                    self.slash_closed = true;
+                }
+                if tab {
+                    chosen = Some(self.slash_index);
+                }
+            }
+            let mut submit = focused && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
+            if submit && !items.is_empty() {
+                chosen = Some(self.slash_index);
+                submit = false;
+            }
             let hint = if editable { "Ask the agent…  Type / for commands" } else { "No agent CLI is available" };
             let edit = egui::TextEdit::multiline(&mut self.input)
                 .id(id)
@@ -429,6 +519,13 @@ impl App {
             if self.focus_input {
                 ui.memory_mut(|m| m.request_focus(id));
                 self.focus_input = false;
+            }
+            if std::mem::take(&mut self.cursor_to_end) {
+                if let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id) {
+                    let end = egui::text::CCursor::new(self.input.chars().count());
+                    state.cursor.set_char_range(Some(egui::text::CCursorRange::one(end)));
+                    state.store(ui.ctx(), id);
+                }
             }
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -447,11 +544,103 @@ impl App {
                     }
                 });
             });
+            (items, chosen)
         });
+        let (items, mut chosen) = shown.inner;
+        if let Some(index) = self.slash_menu(ui, shown.response.rect, &items) {
+            chosen = Some(index);
+        }
+        if let Some(item) = chosen.and_then(|i| items.get(i)) {
+            self.apply(item);
+        }
+    }
+
+    /// The `/` menu above the composer. Returns the entry the mouse clicked.
+    fn slash_menu(&mut self, ui: &mut Ui, composer: egui::Rect, items: &[Suggestion]) -> Option<usize> {
+        self.slash_hover = false;
+        if items.is_empty() {
+            return None;
+        }
+        let mut clicked = None;
+        let scroll = std::mem::take(&mut self.slash_scroll);
+        let area = egui::Area::new(egui::Id::NULL.with("slash-menu"))
+            .order(egui::Order::Foreground)
+            .pivot(egui::Align2::LEFT_BOTTOM)
+            .fixed_pos(composer.left_top() - egui::vec2(0.0, 6.0))
+            .show(ui.ctx(), |ui| {
+                egui::Frame::new().fill(theme::SURFACE).stroke(theme::line_strong()).corner_radius(12).inner_margin(6).show(ui, |ui| {
+                    ui.set_width(composer.width() - 14.0);
+                    egui::ScrollArea::vertical().max_height(230.0).auto_shrink([false, true]).show(ui, |ui| {
+                        for (index, item) in items.iter().enumerate() {
+                            let (rect, response) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 32.0), Sense::click());
+                            if index == self.slash_index {
+                                ui.painter().rect_filled(rect, 8, theme::RAISED);
+                                if scroll {
+                                    response.scroll_to_me(None);
+                                }
+                            } else if response.hovered() {
+                                ui.painter().rect_filled(rect, 8, theme::SURFACE.gamma_multiply(1.6));
+                            }
+                            let painter = ui.painter_at(rect);
+                            let name = painter.text(
+                                egui::pos2(rect.left() + 10.0, rect.center().y + 2.0),
+                                egui::Align2::LEFT_CENTER,
+                                &item.value,
+                                egui::FontId::monospace(12.5),
+                                theme::TEXT,
+                            );
+                            let after = name.right() + 12.0;
+                            painter.text(
+                                egui::pos2(after, rect.center().y),
+                                egui::Align2::LEFT_CENTER,
+                                clip(&item.description, 90),
+                                egui::FontId::proportional(12.0),
+                                theme::TEXT_3,
+                            );
+                            if response.clicked() {
+                                clicked = Some(index);
+                            }
+                        }
+                    });
+                });
+            });
+        // Clicking the menu takes focus from the box, so the menu stays while the pointer is on it.
+        self.slash_hover = ui.input(|i| i.pointer.hover_pos()).is_some_and(|p| area.response.rect.contains(p));
+        clicked
+    }
+
+    /// Take a suggestion: finish the text for the user to add to, or send it.
+    fn apply(&mut self, item: &Suggestion) {
+        if item.complete {
+            self.input = format!("{} ", item.value);
+            self.cursor_to_end = true;
+            self.focus_input = true;
+        } else {
+            self.input.clear();
+            self.submit(item.value.clone());
+        }
     }
 
     fn send(&mut self) {
         let text = std::mem::take(&mut self.input);
+        self.submit(text);
+    }
+
+    /// Cursor's `/resume` and `/mcp` open a page here. Anything else goes to the model.
+    fn submit(&mut self, text: String) {
+        if self.model.chat.agent == "cursor" {
+            match text.trim().to_lowercase().as_str() {
+                "/resume" => {
+                    self.history_open = true;
+                    return;
+                }
+                "/mcp" => {
+                    self.open_sheet(Kind::Mcp);
+                    return;
+                }
+                _ => {}
+            }
+        }
         let context = self.backend.context(&self.model.chat.id);
         self.model.send(&text, context);
         self.stick = true;
@@ -614,6 +803,7 @@ impl eframe::App for App {
         });
         self.confirmation(ui);
         self.history(ui);
+        self.sheet(ui);
         if self.model.chat.messages.len() != was || self.model.is_running() {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
         }

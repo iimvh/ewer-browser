@@ -5,7 +5,6 @@ use std::{
     net::TcpListener,
     process::{Child, Command, Stdio},
     thread,
-    time::Duration,
 };
 
 const KEY: &str = "0123456789abcdef0123456789abcdef";

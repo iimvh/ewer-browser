@@ -4,6 +4,8 @@
 //! agent and folder, and turns the user's actions into messages for the backend. It is driven
 //! from one thread, the window's, so it holds no locks.
 
+use super::library::{Done, Library, Scope, Status, MCP_LIMIT};
+use super::slash::{self, Suggestion};
 use super::store::{now_ms, Saved, Store};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -225,6 +227,11 @@ const CLI_ERRORS: &[&str] = &[
 ];
 const BUILT_IN: &[&str] = &["model", "effort", "new", "clear", "status", "compact"];
 const CURSOR_COMMANDS: &[&str] = &["model", "effort", "new", "clear", "resume", "mcp"];
+/// These exist only in Cursor's terminal; sent as text they would just reach the model.
+const CURSOR_TERMINAL: &[&str] = &[
+    "compact", "compress", "summarize", "plan", "ask", "vim", "config", "copy", "rewind", "fork", "login", "logout", "quit",
+    "exit", "status",
+];
 const UNKNOWN_COMMAND: &str = "This command is unavailable for the current agent. Type / to see available commands.";
 
 pub struct Model {
@@ -235,6 +242,9 @@ pub struct Model {
     pub confirm: Option<Confirm>,
     pub workspace_path: bool,
     pub history: Vec<HistoryEntry>,
+    pub library: Library,
+    /// A message waiting for the skills to load, with the context it was sent with.
+    deferred: Option<(String, String)>,
     workspace_agents: Vec<String>,
     turn: Option<Turn>,
     operation: Option<(String, Operation)>,
@@ -259,6 +269,8 @@ impl Model {
             chat,
             workspaces: saved.workspaces,
             history: saved.history,
+            library: Library::new(saved.mcp_enabled),
+            deferred: None,
             workspace_error: None,
             workspace_issue: None,
             confirm: None,
@@ -315,7 +327,7 @@ impl Model {
 
     /// Whether the user can send a message now.
     pub fn can_send(&self) -> bool {
-        if self.chat.running || self.operation.is_some() {
+        if self.chat.running || self.operation.is_some() || self.deferred.is_some() || self.library.is_switching() {
             return false;
         }
         match self.agent() {
@@ -341,6 +353,7 @@ impl Model {
                 self.on_chat_event(id, &message["event"], message["turnId"].as_str());
             }
             Some("workspace_result") => self.on_workspace_result(message),
+            Some("library_result") => self.on_library_result(message),
             _ => {}
         }
     }
@@ -415,7 +428,13 @@ impl Model {
             "text" => {
                 self.push(Message::Assistant { text: event["text"].as_str().unwrap_or("").to_owned(), closed: true })
             }
-            "notice" => self.push(Message::Notice { text: event["text"].as_str().unwrap_or("").to_owned() }),
+            "notice" => {
+                // A skipped server means the listed library no longer matches the disk.
+                if event["code"] == "mcp_skipped" {
+                    self.library.invalidate();
+                }
+                self.push(Message::Notice { text: event["text"].as_str().unwrap_or("").to_owned() })
+            }
             "tool" => {
                 self.close_assistant();
                 self.push(Message::Tool {
@@ -620,6 +639,7 @@ impl Model {
             return;
         }
         let slash = parse_slash(text);
+        let mut skill: Option<String> = None;
         let agent = self.agent().cloned();
         let cursor = self.chat.agent == "cursor";
         let compact = slash.as_ref().is_some_and(|(c, args)| {
@@ -635,8 +655,32 @@ impl Model {
                 return;
             }
             if !compact {
-                self.push(Message::Error { text: UNKNOWN_COMMAND.into() });
-                return;
+                let scope = self.library_scope();
+                let raw = text[1..].split_whitespace().next().unwrap_or("").to_owned();
+                if cursor {
+                    // Cursor starts its own skills from the text.
+                    if CURSOR_TERMINAL.contains(&command.as_str()) && !self.library.skills.iter().any(|s| s.name == raw) {
+                        self.push(Message::Error { text: format!("/{command} works only in Cursor’s terminal.") });
+                        return;
+                    }
+                } else if self.library.is_ready(&scope) {
+                    match self.library.find_skill(&raw, &scope) {
+                        Some(found) => skill = Some(found.id.clone()),
+                        None => {
+                            self.push(Message::Error { text: UNKNOWN_COMMAND.into() });
+                            return;
+                        }
+                    }
+                } else if let (true, Status::Failed(reason)) = (self.library.is_current(&scope), self.library.status.clone()) {
+                    // The next message reads the library again.
+                    self.library.invalidate();
+                    self.push(Message::Error { text: format!("Could not load skills. {reason}") });
+                    return;
+                } else {
+                    self.ensure_library();
+                    self.deferred = Some((text.to_owned(), context));
+                    return;
+                }
             }
         }
         if agent.as_ref().is_some_and(|a| a.workspace_only) && self.chat.workspace_id.is_none() {
@@ -657,13 +701,108 @@ impl Model {
         if compact {
             packet["command"] = json!("compact");
         }
+        // Only what the user switched on, and the skill the message starts.
+        let mut left_out = 0;
+        if !compact && !cursor {
+            let mut refs = self.library.stored_refs(&self.library_scope());
+            left_out = refs.len().saturating_sub(MCP_LIMIT);
+            refs.truncate(MCP_LIMIT);
+            if !refs.is_empty() {
+                packet["mcp"] = json!(refs.iter().map(|(id, f)| json!({"id":id,"fingerprint":f})).collect::<Vec<_>>());
+            }
+            if let Some(id) = &skill {
+                packet["skill"] = json!({"id":id});
+            }
+        }
         if let Some(item) = self.selected() {
             packet["workspace"] = json!({"path":item.path,"identity":item.identity});
         }
         self.turn = Some(turn);
         self.chat.running = true;
         self.push(Message::User { text: text.to_owned() });
+        if left_out > 0 {
+            self.push(Message::Notice {
+                text: format!("A message can use {MCP_LIMIT} MCP servers. {left_out} more that are on were left out."),
+            });
+        }
         (self.outbox)(packet);
+    }
+
+    // ---- skills and MCP servers --------------------------------------------------------
+
+    /// What the library depends on in this chat.
+    pub fn library_scope(&self) -> Scope {
+        let item = self.selected();
+        Scope {
+            agent: self.chat.agent.clone(),
+            workspace_id: self.chat.workspace_id.clone(),
+            workspace: item.map(|w| (w.path.clone(), w.identity.clone())),
+            identity: item
+                .map(|w| w.identity.clone())
+                .or_else(|| self.chat.workspace.as_ref().map(|f| f.identity.clone())),
+            missing: self.chat.workspace_id.is_some() && item.is_none(),
+        }
+    }
+
+    /// Read skills and servers once for this agent and folder.
+    pub fn ensure_library(&mut self) {
+        let scope = self.library_scope();
+        self.library.ensure(&scope, &*self.outbox);
+    }
+
+    /// Read them again, for the Rescan button.
+    pub fn refresh_library(&mut self) {
+        let scope = self.library_scope();
+        self.library.refresh(&scope, &*self.outbox);
+    }
+
+    fn on_library_result(&mut self, message: &Value) {
+        let scope = self.library_scope();
+        let done = self.library.on_result(message, &scope, &*self.outbox);
+        match done {
+            // The backend closed Cursor so that it reads the change.
+            Done::Toggled => self.prepared = None,
+            Done::Listed => {
+                if let Some((text, context)) = self.deferred.take() {
+                    self.send(&text, context);
+                }
+            }
+            Done::Nothing => {}
+        }
+        self.save_consent();
+    }
+
+    fn save_consent(&mut self) {
+        if std::mem::take(&mut self.library.changed) {
+            self.dirty = true;
+        }
+    }
+
+    /// Switch a server on or off. Not while work is in progress.
+    pub fn toggle_mcp(&mut self, id: &str, fingerprint: &str, enabled: bool) {
+        if self.chat.running || self.operation.is_some() {
+            return;
+        }
+        let scope = self.library_scope();
+        self.library.toggle(id, fingerprint, enabled, &scope, &*self.outbox);
+        self.save_consent();
+    }
+
+    pub fn retry_mcp(&mut self, id: &str) {
+        let scope = self.library_scope();
+        self.library.retry(id, &scope, &*self.outbox);
+    }
+
+    /// Command names the current agent runs itself, so a skill cannot use them.
+    pub fn commands(&self) -> &'static [&'static str] {
+        if self.chat.agent == "cursor" { CURSOR_COMMANDS } else { BUILT_IN }
+    }
+
+    /// What the `/` menu offers for what is typed.
+    pub fn suggestions(&self, input: &str) -> Vec<Suggestion> {
+        let Some(agent) = self.agent() else { return Vec::new() };
+        let skills = self.library.menu_skills(&self.library_scope(), self.commands());
+        slash::suggestions(agent, &self.chat.model, input, &skills)
     }
 
     fn run_command(&mut self, name: &str, args: &str) {
@@ -752,6 +891,7 @@ impl Model {
             return;
         }
         self.stop();
+        self.deferred = None;
         let folder = self.chat.workspace_id.clone();
         self.switch_chat(folder);
     }
@@ -1053,7 +1193,12 @@ impl Model {
             chat.messages.drain(..len - 300);
         }
         chat.workspace = self.selected().map(|w| Folder { path: w.path.clone(), identity: w.identity.clone() }).or(chat.workspace);
-        self.store.save(&Saved { chat: Some(chat), workspaces: self.workspaces.clone(), history: self.history.clone() });
+        self.store.save(&Saved {
+            chat: Some(chat),
+            workspaces: self.workspaces.clone(),
+            history: self.history.clone(),
+            mcp_enabled: self.library.consent.clone(),
+        });
     }
 }
 
@@ -1152,6 +1297,47 @@ mod tests {
         assert!(matches!(m.chat.messages.last(), Some(Message::Error { .. })));
         assert!(!m.is_running());
         assert_eq!(sent.borrow().len(), before, "a command is not sent to the agent");
+    }
+
+    fn answer_library(m: &mut Model, sent: &Rc<RefCell<Vec<Value>>>, skills: Value) {
+        let list = sent.borrow().iter().find(|p| p["type"] == "library" && p["action"] == "list").cloned().unwrap();
+        let server = json!({"id":"global:db","scope":"global","name":"db","transport":"stdio","summary":"x","detail":"x",
+            "fingerprint":"a".repeat(64),"supported":true,"reason":null,"source":"s"});
+        m.on_backend(&json!({"type":"library_result","requestId":list["requestId"],"status":"ok","library":{
+            "agent":"claude","workspace":{"status":"none"},"sources":{},"problems":[],"mcp":[server],"skills":skills}}));
+    }
+
+    #[test]
+    fn a_skill_command_waits_for_the_library_and_goes_with_the_servers_turned_on() {
+        let (mut m, sent) = model();
+        m.library.consent.insert("claude||global:db".into(), "a".repeat(64));
+        m.send("/review the diff", "ctx".into());
+        assert!(!m.is_running() && !m.can_send(), "the message waits while skills load");
+        answer_library(&mut m, &sent, json!([{"id":"global:review","scope":"global","name":"review","description":"","path":"p"}]));
+        let packet = sent.borrow().iter().rev().find(|p| p["action"] == "send").cloned().unwrap();
+        assert_eq!((packet["text"].as_str(), packet["skill"]["id"].as_str()), (Some("/review the diff"), Some("global:review")));
+        assert_eq!(packet["mcp"], json!([{"id":"global:db","fingerprint":"a".repeat(64)}]));
+        assert!(m.is_running());
+    }
+
+    #[test]
+    fn a_command_nobody_defines_is_refused_after_the_library_is_read() {
+        let (mut m, sent) = model();
+        m.send("/nothing", String::new());
+        answer_library(&mut m, &sent, json!([]));
+        assert!(matches!(m.chat.messages.last(), Some(Message::Error { text }) if text.contains("unavailable")));
+        assert!(!sent.borrow().iter().any(|p| p["action"] == "send"));
+    }
+
+    #[test]
+    fn a_server_turned_on_stays_on_after_a_restart() {
+        let (mut m, sent) = model();
+        m.ensure_library();
+        answer_library(&mut m, &sent, json!([]));
+        m.toggle_mcp("global:db", &"a".repeat(64), true);
+        m.flush();
+        let saved = m.store.load();
+        assert_eq!(saved.mcp_enabled.get("claude||global:db"), Some(&"a".repeat(64)));
     }
 
     #[test]

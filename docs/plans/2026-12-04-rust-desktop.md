@@ -47,8 +47,10 @@ Each ends with a build, tests and a commit.
 - 2 Browser tools: done except `collect`, which is a spike and stays out until it is wanted.
 - 3 Host rewired: done. `ewer-browser` opens the window, `ewer-browser mcp` is the agents' client,
   `ewer-browser ui` is the same backend over stdio for tests.
-- 4 Window: chat, steps, questions, folders, agent settings, history done. Still to do: slash
-  menu, skills and MCP servers, app icon.
+- 4 Window: done. Chat, steps, questions, folders, agent settings, history, the `/` menu, the Skills
+  and MCP servers pages (switches kept per agent and folder, checked four at a time), and the
+  window icon (drawn in code). The icon of the `.exe` file itself comes with packaging (5).
+  Debug builds read `EWER_BROWSER_PREVIEW=slash|skills|mcp` to open on a screen for screenshots.
 - 5 to 7: not started.
 
 ## Risks to watch
