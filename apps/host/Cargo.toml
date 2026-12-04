@@ -8,7 +8,10 @@ publish.workspace = true
 ewer-kernel = { path = "../../crates/kernel" }
 ewer-cdp = { path = "../../crates/cdp" }
 ewer-browser-engine = { path = "../../crates/browser" }
+eframe = { version = "=0.38.0", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
 getrandom = "=0.2.17"
+pulldown-cmark = { version = "=0.13.0", default-features = false }
+serde = { version = "=1.0.228", features = ["derive"] }
 hmac = "=0.12.1"
 serde_json = "=1.0.154"
 sha2 = "=0.10.9"

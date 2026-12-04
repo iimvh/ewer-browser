@@ -1,4 +1,5 @@
 mod agents;
+mod app;
 mod backend;
 mod bridge;
 mod chat;
