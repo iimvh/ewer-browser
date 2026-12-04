@@ -21,6 +21,7 @@ fn spawn(mode: &str, port: u16, key: &str) -> Process {
             .arg(mode)
             .env("EWER_BROWSER_TOKEN", key)
             .env("EWER_BROWSER_PORT", port.to_string())
+            .env("EWER_BROWSER_DELEGATE", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -90,7 +91,7 @@ fn mcp_in(target: &mut ChildStdin, request: &Value) {
 #[test]
 fn workspace_validation_does_not_block_native_chat() {
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let mut host = spawn("native", port, KEY);
+    let mut host = spawn("ui", port, KEY);
     let rx = native_out(host.0.stdout.take().unwrap());
     let mut input = host.0.stdin.take().unwrap();
     let ready = take(&rx);
@@ -113,7 +114,7 @@ fn concurrent_clients_receive_their_own_replies_and_drop_with_chrome() {
         .local_addr()
         .unwrap()
         .port();
-    let mut host = spawn("native", port, KEY);
+    let mut host = spawn("ui", port, KEY);
     let host_rx = native_out(host.0.stdout.take().unwrap());
     let mut host_in = host.0.stdin.take().unwrap();
     assert_eq!(take(&host_rx)["type"], "ready");
@@ -177,7 +178,7 @@ fn idle_clients_and_slow_replies_outlive_the_handshake_timeout() {
         .local_addr()
         .unwrap()
         .port();
-    let mut host = spawn("native", port, KEY);
+    let mut host = spawn("ui", port, KEY);
     let host_rx = native_out(host.0.stdout.take().unwrap());
     let mut host_in = host.0.stdin.take().unwrap();
     assert_eq!(take(&host_rx)["type"], "ready");
@@ -205,7 +206,7 @@ fn chat_clients_share_a_session_that_outlives_them() {
         .local_addr()
         .unwrap()
         .port();
-    let mut host = spawn("native", port, KEY);
+    let mut host = spawn("ui", port, KEY);
     let host_rx = native_out(host.0.stdout.take().unwrap());
     let mut host_in = host.0.stdin.take().unwrap();
     assert_eq!(take(&host_rx)["type"], "ready");
@@ -239,7 +240,7 @@ fn chat_clients_share_a_session_that_outlives_them() {
 #[test]
 fn workspace_mcp_forwards_turn_id() {
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let mut host = spawn("native", port, KEY);
+    let mut host = spawn("ui", port, KEY);
     let host_rx = native_out(host.0.stdout.take().unwrap());
     let mut host_in = host.0.stdin.take().unwrap();
     assert_eq!(take(&host_rx)["type"], "ready");
@@ -271,7 +272,7 @@ fn upload_file_only_reaches_chrome_for_files_under_the_upload_roots() {
     std::fs::write(allowed.join("film.mp4"), b"video").unwrap();
     std::fs::write(other.join("secret.txt"), b"secret").unwrap();
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let mut host = spawn("native", port, KEY);
+    let mut host = spawn("ui", port, KEY);
     let host_rx = native_out(host.0.stdout.take().unwrap());
     let mut host_in = host.0.stdin.take().unwrap();
     assert_eq!(take(&host_rx)["type"], "ready");

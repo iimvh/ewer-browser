@@ -189,17 +189,16 @@ fn listen() -> Result<(String, TcpListener)> {
     let key = auth::token()?;
     let addr = address()?;
     let listener = TcpListener::bind(addr).map_err(|e| {
-        format!("Cannot bind {addr}. Another Chrome profile may already be connected. {e}")
+        format!("Cannot bind {addr}. Another Ewer Browser may already be running. {e}")
     })?;
     Ok((key, listener))
 }
 
-fn host() -> Result<()> {
-    // Chrome discards stderr, so tell the extension why the host cannot start.
-    let (key, listener) = listen().inspect_err(|e| {
-        let failure = json!({"type":"error","message":e.to_string()});
-        let _ = wire::write_native(&mut io::stdout().lock(), &failure);
-    })?;
+/// Serve agents over the local port and take the user interface's messages on stdin, sending
+/// its events on stdout in Native Messaging frames. This is the interface tests and other
+/// front ends drive; the application window uses the same messages through channels.
+fn ui_bus() -> Result<()> {
+    let (key, listener) = listen()?;
     let key = Arc::new(key);
     let mut kernel = Kernel::new();
     kernel.install(ChromeComponent)?;
@@ -219,6 +218,16 @@ fn host() -> Result<()> {
     let workspaces = workspace::WorkspaceRequests::new(Arc::clone(&chrome));
     let libraries = library::Requests::new(Arc::clone(&chrome));
     wire::write_native(&mut io::stdout().lock(), &ready)?;
+    if let Some(events) = chrome.take_events() {
+        thread::spawn(move || {
+            for event in events {
+                // A message over the frame limit is dropped; the rest still flow.
+                if let Err(e) = wire::write_native(&mut io::stdout().lock(), &event) {
+                    eprintln!("Dropped a message to the interface: {e}");
+                }
+            }
+        });
+    }
     let server = Arc::clone(&chrome);
     let running = Arc::clone(&chats);
     thread::spawn(move || {
@@ -246,12 +255,24 @@ fn host() -> Result<()> {
         while let Some(message) = wire::read_native(&mut input)? {
             if message["type"] == "workspace" {
                 workspaces.handle(&message);
+            } else if message.get("type").is_none() && message.get("id").is_some() {
+                chrome.deliver(&message);
+            } else if message["type"] == "browser" && message["action"] == "end_chat" {
+                if let Some(chat) = crate::chat::valid_id(&message["chat"], 64) {
+                    chrome.end_chat(chat);
+                }
             } else if message["type"] == "chat" {
+                let mut message = message;
+                // The agent hears which tabs it controls, unless the interface said so itself.
+                if message["action"] == "send" && message.get("context").is_none() {
+                    let context = crate::chat::valid_id(&message["chat"], 64).and_then(|chat| chrome.chat_context(chat));
+                    if let Some(context) = context {
+                        message["context"] = json!(context);
+                    }
+                }
                 chats.handle(&message);
             } else if message["type"] == "library" {
                 libraries.handle(message);
-            } else {
-                chrome.deliver(message)?;
             }
         }
         Ok(())
@@ -259,6 +280,7 @@ fn host() -> Result<()> {
     // Agents and servers started from the panel must not outlive the Chrome connection.
     chats.stop_all();
     libraries.stop_all();
+    chrome.shutdown();
     result
 }
 
@@ -266,7 +288,7 @@ fn mcp() -> Result<()> {
     let addr = address()?;
     let key = auth::token()?;
     let mut stream = TcpStream::connect_timeout(&addr.into(), TIMEOUT).map_err(|e| {
-        format!("Open the Ewer Browser extension in your Chrome profile and connect it. {e}")
+        format!("Start the Ewer Browser application first. {e}")
     })?;
     stream.set_read_timeout(Some(TIMEOUT))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
@@ -348,9 +370,8 @@ fn main() {
             println!("Ewer Browser {VERSION}");
             Ok(())
         }
-        Some("native") | None => host(),
-        Some(origin) if origin.starts_with("chrome-extension://") => host(),
-        _ => Err("Usage: ewer-browser mcp | --version. Chrome launches the native host.".into()),
+        Some("ui") if args.len() == 1 => ui_bus(),
+        _ => Err("Usage: ewer-browser mcp | ui | --version".into()),
     };
     if let Err(e) = result {
         eprintln!("{e}");

@@ -51,6 +51,8 @@ dependencies = [
 name = "ewer-browser"
 version = "0.3.1"
 dependencies = [
+ "ewer-browser-engine",
+ "ewer-cdp",
  "ewer-kernel",
  "getrandom",
  "hmac",
@@ -74,6 +76,7 @@ version = "0.3.1"
 dependencies = [
  "getrandom",
  "serde_json",
+ "windows",
 ]
 
 [[package]]

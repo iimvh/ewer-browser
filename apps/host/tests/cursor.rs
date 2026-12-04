@@ -167,7 +167,7 @@ impl Host {
         };
         let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         let mut process = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
-            .arg("native")
+            .arg("ui")
             .env("EWER_BROWSER_TOKEN", TOKEN)
             .env("EWER_BROWSER_PORT", port.to_string())
             .env("PATH", path)
@@ -375,13 +375,7 @@ fn browser_tools_work_only_while_a_turn_runs_and_stop_ends_everything() {
         thread::sleep(Duration::from_millis(20));
     };
     writeln!(requests, "{call}").unwrap();
-    let packet = loop {
-        let message = host.receive();
-        if message["name"] == "list_tabs" { break message; }
-    };
-    assert_eq!((packet["session"].as_str(), packet["turnId"].as_str()), (Some("chat-c1"), Some("t1")));
-    host.send(json!({"id":packet["id"],"result":{"content":[{"type":"text","text":"{}"}]}}));
-    assert!(replies.next().unwrap().unwrap().contains("content"));
+    assert!(replies.next().unwrap().unwrap().contains(r#"{\"tabs\":[]}"#));
 
     assert!(alive(child));
     host.send(json!({"type":"chat","action":"stop","chat":"c1","turnId":"t1"}));

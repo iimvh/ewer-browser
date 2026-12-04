@@ -40,6 +40,8 @@ pub struct Browser {
     pending: Pending,
     listeners: Listeners,
     child: Mutex<Option<Child>>,
+    /// Closing this ends Chrome and everything it started.
+    job: Mutex<Option<Job>>,
 }
 
 impl Browser {
@@ -60,6 +62,8 @@ impl Browser {
             command.arg("--headless=new");
         }
         let mut child = command.spawn().map_err(|e| format!("Cannot start Chrome at {}: {e}", chrome.display()))?;
+        // Chrome must not outlive this program, however it ends.
+        let job = bind_lifetime(&child);
         let (port, path) = match wait_for_port(&marker, &mut child) {
             Ok(found) => found,
             Err(e) => {
@@ -69,6 +73,7 @@ impl Browser {
         };
         let browser = Self::connect_to(port, &path)?;
         *browser.child.lock().unwrap() = Some(child);
+        *browser.job.lock().unwrap() = job;
         Ok(browser)
     }
 
@@ -96,6 +101,7 @@ impl Browser {
             pending: Arc::clone(&pending),
             listeners: Arc::clone(&listeners),
             child: Mutex::new(None),
+            job: Mutex::new(None),
         });
         thread::spawn(move || {
             while let Ok(Some(text)) = reader.next() {
@@ -228,4 +234,58 @@ pub fn find_chrome() -> Option<PathBuf> {
         candidates.push("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome".into());
     }
     candidates.into_iter().find(|p| p.is_file())
+}
+
+/// A Windows job that kills its processes when its last handle closes, which includes this
+/// program being killed. Elsewhere there is nothing to hold.
+#[cfg(windows)]
+pub struct Job(windows::Win32::Foundation::HANDLE);
+#[cfg(windows)]
+unsafe impl Send for Job {}
+#[cfg(windows)]
+impl Drop for Job {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = windows::Win32::Foundation::CloseHandle(self.0);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub struct Job;
+
+#[cfg(windows)]
+fn bind_lifetime(child: &Child) -> Option<Job> {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::{
+        Foundation::HANDLE,
+        System::JobObjects::{
+            AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        },
+    };
+    unsafe {
+        let job = CreateJobObjectW(None, None).ok()?;
+        let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        let set = SetInformationJobObject(
+            job,
+            JobObjectExtendedLimitInformation,
+            &info as *const _ as *const _,
+            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        );
+        let assigned = set.and_then(|()| AssignProcessToJobObject(job, HANDLE(child.as_raw_handle())));
+        match assigned {
+            Ok(()) => Some(Job(job)),
+            Err(_) => {
+                let _ = windows::Win32::Foundation::CloseHandle(job);
+                None
+            }
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn bind_lifetime(_: &Child) -> Option<Job> {
+    None
 }

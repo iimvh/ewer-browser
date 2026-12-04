@@ -6,6 +6,8 @@ publish.workspace = true
 
 [dependencies]
 ewer-kernel = { path = "../../crates/kernel" }
+ewer-cdp = { path = "../../crates/cdp" }
+ewer-browser-engine = { path = "../../crates/browser" }
 getrandom = "=0.2.17"
 hmac = "=0.12.1"
 serde_json = "=1.0.154"

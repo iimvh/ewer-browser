@@ -126,6 +126,36 @@ impl Engine {
         s
     }
 
+    /// What the agent is told about the tabs it controls in `session_id`.
+    pub fn context(&self, session_id: &str) -> String {
+        let session = self.sessions.lock().unwrap().get(session_id).cloned();
+        let handles = session.map(|s| s.owned.lock().unwrap().tabs.clone()).unwrap_or_default();
+        if handles.is_empty() {
+            return "You control no tabs yet; use open_tab.".to_owned();
+        }
+        let infos = self
+            .cdp
+            .call("", "Target.getTargets", json!({}), LIMIT)
+            .ok()
+            .and_then(|t| t["targetInfos"].as_array().cloned())
+            .unwrap_or_default();
+        let lines: Vec<String> = handles
+            .iter()
+            .filter_map(|h| {
+                let info = infos.iter().find(|i| i["targetId"] == h.as_str())?;
+                Some(format!(
+                    "- tab {}: {} {}",
+                    json!(h),
+                    json!(info["title"].as_str().unwrap_or("")),
+                    json!(info["url"].as_str().unwrap_or(""))
+                ))
+            })
+            .collect();
+        format!("Tabs you control in this chat:
+{}", lines.join("
+"))
+    }
+
     /// End a session. A chat leaves its tabs open, an agent's tabs are closed.
     pub fn end_session(&self, id: &str, close_tabs: bool) {
         let Some(session) = self.sessions.lock().unwrap().remove(id) else { return };

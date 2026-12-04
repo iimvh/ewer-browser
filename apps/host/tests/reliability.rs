@@ -30,7 +30,7 @@ fn free_port() -> u16 {
 fn host_at(dir: &Path, exe: &Path, port: u16) -> (Child, ChildStdin, mpsc::Receiver<Value>) {
     let system = env::var("SystemRoot").unwrap();
     let mut child = Command::new(exe)
-        .arg("native")
+        .arg("ui")
         .env("EWER_BROWSER_TOKEN", KEY)
         .env("EWER_BROWSER_PORT", port.to_string())
         .env("PATH", format!("{};{system}\\System32", dir.display()))
@@ -219,12 +219,12 @@ fn long_message_gets_a_truthful_error() {
     assert_ne!(events[0]["message"], "Empty message");
 }
 
-// a second host on the same port exits without telling the extension why.
+// a second application on the same port exits at once and says why on stderr.
 #[test]
-fn port_in_use_reports_a_reason_to_the_extension() {
+fn port_in_use_reports_a_reason() {
     let (first, _stdin, _rx, port) = host("port1");
     let mut second = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
-        .arg("native")
+        .arg("ui")
         .env("EWER_BROWSER_TOKEN", KEY)
         .env("EWER_BROWSER_PORT", port.to_string())
         .env("LOCALAPPDATA", &first.1)
@@ -233,9 +233,11 @@ fn port_in_use_reports_a_reason_to_the_extension() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let out = second.wait_with_output_timeout();
-    println!("exit={:?} stdout bytes={} stderr={:?}", out.0, out.1.len(), String::from_utf8_lossy(&out.2));
-    assert!(!out.1.is_empty(), "Chrome receives no native message; the panel only sees 'Native host has exited.'");
+    let (code, out, err) = second.wait_with_output_timeout();
+    let reason = String::from_utf8_lossy(&err);
+    assert_eq!(code, Some(1), "{reason}");
+    assert!(out.is_empty(), "nothing is sent to the interface before the port is bound");
+    assert!(reason.contains(&format!("Cannot bind 127.0.0.1:{port}")) && reason.contains("Another Ewer Browser"), "{reason}");
 }
 
 trait WaitOut {
@@ -314,7 +316,7 @@ fn main() {
     let system = env::var("SystemRoot").unwrap();
     let port = free_port();
     let mut child = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
-        .arg("native")
+        .arg("ui")
         .env("EWER_BROWSER_TOKEN", KEY)
         .env("EWER_BROWSER_PORT", port.to_string())
         .env("PATH", format!("{};{};{system}\\System32", sh.display(), host.1.display()))

@@ -45,7 +45,7 @@ fn host(name: &str, fake_cli: &str) -> (Host, ChildStdin, mpsc::Receiver<Value>)
     let port = free_port();
     let system = env::var("SystemRoot").unwrap();
     let mut child = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
-        .arg("native")
+        .arg("ui")
         .env("EWER_BROWSER_TOKEN", "0123456789abcdef0123456789abcdef")
         .env("EWER_BROWSER_PORT", port.to_string())
         .env("PATH", format!("{};{system}\\System32", dir.display()))
