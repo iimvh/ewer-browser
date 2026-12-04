@@ -1,23 +1,18 @@
 mod agents;
+mod backend;
 mod bridge;
 mod chat;
 mod mcp;
 mod workspace;
 
-use bridge::{auth, tool_error, wire, Chrome, ChromeComponent};
-use chat::library;
-use ewer_kernel::Kernel;
+use bridge::{auth, tool_error, wire, Chrome};
 use mcp::tools;
 use serde_json::{json, Value};
 use std::{
     env,
     io::{self, BufReader},
     net::{Ipv4Addr, Shutdown, SocketAddrV4, TcpListener, TcpStream},
-    sync::{
-        atomic::{AtomicUsize, Ordering},
-        mpsc::{self, RecvTimeoutError},
-        Arc,
-    },
+    sync::mpsc::{self, RecvTimeoutError},
     thread,
     time::Duration,
 };
@@ -198,27 +193,9 @@ fn listen() -> Result<(String, TcpListener)> {
 /// its events on stdout in Native Messaging frames. This is the interface tests and other
 /// front ends drive; the application window uses the same messages through channels.
 fn ui_bus() -> Result<()> {
-    let (key, listener) = listen()?;
-    let key = Arc::new(key);
-    let mut kernel = Kernel::new();
-    kernel.install(ChromeComponent)?;
-    kernel.install(chat::ChatComponent)?;
-    let chrome = kernel
-        .get::<Chrome>("browser")
-        .ok_or("Chrome bridge failed to initialize")?;
-    let chats = kernel
-        .get::<chat::Chats>("chat")
-        .ok_or("Chat service failed to initialize")?;
-    let mut ready = json!({"type":"ready","version":VERSION,"capabilities":{
-        "library":1,"workspace":1,"workspaceAgents":["claude","codex","cursor"]}});
-    // A Linux desktop may have no folder dialog, so the panel also takes a typed path.
-    if cfg!(unix) {
-        ready["capabilities"]["workspacePath"] = json!(1);
-    }
-    let workspaces = workspace::WorkspaceRequests::new(Arc::clone(&chrome));
-    let libraries = library::Requests::new(Arc::clone(&chrome));
-    wire::write_native(&mut io::stdout().lock(), &ready)?;
-    if let Some(events) = chrome.take_events() {
+    let backend = backend::Backend::start()?;
+    wire::write_native(&mut io::stdout().lock(), &backend.ready)?;
+    if let Some(events) = backend.events() {
         thread::spawn(move || {
             for event in events {
                 // A message over the frame limit is dropped; the rest still flow.
@@ -228,59 +205,14 @@ fn ui_bus() -> Result<()> {
             }
         });
     }
-    let server = Arc::clone(&chrome);
-    let running = Arc::clone(&chats);
-    thread::spawn(move || {
-        let clients = Arc::new(AtomicUsize::new(0));
-        for stream in listener.incoming() {
-            let Ok(stream) = stream else {
-                break;
-            };
-            if clients.load(Ordering::Relaxed) >= 64 {
-                continue;
-            }
-            clients.fetch_add(1, Ordering::Relaxed);
-            let (clients, chrome, key, chats) =
-                (Arc::clone(&clients), Arc::clone(&server), Arc::clone(&key), Arc::clone(&running));
-            thread::spawn(move || {
-                if let Err(e) = client(stream, &key, &chrome, &chats) {
-                    eprintln!("Local client disconnected: {e}");
-                }
-                clients.fetch_sub(1, Ordering::Relaxed);
-            });
-        }
-    });
     let mut input = io::stdin().lock();
     let result = (|| -> Result<()> {
         while let Some(message) = wire::read_native(&mut input)? {
-            if message["type"] == "workspace" {
-                workspaces.handle(&message);
-            } else if message.get("type").is_none() && message.get("id").is_some() {
-                chrome.deliver(&message);
-            } else if message["type"] == "browser" && message["action"] == "end_chat" {
-                if let Some(chat) = crate::chat::valid_id(&message["chat"], 64) {
-                    chrome.end_chat(chat);
-                }
-            } else if message["type"] == "chat" {
-                let mut message = message;
-                // The agent hears which tabs it controls, unless the interface said so itself.
-                if message["action"] == "send" && message.get("context").is_none() {
-                    let context = crate::chat::valid_id(&message["chat"], 64).and_then(|chat| chrome.chat_context(chat));
-                    if let Some(context) = context {
-                        message["context"] = json!(context);
-                    }
-                }
-                chats.handle(&message);
-            } else if message["type"] == "library" {
-                libraries.handle(message);
-            }
+            backend.handle(message);
         }
         Ok(())
     })();
-    // Agents and servers started from the panel must not outlive the Chrome connection.
-    chats.stop_all();
-    libraries.stop_all();
-    chrome.shutdown();
+    backend.shutdown();
     result
 }
 
