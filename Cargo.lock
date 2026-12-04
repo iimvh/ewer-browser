@@ -61,6 +61,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ewer-cdp"
+version = "0.3.1"
+dependencies = [
+ "getrandom",
+ "serde_json",
+]
+
+[[package]]
 name = "ewer-kernel"
 version = "0.3.1"
 
