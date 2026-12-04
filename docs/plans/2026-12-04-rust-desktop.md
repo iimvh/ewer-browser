@@ -41,6 +41,16 @@ Each ends with a build, tests and a commit.
 6. **Protection and release.** License file, download gate on the site, `release.json` fixed.
 7. **Remove the extension from `master`** and update README and `docs/architecture.md`.
 
+## Progress
+
+- 1 CDP engine: done (`crates/cdp`).
+- 2 Browser tools: done except `collect`, which is a spike and stays out until it is wanted.
+- 3 Host rewired: done. `ewer-browser` opens the window, `ewer-browser mcp` is the agents' client,
+  `ewer-browser ui` is the same backend over stdio for tests.
+- 4 Window: chat, steps, questions, folders, agent settings, history done. Still to do: slash
+  menu, skills and MCP servers, app icon.
+- 5 to 7: not started.
+
 ## Risks to watch
 
 - Chrome's remote debugging port is reachable by any local process. The app binds it to

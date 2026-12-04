@@ -30,6 +30,7 @@ pub struct App {
     /// Options picked in a question that has not been sent yet, by message index and question.
     picks: HashMap<(usize, String), Vec<String>>,
     folders_open: bool,
+    history_open: bool,
     path_input: String,
     stick: bool,
     focus_input: bool,
@@ -46,6 +47,7 @@ impl App {
             open_results: HashSet::new(),
             picks: HashMap::new(),
             folders_open: false,
+            history_open: false,
             path_input: String::new(),
             stick: true,
             focus_input: true,
@@ -85,6 +87,9 @@ impl App {
                 let busy = self.model.working();
                 if ui.add_enabled(!busy, egui::Button::new("New chat")).clicked() {
                     self.model.new_chat();
+                }
+                if ui.add_enabled(!busy, egui::Button::new("History")).clicked() {
+                    self.history_open = true;
                 }
             });
         });
@@ -489,6 +494,64 @@ impl App {
         }
     }
 
+    fn history(&mut self, ui: &mut Ui) {
+        if !self.history_open {
+            return;
+        }
+        let now = super::store::now_ms();
+        let busy = self.model.working() || self.model.is_running();
+        let (mut open, mut delete) = (None, None);
+        let response = egui::Modal::new(egui::Id::NULL.with("history")).show(ui.ctx(), |ui| {
+            ui.set_width(ui.available_width().min(440.0));
+            ui.label(RichText::new("History").size(16.0).strong());
+            ui.add_space(6.0);
+            if self.model.history.is_empty() {
+                ui.label(RichText::new("Finished chats appear here.").color(theme::TEXT_3));
+            }
+            egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
+                for entry in &self.model.history {
+                    egui::Frame::new().fill(theme::RAISED).corner_radius(10).inner_margin(8).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.set_max_width(ui.available_width() - 150.0);
+                                ui.add(egui::Label::new(RichText::new(clip(&entry.title, 70)).size(13.0)).truncate());
+                                let place = entry.workspace_name.clone().unwrap_or_else(|| "Browser".into());
+                                ui.label(
+                                    RichText::new(format!("{} · {} · {}", place, entry.model, ago(now, entry.updated_at)))
+                                        .size(11.5)
+                                        .color(theme::TEXT_3),
+                                );
+                            });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if ui.add_enabled(!busy, egui::Button::new("Delete")).clicked() {
+                                    delete = Some(entry.id.clone());
+                                }
+                                if ui.add_enabled(!busy, primary("Open")).clicked() {
+                                    open = Some(entry.id.clone());
+                                }
+                            });
+                        });
+                    });
+                    ui.add_space(4.0);
+                }
+            });
+            ui.add_space(8.0);
+            ui.button("Close").clicked()
+        });
+        if let Some(id) = open {
+            self.model.open_history(&id);
+            self.history_open = false;
+            self.stick = true;
+        }
+        if let Some(id) = delete {
+            self.model.delete_history(&id);
+        }
+        if response.inner || response.should_close() {
+            self.history_open = false;
+        }
+    }
+
     fn confirmation(&mut self, ui: &mut Ui) {
         let Some(confirm) = self.model.confirm.clone() else { return };
         let (title, text, action) = if confirm.remove {
@@ -550,6 +613,7 @@ impl eframe::App for App {
             self.stick = output.state.clamped_offset().y >= max - 4.0;
         });
         self.confirmation(ui);
+        self.history(ui);
         if self.model.chat.messages.len() != was || self.model.is_running() {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
         }
@@ -588,6 +652,17 @@ fn mark(ui: &mut Ui, state: &str) {
         _ => {
             painter.circle_stroke(c, 4.5, Stroke::new(1.5, theme::TEXT_2));
         }
+    }
+}
+
+/// How long ago, in the units a person reads.
+fn ago(now: u64, then: u64) -> String {
+    let seconds = now.saturating_sub(then) / 1000;
+    match seconds {
+        0..=59 => "just now".to_owned(),
+        60..=3599 => format!("{} min ago", seconds / 60),
+        3600..=86399 => format!("{} h ago", seconds / 3600),
+        _ => format!("{} d ago", seconds / 86400),
     }
 }
 
@@ -708,6 +783,14 @@ mod tests {
         assert_eq!(tool_target("click", &json!({"uid":"e9"}), Some("click \"Sign in\" (e9) done.")), "“Sign in”");
         assert_eq!(verb("snapshot"), "Read page");
         assert_eq!(verb("something_else"), "something_else");
+    }
+
+    #[test]
+    fn ages_read_in_whole_units() {
+        assert_eq!(ago(10_000, 9_000), "just now");
+        assert_eq!(ago(3_600_000, 0), "1 h ago");
+        assert_eq!(ago(200_000, 0), "3 min ago");
+        assert_eq!(ago(3 * 86_400_000, 0), "3 d ago");
     }
 
     #[test]

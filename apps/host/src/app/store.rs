@@ -1,6 +1,6 @@
 //! Saving the conversation and the saved folders between runs.
 
-use super::model::{Chat, Workspace};
+use super::model::{Chat, HistoryEntry, Workspace};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -18,6 +18,8 @@ pub struct Saved {
     pub chat: Option<Chat>,
     #[serde(default)]
     pub workspaces: Vec<Workspace>,
+    #[serde(default)]
+    pub history: Vec<HistoryEntry>,
 }
 
 pub struct Store {
@@ -36,6 +38,26 @@ impl Store {
     /// What was saved, or nothing when there is no file or it cannot be read.
     pub fn load(&self) -> Saved {
         fs::read(self.file()).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default()
+    }
+
+    fn archive_file(&self, id: &str) -> PathBuf {
+        self.dir.join("history").join(format!("{id}.json"))
+    }
+
+    /// Keep a finished conversation so it can be opened again.
+    pub fn save_archive(&self, chat: &Chat) -> Option<u64> {
+        let bytes = serde_json::to_vec(chat).ok()?;
+        fs::create_dir_all(self.dir.join("history")).ok()?;
+        fs::write(self.archive_file(&chat.id), &bytes).ok()?;
+        Some(bytes.len() as u64)
+    }
+
+    pub fn load_archive(&self, id: &str) -> Option<Chat> {
+        serde_json::from_slice(&fs::read(self.archive_file(id)).ok()?).ok()
+    }
+
+    pub fn remove_archive(&self, id: &str) {
+        let _ = fs::remove_file(self.archive_file(id));
     }
 
     /// Replace the saved state. The old file stays whole if writing fails.

@@ -166,6 +166,23 @@ impl Chat {
     }
 }
 
+/// A finished conversation the user can open again.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct HistoryEntry {
+    pub id: String,
+    pub title: String,
+    pub agent: String,
+    pub model: String,
+    #[serde(default)]
+    pub workspace_name: Option<String>,
+    pub updated_at: u64,
+    #[serde(default)]
+    pub bytes: u64,
+}
+
+const HISTORY_LIMIT: usize = 50;
+const HISTORY_BYTES: u64 = 4 * 1024 * 1024;
+
 #[derive(Clone, Debug)]
 pub struct Issue {
     pub code: String,
@@ -217,6 +234,7 @@ pub struct Model {
     pub workspace_issue: Option<Issue>,
     pub confirm: Option<Confirm>,
     pub workspace_path: bool,
+    pub history: Vec<HistoryEntry>,
     workspace_agents: Vec<String>,
     turn: Option<Turn>,
     operation: Option<(String, Operation)>,
@@ -240,6 +258,7 @@ impl Model {
         let mut model = Model {
             chat,
             workspaces: saved.workspaces,
+            history: saved.history,
             workspace_error: None,
             workspace_issue: None,
             confirm: None,
@@ -737,7 +756,111 @@ impl Model {
         self.switch_chat(folder);
     }
 
+    /// Keep a conversation that has something in it, and drop the oldest ones over the limits.
+    fn archive(&mut self, chat: &Chat) {
+        let Some(title) = chat.title.clone() else { return };
+        let mut body = chat.clone();
+        body.agents = Vec::new();
+        body.running = false;
+        body.updated_at = if chat.updated_at == 0 { now_ms() } else { chat.updated_at };
+        for m in &mut body.messages {
+            match m {
+                Message::Tool { state, .. } if state == "running" => *state = "error".into(),
+                Message::Question { state, .. } if state == "pending" => *state = "closed".into(),
+                _ => {}
+            }
+        }
+        // A chat too large to keep loses its oldest messages first.
+        while serde_json::to_vec(&body).map_or(0, |b| b.len() as u64) > HISTORY_BYTES && !body.messages.is_empty() {
+            body.messages.drain(..body.messages.len().div_ceil(4));
+        }
+        body.workspace = chat.workspace.clone();
+        let Some(bytes) = self.store.save_archive(&body) else { return };
+        let workspace_name = chat
+            .workspace_id
+            .as_ref()
+            .and_then(|id| self.workspaces.iter().find(|w| &w.id == id))
+            .map(|w| w.name.clone());
+        self.history.retain(|h| h.id != chat.id);
+        self.history.push(HistoryEntry {
+            id: chat.id.clone(),
+            title,
+            agent: chat.agent.clone(),
+            model: chat.model.clone(),
+            workspace_name,
+            updated_at: body.updated_at,
+            bytes,
+        });
+        self.history.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+        // The chat just archived always stays; the newest of the others fill what is left.
+        let mut total = 0;
+        let mut keep = Vec::new();
+        for entry in std::mem::take(&mut self.history) {
+            total += entry.bytes;
+            if entry.id == chat.id || (keep.len() < HISTORY_LIMIT && total <= HISTORY_BYTES) {
+                keep.push(entry);
+            } else {
+                self.store.remove_archive(&entry.id);
+            }
+        }
+        self.history = keep;
+        self.dirty = true;
+    }
+
+    /// Open a saved conversation in place of the current one.
+    pub fn open_history(&mut self, id: &str) {
+        if self.operation.is_some() || self.chat.running || id == self.chat.id || !self.history.iter().any(|h| h.id == id) {
+            return;
+        }
+        let Some(mut next) = self.store.load_archive(id) else {
+            self.history.retain(|h| h.id != id);
+            self.workspace_issue = Some(issue(
+                "history",
+                "Could not open this chat. Its saved messages are missing, so it was removed from History.",
+            ));
+            self.dirty = true;
+            return;
+        };
+        let previous = self.chat.clone();
+        self.archive(&previous);
+        // The saved chat finds its folder again by identity, wherever the folder now is.
+        let found = next.workspace.as_ref().and_then(|f| self.workspaces.iter().find(|w| w.identity == f.identity)).cloned();
+        if let (Some(w), Some(old)) = (&found, &next.workspace) {
+            if w.path != old.path {
+                next.session = None;
+            }
+        }
+        next.workspace_id = found.as_ref().map(|w| w.id.clone());
+        next.workspace = found.map(|w| Folder { path: w.path, identity: w.identity });
+        next.agents = previous.agents.clone();
+        next.running = false;
+        self.history.retain(|h| h.id != id);
+        self.store.remove_archive(id);
+        self.workspace_error = None;
+        self.workspace_issue = None;
+        self.chat = next;
+        self.turn = None;
+        self.prepared = None;
+        let (agent, model, effort) = (self.chat.agent.clone(), self.chat.model.clone(), self.chat.effort.clone());
+        self.choose(&agent, &model, effort.as_deref());
+        (self.outbox)(json!({"type":"browser","action":"end_chat","chat":previous.id}));
+        self.need_validation = true;
+        self.revalidate();
+        self.dirty = true;
+    }
+
+    pub fn delete_history(&mut self, id: &str) {
+        if self.operation.is_some() || self.chat.running || !self.history.iter().any(|h| h.id == id) {
+            return;
+        }
+        self.history.retain(|h| h.id != id);
+        self.store.remove_archive(id);
+        self.dirty = true;
+    }
+
     fn switch_chat(&mut self, workspace_id: Option<String>) {
+        let previous_chat = self.chat.clone();
+        self.archive(&previous_chat);
         let previous = self.chat.id.clone();
         let mut next = Chat::fresh(Some(&self.chat), workspace_id.clone());
         if workspace_id == self.chat.workspace_id {
@@ -930,7 +1053,7 @@ impl Model {
             chat.messages.drain(..len - 300);
         }
         chat.workspace = self.selected().map(|w| Folder { path: w.path.clone(), identity: w.identity.clone() }).or(chat.workspace);
-        self.store.save(&Saved { chat: Some(chat), workspaces: self.workspaces.clone() });
+        self.store.save(&Saved { chat: Some(chat), workspaces: self.workspaces.clone(), history: self.history.clone() });
     }
 }
 
@@ -1080,6 +1203,30 @@ mod tests {
         assert_eq!(packet["action"], "answer");
         assert_eq!(packet["answers"][0]["options"][0], "x");
         assert!(matches!(m.chat.messages.last(), Some(Message::Question { state, .. }) if state == "answered"));
+    }
+
+    #[test]
+    fn a_finished_chat_is_kept_and_can_be_opened_again() {
+        let (mut m, _) = model();
+        m.send("first question", String::new());
+        turn_event(&mut m, json!({"type":"delta","text":"answer"}));
+        turn_event(&mut m, json!({"type":"end"}));
+        let first = m.chat.id.clone();
+        m.new_chat();
+        assert_eq!(m.history.len(), 1, "the finished chat is archived");
+        assert_eq!((m.history[0].id.as_str(), m.history[0].title.as_str()), (first.as_str(), "first question"));
+        m.new_chat();
+        assert_eq!(m.history.len(), 1, "an empty chat is not kept");
+        m.send("second", String::new());
+        turn_event(&mut m, json!({"type":"end"}));
+        let second = m.chat.id.clone();
+        m.open_history(&first);
+        assert_eq!(m.chat.id, first);
+        assert_eq!(m.chat.messages.len(), 2);
+        assert!(m.history.iter().any(|h| h.id == second), "the chat left behind is archived");
+        assert!(!m.history.iter().any(|h| h.id == first), "an open chat is not listed twice");
+        m.delete_history(&second);
+        assert!(m.history.is_empty());
     }
 
     #[test]
