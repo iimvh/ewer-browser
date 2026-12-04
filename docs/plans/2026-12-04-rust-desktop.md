@@ -51,7 +51,10 @@ Each ends with a build, tests and a commit.
   and MCP servers pages (switches kept per agent and folder, checked four at a time), and the
   window icon (drawn in code). The icon of the `.exe` file itself comes with packaging (5).
   Debug builds read `EWER_BROWSER_PREVIEW=slash|skills|mcp` to open on a screen for screenshots.
-- 5 to 7: not started.
+- 5 Packaging: toolchain decided, MSVC for releases, with the C runtime built in (`.cargo/config.toml`)
+  and `lto` in the release profile. The release is 9.1 MB and imports no `vcruntime`, `msvcp` or
+  `ucrt` DLL. Still to do: installer, `.exe` icon, signing, provenance, CI.
+- 6 to 7: not started.
 
 ## Risks to watch
 

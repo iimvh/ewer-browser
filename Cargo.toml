@@ -10,3 +10,5 @@ publish = false
 [profile.release]
 # Symbols and debug data of the linked libraries record build folders.
 strip = true
+lto = "fat"
+codegen-units = 1

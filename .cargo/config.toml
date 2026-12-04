@@ -1,0 +1,4 @@
+# Windows releases use the MSVC toolchain with the C runtime built into the program, so a
+# computer without the Visual C++ Redistributable can still run it.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
