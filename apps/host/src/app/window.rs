@@ -1,0 +1,718 @@
+//! The chat window.
+
+use super::{
+    markdown,
+    model::{Message, Model},
+    theme,
+};
+use crate::backend::Backend;
+use eframe::egui::{self, Align, Color32, Key, Layout, Modifiers, RichText, Sense, Stroke, Ui};
+use serde_json::Value;
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{mpsc::Receiver, Arc},
+};
+
+const EXAMPLES: [&str; 3] = [
+    "Open github.com/trending and summarize the top 5 repos",
+    "Find the “tokio” crate on docs.rs and report its latest version",
+    "Open en.wikipedia.org and read today’s featured article",
+];
+
+pub struct App {
+    model: Model,
+    backend: Arc<Backend>,
+    events: Receiver<Value>,
+    input: String,
+    /// Step groups (by the index of their first message) and results the user opened.
+    expanded: HashSet<usize>,
+    open_results: HashSet<String>,
+    /// Options picked in a question that has not been sent yet, by message index and question.
+    picks: HashMap<(usize, String), Vec<String>>,
+    folders_open: bool,
+    path_input: String,
+    stick: bool,
+    focus_input: bool,
+}
+
+impl App {
+    pub fn new(model: Model, backend: Arc<Backend>, events: Receiver<Value>) -> App {
+        App {
+            model,
+            backend,
+            events,
+            input: String::new(),
+            expanded: HashSet::new(),
+            open_results: HashSet::new(),
+            picks: HashMap::new(),
+            folders_open: false,
+            path_input: String::new(),
+            stick: true,
+            focus_input: true,
+        }
+    }
+
+    fn status(&self) -> (Color32, String) {
+        let chat = &self.model.chat;
+        if chat.agents.is_empty() {
+            return (theme::TEXT_3, "Checking…".into());
+        }
+        match self.model.agent() {
+            Some(agent) if agent.loading => (theme::TEXT_3, format!("Loading {} models…", agent.label)),
+            Some(agent) if !agent.available => (theme::TEXT_3, format!("{} CLI not found", agent.label)),
+            Some(agent) if chat.running => (theme::TEXT, format!("{} is working", agent.label)),
+            Some(agent) => (theme::TEXT, format!("Ready · {}", agent.label)),
+            None => (theme::TEXT_3, "No agent available".into()),
+        }
+    }
+
+    fn header(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(32.0, 32.0), Sense::hover());
+            ui.painter().rect_filled(rect, 9, Color32::from_rgb(235, 235, 240));
+            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, ">_", egui::FontId::monospace(15.0), theme::INK);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.label(RichText::new("Ewer Chat").size(15.0).strong());
+                let (colour, text) = self.status();
+                ui.horizontal(|ui| {
+                    let (dot, _) = ui.allocate_exact_size(egui::vec2(8.0, 8.0), Sense::hover());
+                    ui.painter().circle_filled(dot.center(), 3.0, colour);
+                    ui.label(RichText::new(text).size(12.0).color(theme::TEXT_2));
+                });
+            });
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let busy = self.model.working();
+                if ui.add_enabled(!busy, egui::Button::new("New chat")).clicked() {
+                    self.model.new_chat();
+                }
+            });
+        });
+    }
+
+    fn folders(&mut self, ui: &mut Ui) {
+        let name = self.model.selected().map(|w| w.name.clone());
+        let busy = self.model.working() || self.model.is_running();
+        ui.horizontal(|ui| {
+            let label = match &name {
+                Some(name) => format!("{name}   ·   workspace"),
+                None => "No workspace selected   ·   Browser-only chat".to_owned(),
+            };
+            let response = ui.add(egui::Button::new(RichText::new(format!("      {label}")).size(12.5)).min_size(egui::vec2(0.0, 30.0)));
+            caret(ui, response.rect.left_center() + egui::vec2(14.0, 0.0), self.folders_open);
+            if response.clicked() {
+                self.folders_open = !self.folders_open;
+            }
+            if ui.add_enabled(!busy, egui::Button::new("Add folder")).clicked() {
+                self.model.pick_workspace();
+            }
+        });
+        if self.folders_open {
+            egui::Frame::new().fill(theme::SURFACE).stroke(theme::line()).corner_radius(12).inner_margin(10).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new("Saved folders").size(12.0).color(theme::TEXT_2));
+                let mut choose = None;
+                let mut remove = None;
+                for item in &self.model.workspaces {
+                    ui.horizontal(|ui| {
+                        let current = self.model.chat.workspace_id.as_deref() == Some(item.id.as_str());
+                        if ui.add_enabled(!busy, egui::Button::selectable(current, item.name.as_str())).on_hover_text(item.path.as_str()).clicked() {
+                            choose = Some(item.id.clone());
+                        }
+                        if ui.add_enabled(!busy, egui::Button::new("Remove")).clicked() {
+                            remove = Some(item.id.clone());
+                        }
+                    });
+                }
+                if self.model.workspaces.is_empty() {
+                    ui.label(RichText::new("No folders yet. Add one to let the agent work on your code.").color(theme::TEXT_3));
+                }
+                if self.model.workspace_path {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::TextEdit::singleline(&mut self.path_input).hint_text("/path/to/folder").desired_width(ui.available_width() - 70.0));
+                        if ui.add_enabled(!busy, egui::Button::new("Open")).clicked() {
+                            let path = std::mem::take(&mut self.path_input);
+                            self.model.enter_workspace(&path);
+                        }
+                    });
+                }
+                if self.model.chat.workspace_id.is_some() && ui.add_enabled(!busy, egui::Button::new("Browser chat")).clicked() {
+                    self.model.select_workspace(None);
+                    self.folders_open = false;
+                }
+                if let Some(id) = choose {
+                    self.model.select_workspace(Some(&id));
+                    self.folders_open = false;
+                }
+                if let Some(id) = remove {
+                    self.model.remove_workspace(&id);
+                }
+            });
+        }
+        let notice = self.model.workspace_error.as_ref().or(self.model.workspace_issue.as_ref()).map(|i| i.message.clone());
+        if let Some(message) = notice {
+            ui.add_space(4.0);
+            egui::Frame::new().fill(theme::SURFACE).stroke(theme::line_strong()).corner_radius(10).inner_margin(8).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new(message).size(12.5).color(theme::TEXT));
+            });
+        }
+    }
+
+    fn empty(&mut self, ui: &mut Ui) {
+        ui.add_space(40.0);
+        ui.vertical_centered(|ui| {
+            ui.label(RichText::new("Give your agent a task").size(22.0).strong());
+            ui.add_space(4.0);
+            ui.label(RichText::new("Ask the agent to work in a browser it controls. Every action shows in the chat.").color(theme::TEXT_2));
+        });
+        ui.add_space(18.0);
+        for example in EXAMPLES {
+            let width = ui.available_width();
+            if ui.add_sized([width, 36.0], egui::Button::new(RichText::new(example).size(13.0)).corner_radius(12)).clicked() {
+                self.input = example.to_owned();
+                self.focus_input = true;
+            }
+        }
+    }
+
+    fn log(&mut self, ui: &mut Ui) {
+        let messages = self.model.chat.messages.clone();
+        let running = self.model.chat.running;
+        if messages.is_empty() {
+            self.empty(ui);
+            return;
+        }
+        let mut index = 0;
+        while index < messages.len() {
+            match &messages[index] {
+                Message::Tool { .. } => {
+                    let start = index;
+                    while index < messages.len() && matches!(messages[index], Message::Tool { .. }) {
+                        index += 1;
+                    }
+                    let live = running && index == messages.len();
+                    self.steps(ui, start, &messages[start..index], live);
+                    continue;
+                }
+                Message::User { text } => {
+                    ui.add_space(6.0);
+                    ui.with_layout(Layout::top_down(Align::Max), |ui| {
+                        egui::Frame::new().fill(theme::RAISED).stroke(theme::line()).corner_radius(14).inner_margin(10).show(ui, |ui| {
+                            ui.set_max_width(ui.available_width() * 0.88);
+                            ui.add(egui::Label::new(RichText::new(text.as_str()).size(13.5)).selectable(true));
+                        });
+                    });
+                }
+                Message::Assistant { text, .. } => {
+                    ui.add_space(6.0);
+                    markdown::show(ui, text);
+                }
+                Message::Notice { text } => {
+                    ui.add_space(4.0);
+                    ui.vertical_centered(|ui| ui.label(RichText::new(text.as_str()).size(12.0).color(theme::TEXT_3)));
+                }
+                Message::Error { text } => {
+                    ui.add_space(6.0);
+                    egui::Frame::new().fill(theme::SURFACE).stroke(theme::line_strong()).corner_radius(10).inner_margin(9).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.add(egui::Label::new(RichText::new(text.as_str()).size(13.0)).selectable(true));
+                    });
+                }
+                Message::Meta { model, effort, ms, cost } => {
+                    let mut parts = vec![model.clone()];
+                    if let Some(effort) = effort {
+                        parts.push(effort.clone());
+                    }
+                    if let Some(ms) = ms {
+                        parts.push(format!("{:.1}s", *ms as f64 / 1000.0));
+                    }
+                    if let Some(cost) = cost.filter(|c| *c > 0.0) {
+                        parts.push(format!("${cost:.4}"));
+                    }
+                    ui.label(RichText::new(parts.join(" · ")).size(11.5).color(theme::TEXT_3));
+                }
+                Message::Question { .. } => self.question(ui, index, &messages[index]),
+            }
+            index += 1;
+        }
+        if running && !matches!(messages.last(), Some(Message::Assistant { closed: false, .. } | Message::Tool { .. })) {
+            let waiting = messages.iter().any(|m| matches!(m, Message::Question { state, .. } if state == "pending"));
+            if !waiting {
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.add(egui::Spinner::new().size(14.0).color(theme::TEXT_2));
+                    ui.label(RichText::new("Thinking…").color(theme::TEXT_2));
+                });
+            }
+        }
+    }
+
+    fn steps(&mut self, ui: &mut Ui, start: usize, tools: &[Message], live: bool) {
+        let open = self.expanded.contains(&start);
+        ui.add_space(4.0);
+        egui::Frame::new().fill(theme::SURFACE).stroke(theme::line()).corner_radius(12).inner_margin(8).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let last = tools.last();
+            let head = match (live, last) {
+                (true, Some(tool)) => step_label(tool),
+                _ => format!("{} step{}", tools.len(), if tools.len() == 1 { "" } else { "s" }),
+            };
+            let failed = tools.iter().filter(|t| matches!(t, Message::Tool { state, .. } if state == "error")).count();
+            ui.horizontal(|ui| {
+                if live {
+                    ui.add(egui::Spinner::new().size(12.0).color(theme::TEXT_2));
+                }
+                let response = ui.add(egui::Button::new(RichText::new(format!("     {head}")).size(12.5)).frame(false));
+                caret(ui, response.rect.left_center() + egui::vec2(8.0, 0.0), open);
+                if response.clicked() {
+                    if open {
+                        self.expanded.remove(&start);
+                    } else {
+                        self.expanded.insert(start);
+                    }
+                }
+                if failed > 0 {
+                    ui.label(RichText::new(format!("{failed} failed")).size(11.5).color(theme::TEXT_3));
+                }
+            });
+            if !open {
+                return;
+            }
+            for tool in tools {
+                let Message::Tool { id, name, state, result, input, exit_code } = tool else { continue };
+                ui.horizontal(|ui| {
+                    mark(ui, state);
+                    ui.label(RichText::new(verb(name)).size(12.5).strong());
+                    let target = tool_target(name, input, result.as_deref());
+                    if !target.is_empty() {
+                        ui.label(RichText::new(clip(&target, 80)).size(12.5).color(theme::TEXT_2));
+                    }
+                });
+                let shown = self.open_results.contains(id);
+                let has_text = result.as_ref().is_some_and(|r| !r.is_empty());
+                if has_text || name == "command_execution" {
+                    ui.horizontal(|ui| {
+                        ui.add_space(22.0);
+                        let label = if shown { "Hide result" } else { "Show result" };
+                        if ui.add(egui::Button::new(RichText::new(label).size(11.5).color(theme::TEXT_3)).frame(false)).clicked() {
+                            if shown {
+                                self.open_results.remove(id);
+                            } else {
+                                self.open_results.insert(id.clone());
+                            }
+                        }
+                    });
+                    if shown {
+                        let mut parts = Vec::new();
+                        if name == "command_execution" {
+                            parts.extend(input["command"].as_str().map(str::to_owned));
+                        }
+                        if let Some(code) = exit_code {
+                            parts.push(format!("Exit code {code}"));
+                        }
+                        parts.extend(result.clone());
+                        let text = parts.join("\n");
+                        egui::Frame::new().fill(theme::BG).corner_radius(8).inner_margin(8).show(ui, |ui| {
+                            egui::ScrollArea::vertical().id_salt(id).max_height(220.0).show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.add(egui::Label::new(RichText::new(clip(&text, 6000)).monospace().size(12.0)).selectable(true));
+                            });
+                        });
+                    }
+                }
+            }
+        });
+    }
+
+    fn question(&mut self, ui: &mut Ui, index: usize, message: &Message) {
+        let Message::Question { id, kind, title, questions, plan, state, answers } = message else { return };
+        let pending = state == "pending";
+        let is_plan = kind.as_deref() == Some("plan");
+        let heading = title.clone().unwrap_or_else(|| {
+            match kind.as_deref() {
+                Some("plan") => "Plan",
+                Some("permission") => "Permission",
+                _ => "Question",
+            }
+            .to_owned()
+        });
+        ui.add_space(6.0);
+        egui::Frame::new().fill(theme::SURFACE).stroke(theme::line_strong()).corner_radius(12).inner_margin(10).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(RichText::new(heading).strong());
+            if let Some(plan) = plan.as_ref().filter(|_| is_plan) {
+                markdown::show(ui, plan);
+            }
+            let list = questions.as_array().cloned().unwrap_or_default();
+            for question in &list {
+                let qid = question["id"].to_string().trim_matches('"').to_owned();
+                let multiple = question["multiple"] == true;
+                ui.add_space(4.0);
+                ui.label(RichText::new(question["prompt"].as_str().unwrap_or("")).size(13.0));
+                if multiple && pending {
+                    ui.label(RichText::new("Pick one or more.").size(11.5).color(theme::TEXT_3));
+                }
+                let chosen: Vec<String> = if pending {
+                    self.picks.get(&(index, qid.clone())).cloned().unwrap_or_default()
+                } else {
+                    answers
+                        .as_array()
+                        .and_then(|a| a.iter().find(|a| a["question"] == qid.as_str()))
+                        .and_then(|a| a["options"].as_array())
+                        .map(|o| o.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect())
+                        .unwrap_or_default()
+                };
+                for option in question["options"].as_array().cloned().unwrap_or_default() {
+                    let oid = option["id"].to_string().trim_matches('"').to_owned();
+                    let label = option["label"].as_str().unwrap_or("");
+                    let on = chosen.contains(&oid);
+                    if ui.add_enabled(pending, egui::Button::selectable(on, label)).clicked() {
+                        let mut next = chosen.clone();
+                        if !multiple {
+                            next = vec![oid];
+                        } else if on {
+                            next.retain(|o| *o != oid);
+                        } else {
+                            next.push(oid);
+                        }
+                        self.picks.insert((index, qid.clone()), next);
+                    }
+                }
+            }
+            if pending {
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    let answers: Vec<(String, Vec<String>)> = list
+                        .iter()
+                        .map(|q| {
+                            let qid = q["id"].to_string().trim_matches('"').to_owned();
+                            let picked = self.picks.get(&(index, qid.clone())).cloned().unwrap_or_default();
+                            (qid, picked)
+                        })
+                        .collect();
+                    let ready = is_plan || answers.iter().all(|(_, o)| !o.is_empty());
+                    if ui.add_enabled(ready, primary(if is_plan { "Approve" } else { "Send answer" })).clicked() {
+                        self.model.answer(id, answers, false);
+                    }
+                    if ui.button("Skip").clicked() {
+                        self.model.answer(id, Vec::new(), true);
+                    }
+                });
+            } else {
+                ui.label(RichText::new(state.as_str()).size(11.5).color(theme::TEXT_3));
+            }
+        });
+    }
+
+    fn composer(&mut self, ui: &mut Ui) {
+        egui::Frame::new().fill(theme::SURFACE).stroke(theme::line()).corner_radius(16).inner_margin(10).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            let id = egui::Id::NULL.with("composer-input");
+            let focused = ui.ctx().memory(|m| m.has_focus(id));
+            let submit = focused && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
+            let editable = self.model.agent().is_some_and(|a| a.available);
+            let hint = if editable { "Ask the agent…  Type / for commands" } else { "No agent CLI is available" };
+            let edit = egui::TextEdit::multiline(&mut self.input)
+                .id(id)
+                .hint_text(hint)
+                .desired_rows(2)
+                .desired_width(f32::INFINITY)
+                .frame(egui::Frame::NONE)
+                .lock_focus(true);
+            ui.add_enabled(editable, edit);
+            if self.focus_input {
+                ui.memory_mut(|m| m.request_focus(id));
+                self.focus_input = false;
+            }
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                self.toolbar(ui);
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if self.model.is_running() {
+                        if ui.add(egui::Button::new(RichText::new("Stop").strong())).clicked() {
+                            self.model.stop();
+                        }
+                    } else {
+                        let can = self.model.can_send() && !self.input.trim().is_empty();
+                        let clicked = ui.add_enabled(can || self.input.trim().starts_with('/'), primary("Send")).clicked();
+                        if clicked || (submit && !self.input.trim().is_empty()) {
+                            self.send();
+                        }
+                    }
+                });
+            });
+        });
+    }
+
+    fn send(&mut self) {
+        let text = std::mem::take(&mut self.input);
+        let context = self.backend.context(&self.model.chat.id);
+        self.model.send(&text, context);
+        self.stick = true;
+        self.focus_input = true;
+    }
+
+    fn toolbar(&mut self, ui: &mut Ui) {
+        let enabled = !self.model.is_running() && !self.model.working();
+        let offered: Vec<(String, String)> = self.model.offered().iter().map(|a| (a.name.clone(), a.label.clone())).collect();
+        let current = self.model.chat.agent.clone();
+        let (mut agent, mut model, mut effort) = (current.clone(), self.model.chat.model.clone(), self.model.chat.effort.clone());
+        let label = offered.iter().find(|(n, _)| *n == current).map_or(current.clone(), |(_, l)| l.clone());
+        ui.add_enabled_ui(enabled, |ui| {
+            egui::ComboBox::from_id_salt("agent").selected_text(label).width(90.0).show_ui(ui, |ui| {
+                for (name, text) in &offered {
+                    ui.selectable_value(&mut agent, name.clone(), text.as_str());
+                }
+            });
+            let models = self.model.agent().map(|a| a.models.clone()).unwrap_or_default();
+            egui::ComboBox::from_id_salt("model").selected_text(model.clone()).width(130.0).show_ui(ui, |ui| {
+                for m in &models {
+                    ui.selectable_value(&mut model, m.id.clone(), m.id.as_str());
+                }
+            });
+            let efforts = models.iter().find(|m| m.id == model).map(|m| m.efforts.clone()).unwrap_or_default();
+            if !efforts.is_empty() {
+                egui::ComboBox::from_id_salt("effort")
+                    .selected_text(effort.clone().unwrap_or_else(|| "Default".into()))
+                    .width(90.0)
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut effort, None, "Default");
+                        for e in &efforts {
+                            ui.selectable_value(&mut effort, Some(e.clone()), e.as_str());
+                        }
+                    });
+            }
+        });
+        if agent != current || model != self.model.chat.model || effort != self.model.chat.effort {
+            self.model.settings(&agent, &model, effort.as_deref());
+        }
+    }
+
+    fn confirmation(&mut self, ui: &mut Ui) {
+        let Some(confirm) = self.model.confirm.clone() else { return };
+        let (title, text, action) = if confirm.remove {
+            ("Remove folder", "Removing this folder ends the current chat. Its messages are not kept.", "Remove and start a new chat")
+        } else {
+            ("Start a new chat", "Changing the folder starts a new chat. The current messages are not kept.", "Start new chat")
+        };
+        let response = egui::Modal::new(egui::Id::NULL.with("confirm")).show(ui.ctx(), |ui| {
+            ui.set_width(320.0);
+            ui.label(RichText::new(title).size(16.0).strong());
+            ui.add_space(6.0);
+            ui.label(RichText::new(text).color(theme::TEXT_2));
+            ui.add_space(12.0);
+            let mut answer = None;
+            ui.horizontal(|ui| {
+                if ui.add(primary(action)).clicked() {
+                    answer = Some(true);
+                }
+                if ui.button("Cancel").clicked() {
+                    answer = Some(false);
+                }
+            });
+            answer
+        });
+        let answer = response.inner.or(response.should_close().then_some(false));
+        if let Some(accept) = answer {
+            self.model.resolve_confirm(accept);
+        }
+    }
+}
+
+impl eframe::App for App {
+    fn logic(&mut self, _ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        while let Ok(event) = self.events.try_recv() {
+            self.model.on_backend(&event);
+        }
+        self.model.flush();
+    }
+
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        let was = self.model.chat.messages.len();
+        egui::Panel::top("top").frame(egui::Frame::new().fill(theme::BG).inner_margin(egui::Margin::symmetric(14, 10))).show(ui, |ui| {
+            self.header(ui);
+            ui.add_space(6.0);
+            self.folders(ui);
+        });
+        egui::Panel::bottom("bottom").frame(egui::Frame::new().fill(theme::BG).inner_margin(egui::Margin::symmetric(14, 10))).show(ui, |ui| {
+            self.composer(ui);
+        });
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(theme::BG).inner_margin(egui::Margin::symmetric(14, 0))).show(ui, |ui| {
+            let scroll = egui::ScrollArea::vertical().auto_shrink([false, false]).stick_to_bottom(self.stick);
+            let output = scroll.show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                self.log(ui);
+                ui.add_space(12.0);
+            });
+            // Following the newest message stops when the user scrolls up, and resumes at the end.
+            let max = (output.content_size.y - output.inner_rect.height()).max(0.0);
+            self.stick = output.state.clamped_offset().y >= max - 4.0;
+        });
+        self.confirmation(ui);
+        if self.model.chat.messages.len() != was || self.model.is_running() {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+        }
+    }
+}
+
+/// A small triangle: pointing down when open, right when closed.
+fn caret(ui: &Ui, at: egui::Pos2, open: bool) {
+    let points = if open {
+        vec![at + egui::vec2(-4.0, -2.0), at + egui::vec2(4.0, -2.0), at + egui::vec2(0.0, 3.0)]
+    } else {
+        vec![at + egui::vec2(-2.0, -4.0), at + egui::vec2(-2.0, 4.0), at + egui::vec2(3.0, 0.0)]
+    };
+    ui.painter().add(egui::Shape::convex_polygon(points, theme::TEXT_2, Stroke::NONE));
+}
+
+fn primary(text: &str) -> egui::Button<'static> {
+    egui::Button::new(RichText::new(text.to_owned()).color(theme::INK).strong())
+        .fill(Color32::from_rgb(235, 235, 240))
+        .stroke(Stroke::new(1.0, Color32::WHITE))
+}
+
+fn mark(ui: &mut Ui, state: &str) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), Sense::hover());
+    let c = rect.center();
+    let painter = ui.painter();
+    match state {
+        "ok" => {
+            painter.line_segment([c + egui::vec2(-4.0, 0.0), c + egui::vec2(-1.0, 3.0)], Stroke::new(1.8, theme::TEXT));
+            painter.line_segment([c + egui::vec2(-1.0, 3.0), c + egui::vec2(4.5, -3.5)], Stroke::new(1.8, theme::TEXT));
+        }
+        "error" => {
+            painter.line_segment([c + egui::vec2(-3.5, -3.5), c + egui::vec2(3.5, 3.5)], Stroke::new(1.8, theme::TEXT_3));
+            painter.line_segment([c + egui::vec2(-3.5, 3.5), c + egui::vec2(3.5, -3.5)], Stroke::new(1.8, theme::TEXT_3));
+        }
+        _ => {
+            painter.circle_stroke(c, 4.5, Stroke::new(1.5, theme::TEXT_2));
+        }
+    }
+}
+
+fn clip(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let mut cut: String = text.chars().take(max - 1).collect();
+    cut.push('…');
+    cut
+}
+
+fn verb(name: &str) -> String {
+    match name {
+        "open_tab" => "Open page",
+        "snapshot" => "Read page",
+        "click" => "Click",
+        "hover" => "Hover",
+        "fill" => "Enter",
+        "select_option" => "Select",
+        "press_key" => "Press key",
+        "scroll" => "Scroll",
+        "screenshot" => "Take screenshot",
+        "navigate" => "Navigate",
+        "close_tab" => "Close tab",
+        "list_tabs" => "List tabs",
+        "upload_file" => "Upload file",
+        "ask_user" => "Ask you",
+        "command_execution" => "Run command",
+        "file_change" => "Edit file",
+        other => return other.to_owned(),
+    }
+    .to_owned()
+}
+
+/// The head of a running group reads as an action in progress.
+fn step_label(tool: &Message) -> String {
+    let Message::Tool { name, input, result, .. } = tool else { return String::new() };
+    let target = tool_target(name, input, result.as_deref());
+    let (with, without) = match name.as_str() {
+        "open_tab" => ("Opening", "Opening page"),
+        "snapshot" => ("Reading", "Reading page"),
+        "click" => ("Clicking", "Clicking"),
+        "hover" => ("Hovering over", "Hovering"),
+        "fill" => ("Entering", "Entering text"),
+        "select_option" => ("Selecting", "Selecting"),
+        "press_key" => ("Pressing", "Pressing a key"),
+        "scroll" => ("Scrolling", "Scrolling"),
+        "screenshot" => ("Capturing", "Taking a screenshot"),
+        "navigate" => ("Going to", "Navigating"),
+        "close_tab" => ("Closing", "Closing tab"),
+        "list_tabs" => ("Listing", "Listing tabs"),
+        "ask_user" => ("Asking", "Asking you"),
+        "upload_file" => ("Uploading", "Uploading a file"),
+        "command_execution" => ("Running", "Running a command"),
+        "file_change" => ("Editing", "Editing files"),
+        other => return if target.is_empty() { other.to_owned() } else { format!("{other} {target}") },
+    };
+    if target.is_empty() {
+        without.to_owned()
+    } else {
+        clip(&format!("{with} {target}"), 70)
+    }
+}
+
+fn tool_target(name: &str, input: &Value, result: Option<&str>) -> String {
+    let text = |key: &str| input[key].as_str().unwrap_or("").to_owned();
+    match name {
+        "command_execution" => return text("command"),
+        "file_change" => {
+            let changes = input["changes"].as_array().cloned().unwrap_or_default();
+            let first = changes.first().and_then(|c| c["path"].as_str()).unwrap_or("").to_owned();
+            return if changes.len() > 1 { format!("{first} +{}", changes.len() - 1) } else { first };
+        }
+        "fill" => {
+            let submit = if input["submit"] == true { " + Enter" } else { "" };
+            return format!("“{}”{submit} into {}", text("value"), text("uid"));
+        }
+        "select_option" => return format!("“{}” in {}", text("value"), text("uid")),
+        "snapshot" if input["find"].is_string() => return format!("find “{}”", text("find")),
+        "scroll" => {
+            return match input["uid"].as_str() {
+                Some(uid) => format!("to {uid}"),
+                None => {
+                    let pixels = input["pixels"].as_i64().unwrap_or(0);
+                    format!("{} {}px", if pixels > 0 { "down" } else { "up" }, pixels.abs())
+                }
+            };
+        }
+        _ => {}
+    }
+    // Element actions report the element's name on the first line of their result.
+    if matches!(name, "click" | "hover") {
+        if let Some(line) = result.and_then(|r| r.lines().next()) {
+            if let Some(rest) = line.split_once(' ').map(|(_, rest)| rest) {
+                let mut stream = serde_json::Deserializer::from_str(rest).into_iter::<String>();
+                if let Some(Ok(label)) = stream.next() {
+                    return format!("“{label}”");
+                }
+            }
+        }
+    }
+    let url = text("url");
+    let url = url.trim_start_matches("https://").trim_start_matches("http://").to_owned();
+    [url, text("key"), text("uid")].into_iter().find(|s| !s.is_empty()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn steps_are_described_by_what_they_did() {
+        assert_eq!(tool_target("open_tab", &json!({"url":"https://example.com/a"}), None), "example.com/a");
+        assert_eq!(tool_target("fill", &json!({"value":"x","uid":"e5","submit":true}), None), "“x” + Enter into e5");
+        assert_eq!(tool_target("scroll", &json!({"pixels":-300}), None), "up 300px");
+        assert_eq!(tool_target("click", &json!({"uid":"e9"}), Some("click \"Sign in\" (e9) done.")), "“Sign in”");
+        assert_eq!(verb("snapshot"), "Read page");
+        assert_eq!(verb("something_else"), "something_else");
+    }
+
+    #[test]
+    fn clipping_marks_the_cut() {
+        assert_eq!(clip("abcdef", 4), "abc…");
+        assert_eq!(clip("abc", 4), "abc");
+    }
+}

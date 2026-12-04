@@ -182,7 +182,7 @@ fn ask(request: &Value, chats: &chat::Chats, chat: &str, turn_id: Option<&str>) 
 }
 
 fn listen() -> Result<(String, TcpListener)> {
-    let key = auth::token()?;
+    let key = auth::token_or_create()?;
     let addr = address()?;
     let listener = TcpListener::bind(addr).map_err(|e| {
         format!("Cannot bind {addr}. Another Ewer Browser may already be running. {e}")
@@ -304,7 +304,8 @@ fn main() {
             Ok(())
         }
         Some("ui") if args.len() == 1 => ui_bus(),
-        _ => Err("Usage: ewer-browser mcp | ui | --version".into()),
+        None => app::run(),
+        _ => Err("Usage: ewer-browser [mcp | ui | --version]".into()),
     };
     if let Err(e) = result {
         eprintln!("{e}");

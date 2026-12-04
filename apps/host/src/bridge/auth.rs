@@ -45,6 +45,20 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
     options.open(path)?.write_all(bytes)
 }
 
+/// The token for the application that serves agents. The first run makes one, which the agent
+/// clients this user starts then read from the same file.
+pub fn token_or_create() -> Result<String> {
+    if env::var_os("EWER_BROWSER_TOKEN").is_none() {
+        let dir = data_dir().ok_or(if cfg!(windows) { "LOCALAPPDATA unavailable" } else { "HOME unavailable" })?;
+        let path = dir.join("agent.token");
+        if !path.exists() {
+            private_dir(&dir)?;
+            write_private(&path, nonce()?.as_bytes())?;
+        }
+    }
+    token()
+}
+
 pub fn token() -> Result<String> {
     let key = match env::var("EWER_BROWSER_TOKEN") {
         Ok(key) => key,

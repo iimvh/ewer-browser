@@ -72,6 +72,11 @@ impl Backend {
         self.chrome.take_events()
     }
 
+    /// What a chat's agent is told about the tabs it controls.
+    pub fn context(&self, chat: &str) -> String {
+        self.chrome.chat_context(chat).unwrap_or_else(|| "You control no tabs yet; use open_tab.".to_owned())
+    }
+
     /// One message from the front end.
     pub fn handle(&self, message: Value) {
         match message["type"].as_str() {
