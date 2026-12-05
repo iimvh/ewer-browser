@@ -12,6 +12,12 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// The tools a batch may run. `upload_file` is left out on purpose: the host checks its upload
+/// roots by tool name, and a step inside a batch would never reach that check.
+pub const BATCH_TOOLS: [&str; 5] = ["click", "hover", "fill", "select_option", "press_key"];
+
+pub const MAX_BATCH: usize = 12;
+
 pub enum Output {
     Text(String),
     /// Base64 JPEG.
@@ -107,6 +113,12 @@ impl Tab {
     }
 
     fn element_action(&self, name: &str, args: &Value) -> Res<String> {
+        let headline = self.element_step(name, args)?;
+        self.report(&headline, false)
+    }
+
+    /// Act on one element and say what was done, without reading the page afterwards.
+    fn element_step(&self, name: &str, args: &Value) -> Res<String> {
         let uid = args["uid"].as_str().unwrap_or("");
         let backend = self.backend_id(uid)?;
         let label = clean(self.state().registry.names.get(uid).map_or("", String::as_str), 40);
@@ -122,7 +134,60 @@ impl Tab {
         let result = self.element_steps(name, args, &object, backend, since, version, &label);
         let _ = self.command("Runtime.releaseObject", json!({"objectId":object}));
         let detail = result?;
-        self.report(&format!("{name} {} ({uid}){detail} done.", quoted(&label)), false)
+        Ok(format!("{name} {} ({uid}){detail} done.", quoted(&label)))
+    }
+
+    fn key_step(&self, args: &Value) -> Res<String> {
+        let key = args["key"].as_str().unwrap_or("");
+        self.caption(&format!("Key {key}"));
+        let since = Instant::now();
+        self.press_key(key)?;
+        self.settle(since)?;
+        Ok(format!("Pressed {key}."))
+    }
+
+    /// Run steps in order on this tab and read the page once, at the end. The steps use uids from
+    /// the last read, which stay valid while the document does. A step that fails stops the batch,
+    /// and so does one that loads a new document, because the uids after it would be stale.
+    fn batch(&self, args: &Value) -> Res<String> {
+        let steps = args["steps"].as_array().ok_or("steps must be an array.")?;
+        if steps.is_empty() || steps.len() > MAX_BATCH {
+            return Err(format!("A batch takes 1 to {MAX_BATCH} steps."));
+        }
+        // Refuse a batch with a bad step before any step runs, so it never stops half done.
+        for (n, step) in steps.iter().enumerate() {
+            let tool = step["tool"].as_str().unwrap_or("");
+            if !BATCH_TOOLS.contains(&tool) {
+                return Err(format!("Step {} uses {}, which a batch cannot run. A batch runs {}.", n + 1, quoted(tool), BATCH_TOOLS.join(", ")));
+            }
+        }
+        let mut lines: Vec<String> = Vec::new();
+        let mut stopped: Option<(String, bool)> = None;
+        for (n, step) in steps.iter().enumerate() {
+            let tool = step["tool"].as_str().unwrap_or("");
+            let document = self.state().committed;
+            let done = if tool == "press_key" { self.key_step(step) } else { self.element_step(tool, step) };
+            match done {
+                Ok(line) => lines.push(format!("{}. {line}", n + 1)),
+                Err(e) => {
+                    stopped = Some((format!("Step {} ({tool}) failed: {e} Steps {} to {} were not run.", n + 1, n + 1, steps.len()), true));
+                    break;
+                }
+            }
+            let left = steps.len() - n - 1;
+            if left > 0 && self.state().committed != document {
+                stopped = Some((format!("The page loaded a new document after step {}, so its uids are stale. {left} steps were not run. Read the page, then continue.", n + 1), false));
+                break;
+            }
+        }
+        let headline = match &stopped {
+            Some((why, _)) => format!("{}\n{why}", lines.join("\n")),
+            None => format!("{}\nBatch done: {} steps.", lines.join("\n"), steps.len()),
+        };
+        match stopped {
+            Some((_, true)) => Err(format!("{headline}\n{}", self.report_or_large("").unwrap_or_default())),
+            _ => self.report_or_large(&headline),
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -369,13 +434,10 @@ impl Tab {
             "click" | "hover" | "fill" | "select_option" => text(self.element_action(name, args)?),
             "upload_file" => text(self.upload_file(args)?),
             "press_key" => {
-                let key = args["key"].as_str().unwrap_or("");
-                self.caption(&format!("Key {key}"));
-                let since = Instant::now();
-                self.press_key(key)?;
-                self.settle(since)?;
-                text(self.report(&format!("Pressed {key}."), false)?)
+                let headline = self.key_step(args)?;
+                text(self.report(&headline, false)?)
             }
+            "batch" => text(self.batch(args)?),
             "scroll" => text(self.scroll(args)?),
             "collect" => text(self.collect(args)?),
             "screenshot" => {

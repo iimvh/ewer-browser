@@ -1,4 +1,5 @@
 use crate::bridge::wire::Result;
+use ewer_browser_engine::actions::{BATCH_TOOLS, MAX_BATCH};
 use serde_json::{json, Map, Value};
 
 pub const INSTRUCTIONS: &str = "Ewer Browser opens and controls its tabs in the background. \
@@ -7,6 +8,7 @@ Workflow: open_tab returns a tab handle plus a snapshot of the loaded page. Each
 interactive elements start with a uid in brackets, for example `[e42] button \"Save\"`. Pass that uid to click, hover, fill or select_option. \
 Uids identify elements in a tab's current document. Navigation or element replacement can invalidate them; re-read the page after a stale-element error. \
 Actions wait for the page to settle and then report what changed, so read the action result instead of calling snapshot again. \
+To fill a form or run a fixed sequence on uids you can already see, send the steps together with batch instead of one call each. \
 Fill and select_option verify the resulting field value; this does not prove the website saved or accepted it. \
 Verify the requested application state before claiming completion. Do not repeat a submit, approval, payment or deletion merely because the page outline did not change. \
 If an action's outcome is uncertain, inspect the current state before retrying it; a failed response does not prove that nothing happened. \
@@ -79,6 +81,12 @@ const TOOLS: &[Tool] = &[
         optional: &[],
     },
     Tool {
+        name: "batch",
+        description: "Run up to 12 click, hover, fill, select_option and press_key steps on one tab in a single call, then read the page once. Use it for a form or any sequence whose uids you can already see in the last snapshot or report: each step is the same arguments as that tool, without `tab`, plus `tool`. The steps run in order. A step that fails stops the batch, and so does one that loads a new document, because the uids after it are stale. The result lists each step that ran, then what changed on the page.",
+        required: &["tab", "steps"],
+        optional: &[],
+    },
+    Tool {
         name: "scroll",
         description: "Scroll the page vertically by signed pixels (positive is down), or scroll an element into view with `uid`. Returns the snapshot of the new viewport.",
         required: &["tab"],
@@ -131,8 +139,25 @@ fn schema(field: &str) -> Value {
         "question" => json!({"type":"string","description":"The question, in the user's language"}),
         "options" => json!({"type":"array","items":{"type":"string"},"minItems":2,"maxItems":8,"description":"The answers to choose from"}),
         "multiple" => json!({"type":"boolean"}),
+        "steps" => json!({
+            "type":"array","minItems":1,"maxItems":MAX_BATCH,
+            "items":{"type":"object","properties":step_properties(),"required":["tool"],"additionalProperties":false},
+            "description":"The steps, in order"
+        }),
         _ => json!({"type":"string"}),
     }
+}
+
+/// A step is the arguments of one of the batch tools, so its fields are theirs.
+fn step_properties() -> Map<String, Value> {
+    let mut properties = Map::new();
+    properties.insert("tool".into(), json!({"type":"string","enum":BATCH_TOOLS}));
+    for tool in TOOLS.iter().filter(|t| BATCH_TOOLS.contains(&t.name)) {
+        for field in tool.required.iter().chain(tool.optional).filter(|f| **f != "tab") {
+            properties.entry(field.to_string()).or_insert_with(|| schema(field));
+        }
+    }
+    properties
 }
 
 pub fn names() -> Vec<&'static str> {
@@ -169,6 +194,7 @@ fn valid(tool: &str, field: &str, value: &Value) -> bool {
     match field {
         "pixels" => value.as_i64().is_some_and(|i| (-5000..=5000).contains(&i)),
         "submit" | "multiple" | "double" => value.is_boolean(),
+        "steps" => value.as_array().is_some_and(|steps| (1..=MAX_BATCH).contains(&steps.len())),
         "button" => matches!(value.as_str(), Some("left" | "right")),
         "min" | "max" => value.is_number(),
         "max_pages" => value.as_i64().is_some_and(|i| (1..=50).contains(&i)),
@@ -214,5 +240,64 @@ pub fn arguments(name: &str, args: &Map<String, Value>) -> Result<()> {
     if name == "scroll" && args.contains_key("pixels") == args.contains_key("uid") {
         return Err("scroll needs exactly one of pixels or uid".into());
     }
+    if let Some(steps) = args.get("steps").and_then(Value::as_array).filter(|_| name == "batch") {
+        for (n, step) in steps.iter().enumerate() {
+            let fail = |why: String| -> Result<()> { Err(format!("Step {}: {why}", n + 1).into()) };
+            let Some(step) = step.as_object() else { return fail("must be an object".into()) };
+            let tool = step.get("tool").and_then(Value::as_str).unwrap_or("");
+            if !BATCH_TOOLS.contains(&tool) {
+                return fail(format!("tool must be one of {}", BATCH_TOOLS.join(", ")));
+            }
+            // A step carries the arguments of its tool, and the tab is the batch's own.
+            let mut own = step.clone();
+            own.remove("tool");
+            own.insert("tab".into(), args["tab"].clone());
+            if let Err(e) = arguments(tool, &own) {
+                return fail(e.to_string());
+            }
+        }
+    }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn check(args: Value) -> std::result::Result<(), String> {
+        arguments("batch", args.as_object().unwrap()).map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn a_batch_is_checked_step_by_step_with_the_rules_of_each_tool() {
+        let steps = json!([{"tool":"fill","uid":"e1","value":"x"},{"tool":"click","uid":"e2","double":true},{"tool":"press_key","key":"Enter"}]);
+        assert_eq!(check(json!({"tab":"t","steps":steps})), Ok(()));
+        assert_eq!(check(json!({"tab":"t","steps":[{"tool":"fill","uid":"e1"}]})), Err("Step 1: Missing value".into()));
+        assert_eq!(check(json!({"tab":"t","steps":[{"tool":"click","uid":"e1"},{"tool":"click","uid":"e2","button":"middle"}]})), Err("Step 2: Invalid button".into()));
+        assert!(check(json!({"tab":"t","steps":[{"tool":"click","uid":"e1","value":"x"}]})).unwrap_err().starts_with("Step 1: Unexpected argument"));
+    }
+
+    #[test]
+    fn a_batch_cannot_run_the_tools_that_need_their_own_checks() {
+        for tool in ["upload_file", "navigate", "batch", "open_tab", "snapshot", "close_tab"] {
+            let err = check(json!({"tab":"t","steps":[{"tool":tool,"uid":"e1"}]})).unwrap_err();
+            assert!(err.starts_with("Step 1: tool must be one of"), "{tool}: {err}");
+        }
+        assert!(check(json!({"tab":"t","steps":[]})).is_err());
+        assert!(check(json!({"tab":"t","steps":vec![json!({"tool":"hover","uid":"e1"}); MAX_BATCH + 1]})).is_err());
+        assert!(check(json!({"tab":"t","steps":["click"]})).unwrap_err().contains("must be an object"));
+    }
+
+    #[test]
+    fn the_listed_schema_names_the_fields_a_step_may_carry() {
+        let listed = list(false);
+        let batch = listed["tools"].as_array().unwrap().iter().find(|t| t["name"] == "batch").unwrap();
+        let item = &batch["inputSchema"]["properties"]["steps"]["items"];
+        assert_eq!(item["required"], json!(["tool"]));
+        let fields: Vec<&str> = item["properties"].as_object().unwrap().keys().map(String::as_str).collect();
+        for field in ["tool", "uid", "value", "submit", "double", "button", "key"] {
+            assert!(fields.contains(&field), "{field} in {fields:?}");
+        }
+        assert!(!fields.contains(&"tab") && !fields.contains(&"path"), "{fields:?}");
+    }
 }

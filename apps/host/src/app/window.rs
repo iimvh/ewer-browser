@@ -880,6 +880,7 @@ fn verb(name: &str) -> String {
         "close_tab" => "Close tab",
         "list_tabs" => "List tabs",
         "upload_file" => "Upload file",
+        "batch" => "Run steps",
         "ask_user" => "Ask you",
         "command_execution" => "Run command",
         "file_change" => "Edit file",
@@ -907,6 +908,7 @@ fn step_label(tool: &Message) -> String {
         "list_tabs" => ("Listing", "Listing tabs"),
         "ask_user" => ("Asking", "Asking you"),
         "upload_file" => ("Uploading", "Uploading a file"),
+        "batch" => ("Running", "Running steps"),
         "command_execution" => ("Running", "Running a command"),
         "file_change" => ("Editing", "Editing files"),
         other => return if target.is_empty() { other.to_owned() } else { format!("{other} {target}") },
@@ -932,6 +934,7 @@ fn tool_target(name: &str, input: &Value, result: Option<&str>) -> String {
             return format!("“{}”{submit} into {}", text("value"), text("uid"));
         }
         "select_option" => return format!("“{}” in {}", text("value"), text("uid")),
+        "batch" => return format!("{} steps", input["steps"].as_array().map_or(0, Vec::len)),
         "snapshot" if input["find"].is_string() => return format!("find “{}”", text("find")),
         "scroll" => {
             return match input["uid"].as_str() {
@@ -971,6 +974,7 @@ mod tests {
         assert_eq!(tool_target("fill", &json!({"value":"x","uid":"e5","submit":true}), None), "“x” + Enter into e5");
         assert_eq!(tool_target("scroll", &json!({"pixels":-300}), None), "up 300px");
         assert_eq!(tool_target("click", &json!({"uid":"e9"}), Some("click \"Sign in\" (e9) done.")), "“Sign in”");
+        assert_eq!(tool_target("batch", &json!({"steps":[{"tool":"click","uid":"e1"},{"tool":"press_key","key":"Enter"}]}), None), "2 steps");
         assert_eq!(verb("snapshot"), "Read page");
         assert_eq!(verb("something_else"), "something_else");
     }

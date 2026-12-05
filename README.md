@@ -126,6 +126,7 @@ On the default port 47831, only one profile per Windows account can be connected
 | `press_key` | `tab`, `key` | Sends a key or key combination, for example `Enter` or `Control+a` |
 | `scroll` | `tab`, and `pixels` or `uid` | Scrolls by a signed pixel count or to an element, then returns a snapshot of the new area |
 | `navigate` | `tab`, `url` | Opens an HTTP or HTTPS URL, or goes `back` or `forward`, then returns a snapshot |
+| `batch` | `tab`, `steps` | Runs up to 12 `click`, `hover`, `fill`, `select_option` and `press_key` steps in order, then reports the page once. A failed step, or one that loads a new document, stops the batch |
 | `upload_file` | `tab`, `uid`, `path` | Attaches a local file through a file input or the button that opens one, then reports what changed |
 | `screenshot` | `tab` | JPEG image of the visible area |
 | `close_tab` | `tab` | Closes the agent's tab |

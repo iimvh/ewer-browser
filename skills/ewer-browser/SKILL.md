@@ -15,7 +15,7 @@ Your client may prefix tool names, for example `mcp__ewer-browser__click`. If th
 
 1. Get a tab handle from `open_tab` or `list_tabs`.
 2. Read the outline. Copy each uid from it.
-3. Do one action.
+3. Do one action. To fill a form or run a fixed sequence on uids you can already see, send them together with `batch`.
 4. Read the action result and find the line that shows the intended effect. The result already holds the changes, so you rarely need a new `snapshot`.
 5. If no line shows the effect, check with `snapshot` and `find`, or with `screenshot`, before you continue or report.
 
@@ -32,6 +32,7 @@ Your client may prefix tool names, for example `mcp__ewer-browser__click`. If th
 | `press_key` | `tab`, `key` | Acts on the focused element, for example `Enter` or `Control+a`. Type text with `fill` |
 | `scroll` | `tab`, and exactly one of `pixels` or `uid` | `pixels` is from -5000 to 5000. Positive scrolls down |
 | `navigate` | `tab`, `url` | A URL, `back` or `forward` |
+| `batch` | `tab`, `steps` | 1 to 12 steps, each `{"tool": "fill", "uid": "e3", "value": "Mai"}`. `tool` is `click`, `hover`, `fill`, `select_option` or `press_key`, and the other fields are that tool's, without `tab`. Use only uids from the last outline. The batch stops at the first failed step, and after a step that loads a new document. The result lists each step that ran, then what changed. After a stop, read the page before you continue |
 | `upload_file` | `tab`, `uid`, `path` | Absolute path. The uid is the file input or the button that opens it |
 | `screenshot` | `tab` | Image of the visible area only |
 | `close_tab` | `tab` | Discards unsaved input in a tab that you opened |
