@@ -51,9 +51,9 @@ else await check();
 
 async function checkFiles() {
   const release = JSON.parse(await readFile(join(site, 'release.json'), 'utf8'));
-  const manifest = JSON.parse(await readFile(join(root, 'apps', 'extension', 'src', 'manifest.json'), 'utf8'));
-  assert.equal(release.version, manifest.version);
-  assert.equal(release.minimumChromeVersion, manifest.minimum_chrome_version);
+  const cargo = (await readFile(join(root, 'Cargo.toml'), 'utf8')).match(/^version = "(\d+\.\d+\.\d+)"/m)[1];
+  assert.equal(release.version, cargo);
+
   for (const [url, path] of files) {
     const bytes = await readFile(path);
     // Compressed image and font bytes match a short account name by chance.
@@ -71,7 +71,7 @@ async function checkFiles() {
       assert.deepEqual(chunks.filter(c => /^(tEXt|zTXt|iTXt|eXIf|tIME)$/.test(c)), [], url + ' carries metadata');
     }
   }
-  console.log('PASS versions match the manifest, no local names, other sites or image metadata in', files.size, 'files');
+  console.log('PASS the version matches Cargo.toml, no local names, other sites or image metadata in', files.size, 'files');
   return release;
 }
 

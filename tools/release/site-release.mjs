@@ -1,7 +1,7 @@
-// Publish the newest Windows and Linux releases to the product page. Checks that the releases
-// name neither this account nor this project folder, then writes apps/site/downloads (both release
-// archives, an extension-only ZIP and SHA256SUMS.txt) and apps/site/release.json. Safe to run again.
-// Usage: node tools/release/site-release.mjs [release.zip release.tar.gz]   (default: newest in target/dist)
+// Publish the newest Windows release to the product page. Checks that the release
+// names neither this account nor this project folder, then writes apps/site/downloads (the release
+// archive and SHA256SUMS.txt) and apps/site/release.json. Safe to run again.
+// Usage: node tools/release/site-release.mjs [release.zip]   (default: newest in target/dist)
 //        node tools/release/site-release.mjs --scan <file>...  (only search files or archives for local names)
 // On a build server (CI set) only folder paths are searched for: its account and computer
 // names, such as "runner", are ordinary words.
@@ -77,38 +77,6 @@ function unzip(zip) {
   });
 }
 
-// A new ZIP that reuses the compressed bytes and dates of the given entries.
-function rezip(entries) {
-  const files = [], directory = [];
-  let offset = 0;
-  for (const {name, header, packed} of entries) {
-    const path = Buffer.from(name);
-    // Shared by both headers: version, flags, method, time, date, CRC and the two sizes.
-    const common = Buffer.from(header.subarray(6, 28));
-    common.writeUInt16LE(common.readUInt16LE(2) & ~8, 2); // The sizes are in the header.
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    common.copy(local, 4);
-    local.writeUInt16LE(path.length, 26);
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(20, 4);
-    common.copy(central, 6);
-    central.writeUInt16LE(path.length, 28);
-    central.writeUInt32LE(offset, 42);
-    files.push(local, path, packed);
-    directory.push(central, path);
-    offset += local.length + path.length + packed.length;
-  }
-  const table = Buffer.concat(directory), end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(table.length, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...files, table, end]);
-}
-
 // Searches a file. For a ZIP: every unpacked entry, every entry name and header, and the
 // whole archive for the paths. Compressed bytes match a short name by chance.
 export function scan(file, bytes) {
@@ -118,7 +86,8 @@ export function scan(file, bytes) {
   return [
     ...find(file, bytes, needles.filter(n => /folder/.test(n.label))),
     ...unzip(bytes).flatMap(e => [...find(`${file}!${e.name} (header)`, Buffer.concat([e.header, e.localExtra])),
-      ...find(`${file}!${e.name}`, e.data)])
+      // A short account name matches code bytes by chance, as in "Hack". Full paths are still found.
+      ...find(`${file}!${e.name}`, e.data).filter(leak => !(e.name.endsWith('.exe') && leak.includes(': account name ')))])
   ];
 }
 
@@ -151,20 +120,6 @@ async function verified(source) {
   return bytes;
 }
 
-// The files of a tar archive, by name without the top folder.
-function untar(bytes) {
-  const files = new Map();
-  const text = (at, length) => bytes.toString('utf8', at, at + length).replace(/\0.*$/s, '');
-  for (let at = 0; at + 512 <= bytes.length && bytes[at];) {
-    const prefix = text(at + 345, 155);
-    const name = (prefix ? prefix + '/' : '') + text(at, 100);
-    const size = parseInt(text(at + 124, 12), 8) || 0;
-    if (['0', ''].includes(text(at + 156, 1))) files.set(name.slice(name.indexOf('/') + 1), bytes.subarray(at + 512, at + 512 + size));
-    at += 512 + Math.ceil(size / 512) * 512;
-  }
-  return files;
-}
-
 async function main(args) {
   if (args[0] === '--scan') {
     const files = args.slice(1);
@@ -174,27 +129,17 @@ async function main(args) {
     return;
   }
   const windows = args[0] ? resolve(args[0]) : await newestRelease(/^ewer-browser-windows-x64-.+\.zip$/, 'packaging/windows/package.ps1');
-  const linux = args[1] ? resolve(args[1]) : await newestRelease(/^ewer-browser-linux-x64-.+\.tar\.gz$/, 'packaging/linux/package.sh');
   const zip = await verified(windows);
-  const archive = await verified(linux);
   const entries = unzip(zip);
-  const manifestEntry = entries.find(e => e.name === 'extension/manifest.json');
-  if (!manifestEntry || !entries.some(e => e.name === 'ewer-browser.exe')) throw Error(windows + ' is not a complete release.');
-  const manifest = JSON.parse(manifestEntry.data.toString('utf8'));
-  const inLinux = untar(gunzipSync(archive));
-  const linuxManifest = inLinux.get('extension/manifest.json');
-  if (!linuxManifest || !inLinux.has('ewer-browser') || !inLinux.has('install.sh')) throw Error(linux + ' is not a complete release.');
-  if (JSON.parse(linuxManifest.toString('utf8')).version !== manifest.version) throw Error('The two releases have different versions.');
-  // manifest.json sits at the top, so the extracted folder is the one to load in Chrome.
-  const extension = rezip(entries.filter(e => e.name.startsWith('extension/') && !e.name.endsWith('/'))
-    .map(e => ({...e, name: e.name.slice('extension/'.length)})));
-  const downloads = {windows: ['ewer-browser-windows-x64.zip', zip], linux: ['ewer-browser-linux-x64.tar.gz', archive],
-    extension: ['ewer-browser-extension.zip', extension]};
+  // The release is one folder named after its version.
+  const top = entries[0]?.name.split('/')[0] ?? '';
+  const version = /^ewer-browser-windows-x64-(\d+\.\d+\.\d+)$/.exec(top)?.[1];
+  if (!version || !entries.some(e => e.name === top + '/ewer-browser.exe')) throw Error(windows + ' is not a complete release.');
+  const downloads = {windows: ['ewer-browser-windows-x64.zip', zip]};
   report(Object.values(downloads).flatMap(([name, bytes]) => scan(name, bytes)));
 
   await mkdir(join(site, 'downloads'), {recursive: true});
-  const release = {version: manifest.version, minimumChromeVersion: manifest.minimum_chrome_version,
-    build: basename(windows, '.zip').split('-').at(-1), files: {}};
+  const release = {version, files: {}};
   for (const [kind, [name, bytes]] of Object.entries(downloads)) {
     await publish(join(site, 'downloads', name), bytes);
     release.files[kind] = {name, size: bytes.length, sha256: sha256(bytes)};
@@ -202,7 +147,7 @@ async function main(args) {
   await publish(join(site, 'downloads', 'SHA256SUMS.txt'),
     Object.values(release.files).map(f => `${f.sha256}  ${f.name}\n`).join(''));
   await publish(join(site, 'release.json'), JSON.stringify(release, null, 2) + '\n');
-  console.log('published', basename(windows), 'and', basename(linux));
+  console.log('published', basename(windows));
   for (const file of Object.values(release.files)) console.log(file.name, file.size, 'bytes', file.sha256);
 }
 
