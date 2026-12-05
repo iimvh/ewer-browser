@@ -1585,7 +1585,7 @@ dependencies = [
 
 [[package]]
 name = "ewer-servo"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "base64 0.22.1",
  "dpi",
@@ -1601,7 +1601,7 @@ dependencies = [
 
 [[package]]
 name = "ewer-servo-protocol"
-version = "0.3.2"
+version = "0.3.3"
 dependencies = [
  "serde",
  "serde_json",
