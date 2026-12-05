@@ -2,12 +2,12 @@
 //! and the waiting rules that let an action finish exactly when the page does.
 
 use crate::{
+    driver::{Driver, Signal},
     outline::{Layout, Line, Registry},
     scripts,
     snapshot::Previous,
 };
-use ewer_cdp::{Browser, Event};
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::{
     collections::HashMap,
     sync::{
@@ -21,9 +21,17 @@ use std::{
 pub type Res<T> = Result<T, String>;
 
 /// Below the host's 45 s deadline, so the agent hears why instead of timing out.
-const COMMAND_LIMIT: Duration = Duration::from_secs(30);
+pub const COMMAND_LIMIT: Duration = Duration::from_secs(30);
 pub const TOO_LARGE: &str = "This page is too large to read in time. Use screenshot to look at it.";
 const STOPPED: &str = "Browser control stopped.";
+
+pub fn check(aborted: &AtomicBool) -> Res<()> {
+    if aborted.load(Ordering::SeqCst) {
+        Err(STOPPED.into())
+    } else {
+        Ok(())
+    }
+}
 
 pub fn sleep(ms: u64) {
     thread::sleep(Duration::from_millis(ms));
@@ -33,15 +41,12 @@ pub fn sleep(ms: u64) {
 pub struct State {
     pub registry: Registry,
     pub layout: Layout,
-    /// Execution context of the isolated world for the current document.
-    pub world: Option<i64>,
     pub last: Option<Previous>,
     pub outline: Option<Cached>,
     /// Counts committed documents, so work that outlives its document can notice.
     pub committed: u64,
     pub pending: Option<Instant>,
     pub inflight: HashMap<String, Flight>,
-    pub main_frame: String,
     pub dialog: Option<Value>,
     pub running: bool,
     pub discarding: bool,
@@ -50,12 +55,13 @@ pub struct State {
 }
 
 pub struct Cached {
-    pub world: Option<i64>,
+    /// The `committed` count of the document it was read from.
+    pub document: u64,
     pub stamp: f64,
     pub lines: Vec<Line>,
 }
 
-/// A fetch or XHR the page started and Chrome has not reported finished.
+/// A fetch or XHR the page started and the engine has not reported finished.
 pub struct Flight {
     pub started: Instant,
     /// When its response or last piece of body arrived.
@@ -78,37 +84,17 @@ impl Flight {
 }
 
 pub struct Tab {
-    pub cdp: Arc<Browser>,
-    pub target: String,
-    pub session: String,
+    /// The engine's handle for the tab, which the agent sees.
+    pub id: String,
+    pub driver: Arc<dyn Driver>,
     pub state: Mutex<State>,
-    aborted: AtomicBool,
+    aborted: Arc<AtomicBool>,
 }
 
 impl Tab {
-    /// Attach to `target` and switch on the domains the waiting rules rely on.
-    pub fn attach(cdp: &Arc<Browser>, target: &str) -> Res<Arc<Tab>> {
-        let session = cdp.attach(target)?;
-        let tab = Arc::new(Tab {
-            cdp: Arc::clone(cdp),
-            target: target.to_owned(),
-            session,
-            state: Mutex::default(),
-            aborted: AtomicBool::new(false),
-        });
-        let setup = || -> Res<()> {
-            tab.command("Emulation.setFocusEmulationEnabled", json!({"enabled":true}))?;
-            tab.command("Page.enable", json!({}))?;
-            tab.command("Network.enable", json!({"maxPostDataSize":0}))?;
-            let tree = tab.command("Page.getFrameTree", json!({}))?;
-            tab.state().main_frame = tree["frameTree"]["frame"]["id"].as_str().unwrap_or("").to_owned();
-            Ok(())
-        };
-        setup().map_err(|e| {
-            let _ = cdp.call("", "Target.detachFromTarget", json!({"sessionId":tab.session}), Duration::from_secs(2));
-            e
-        })?;
-        Ok(tab)
+    /// `aborted` is shared with `driver`, which refuses calls once it is set.
+    pub fn new(id: &str, driver: Arc<dyn Driver>, aborted: Arc<AtomicBool>) -> Arc<Tab> {
+        Arc::new(Tab { id: id.to_owned(), driver, state: Mutex::default(), aborted })
     }
 
     pub fn state(&self) -> MutexGuard<'_, State> {
@@ -122,77 +108,38 @@ impl Tab {
         self.aborted.load(Ordering::SeqCst)
     }
     pub fn check(&self) -> Res<()> {
-        if self.aborted() {
-            Err(STOPPED.into())
-        } else {
-            Ok(())
-        }
+        check(&self.aborted)
     }
 
-    pub fn command(&self, method: &str, params: Value) -> Res<Value> {
-        self.check()?;
-        self.cdp.call(&self.session, method, params, COMMAND_LIMIT).map_err(|e| {
-            if !e.ends_with("timed out") {
-                return e;
-            }
-            match method {
-                "Accessibility.getFullAXTree" | "DOMSnapshot.captureSnapshot" => TOO_LARGE.to_owned(),
-                "Page.navigate" => "The website did not respond in time.".to_owned(),
-                _ => "Chrome did not answer. The page may be busy or showing a dialog.".to_owned(),
-            }
-        })
-    }
-
-    /// Apply a protocol event for this tab to what we know about it.
-    pub fn on_event(self: &Arc<Self>, event: &Event) {
-        let params = &event.params;
+    /// Apply what the engine reported to what we know about the tab.
+    pub fn signal(&self, signal: Signal) {
         let mut state = self.state();
-        let main = params["frameId"].as_str() == Some(state.main_frame.as_str());
-        match event.method.as_str() {
-            "Page.javascriptDialogOpening" => {
-                state.dialog = Some(params.clone());
+        match signal {
+            Signal::DialogOpened(dialog) => {
+                state.dialog = Some(dialog);
                 // A dialog that opens between actions belongs to the user.
                 if state.running {
                     self.answer_dialog(&mut state);
                 }
             }
-            "Page.javascriptDialogClosed" => state.dialog = None,
-            "Page.frameRequestedNavigation" => {
-                if main && params["disposition"] == "currentTab" {
-                    state.pending = Some(Instant::now());
-                }
+            Signal::DialogClosed => state.dialog = None,
+            Signal::Loading => state.pending = Some(Instant::now()),
+            Signal::Stopped => state.pending = None,
+            Signal::Committed => {
+                state.pending = None;
+                state.new_document();
             }
-            "Page.frameStartedLoading" => {
-                if main {
-                    state.pending = Some(Instant::now());
-                }
+            Signal::RequestStarted(id) => {
+                state.inflight.insert(id, Flight::new());
             }
-            "Page.frameStoppedLoading" => {
-                if main {
-                    state.pending = None;
-                }
-            }
-            "Page.frameNavigated" => {
-                if params["frame"]["parentId"].is_null() {
-                    state.main_frame = params["frame"]["id"].as_str().unwrap_or("").to_owned();
-                    state.pending = None;
-                    state.new_document();
-                }
-            }
-            "Network.requestWillBeSent" => {
-                if matches!(params["type"].as_str(), Some("XHR" | "Fetch" | "Document")) {
-                    state.inflight.insert(params["requestId"].as_str().unwrap_or("").to_owned(), Flight::new());
-                }
-            }
-            "Network.responseReceived" | "Network.dataReceived" => {
-                if let Some(flight) = state.inflight.get_mut(params["requestId"].as_str().unwrap_or("")) {
+            Signal::RequestHeard(id) => {
+                if let Some(flight) = state.inflight.get_mut(&id) {
                     flight.heard = Some(Instant::now());
                 }
             }
-            "Network.loadingFinished" | "Network.loadingFailed" => {
-                state.inflight.remove(params["requestId"].as_str().unwrap_or(""));
+            Signal::RequestDone(id) => {
+                state.inflight.remove(&id);
             }
-            _ => {}
         }
     }
 
@@ -221,63 +168,13 @@ impl Tab {
             };
             state.notes.push(format!("The page opened a {kind} dialog{shown}. {outcome}"));
         }
-        // Not through `command`: the dialog must be answered even while control is stopping.
-        let (cdp, session) = (Arc::clone(&self.cdp), self.session.clone());
-        thread::spawn(move || {
-            let _ = cdp.call(&session, "Page.handleJavaScriptDialog", json!({"accept":accept}), Duration::from_secs(5));
-        });
+        self.driver.answer_dialog(accept);
     }
 
-    /// Run `expression` in the tab's isolated world.
-    fn eval_in(&self, context: i64, expression: &str) -> Res<Value> {
-        let reply = self.command(
-            "Runtime.evaluate",
-            json!({"contextId":context,"expression":expression,"returnByValue":true,"awaitPromise":true}),
-        )?;
-        unpack(&reply)
-    }
-
-    /// One isolated world per document: the overlay and mutation observer live in it, and
-    /// page scripts cannot see or tamper with it.
-    pub fn world(&self) -> Res<i64> {
-        if let Some(world) = self.state().world {
-            return Ok(world);
-        }
-        let version = self.state().committed;
-        let tree = self.command("Page.getFrameTree", json!({}))?;
-        let created = self.command(
-            "Page.createIsolatedWorld",
-            json!({"frameId":tree["frameTree"]["frame"]["id"],"worldName":"Ewer Browser"}),
-        )?;
-        let context = created["executionContextId"].as_i64().ok_or("Chrome returned no execution context")?;
-        let mut state = self.state();
-        if state.committed == version {
-            state.world = Some(context);
-        }
-        Ok(context)
-    }
-
-    /// Call the JavaScript function `function` with JSON `args` in the isolated world.
+    /// Call the JavaScript function `function` with JSON `args` in the page.
     pub fn evaluate(&self, function: &str, args: &[Value]) -> Res<Value> {
-        let arguments: Vec<String> = args.iter().map(Value::to_string).collect();
-        let expression = format!("({function})({})", arguments.join(","));
-        for attempt in 0.. {
-            let context = self.world()?;
-            match self.eval_in(context, &expression) {
-                Ok(value) => return Ok(value),
-                // The document was replaced since the world was created.
-                Err(e) if attempt < 3 && e.to_lowercase().contains("context") => {
-                    let mut state = self.state();
-                    if state.world == Some(context) {
-                        state.world = None;
-                    }
-                    drop(state);
-                    sleep(50);
-                }
-                Err(e) => return Err(e),
-            }
-        }
-        unreachable!()
+        self.check()?;
+        self.driver.evaluate(function, args)
     }
 
     /// Wait for the first parsed document.
@@ -350,7 +247,6 @@ impl Tab {
 
 impl State {
     pub fn new_document(&mut self) {
-        self.world = None;
         self.registry.nodes.clear();
         self.registry.names.clear();
         self.last = None;
@@ -358,12 +254,4 @@ impl State {
         self.layout = Layout::default();
         self.committed += 1;
     }
-}
-
-pub fn unpack(reply: &Value) -> Res<Value> {
-    if let Some(details) = reply.get("exceptionDetails") {
-        let description = details["exception"]["description"].as_str().and_then(|d| d.lines().next());
-        return Err(description.or(details["text"].as_str()).unwrap_or("Script error").to_owned());
-    }
-    Ok(reply["result"]["value"].clone())
 }

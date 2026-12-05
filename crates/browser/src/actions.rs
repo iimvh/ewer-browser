@@ -1,15 +1,17 @@
 //! What an agent can do to a page: act on an element, press keys, scroll, look, navigate.
 
 use crate::{
+    driver::{Button, Mouse, MouseKind},
     keys,
     outline::clean,
+    page::http_url,
     scripts,
-    tab::{sleep, unpack, Res, Tab},
+    tab::{sleep, Res, Tab},
 };
 use serde_json::{json, Value};
 use std::{
     sync::atomic::{AtomicBool, Ordering},
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 /// The tools a batch may run. `upload_file` is left out on purpose: the host checks its upload
@@ -49,9 +51,8 @@ impl Tab {
 
     /// Draw the "in control" frame in the page. Cosmetic, so a failure is ignored.
     fn show_indicator(&self, lifetime: u32) {
-        let world = self.state().world;
-        if let Some(context) = world {
-            let _ = self.command("Runtime.evaluate", json!({"contextId":context,"expression":self.indicator(lifetime)}));
+        if !self.aborted() {
+            self.driver.decorate(&self.indicator(lifetime));
         }
     }
 
@@ -64,24 +65,19 @@ impl Tab {
     }
 
     fn node_action(&self, object: &str, function: &str, values: &[Value]) -> Res<Value> {
-        let arguments: Vec<Value> = values.iter().map(|v| json!({"value":v})).collect();
-        let reply = self.command(
-            "Runtime.callFunctionOn",
-            json!({"objectId":object,"functionDeclaration":function,"arguments":arguments,"returnByValue":true,"awaitPromise":true}),
-        )?;
-        unpack(&reply)
+        self.check()?;
+        self.driver.call_on(object, function, values)
     }
 
     fn type_visibly(&self, value: &str) -> Res<()> {
         if value.chars().count() > 300 {
-            self.command("Input.insertText", json!({"text":value}))?;
-            return Ok(());
+            return self.driver.insert_text(value);
         }
         let chars: Vec<char> = value.chars().collect();
         let steps = chars.len().clamp(1, 24);
         let size = chars.len().div_ceil(steps);
         for (n, chunk) in chars.chunks(size).enumerate() {
-            self.command("Input.insertText", json!({"text":chunk.iter().collect::<String>()}))?;
+            self.driver.insert_text(&chunk.iter().collect::<String>())?;
             if (n + 1) * size < chars.len() {
                 sleep(14);
             }
@@ -91,18 +87,8 @@ impl Tab {
 
     pub fn press_key(&self, input: &str) -> Res<()> {
         let key = keys::parse(input)?;
-        let typed = !key.text.is_empty() && key.modifiers & 7 == 0;
-        let mut down = json!({"type":if typed {"keyDown"} else {"rawKeyDown"},"key":key.key,"code":key.code,
-            "windowsVirtualKeyCode":key.virtual_code,"modifiers":key.modifiers});
-        if typed {
-            down["text"] = json!(key.text);
-        }
-        self.command("Input.dispatchKeyEvent", down)?;
-        self.command(
-            "Input.dispatchKeyEvent",
-            json!({"type":"keyUp","key":key.key,"code":key.code,"windowsVirtualKeyCode":key.virtual_code,"modifiers":key.modifiers}),
-        )?;
-        Ok(())
+        self.check()?;
+        self.driver.key(&key)
     }
 
     fn backend_id(&self, uid: &str) -> Res<i64> {
@@ -122,17 +108,18 @@ impl Tab {
         let uid = args["uid"].as_str().unwrap_or("");
         let backend = self.backend_id(uid)?;
         let label = clean(self.state().registry.names.get(uid).map_or("", String::as_str), 40);
-        let context = self.world()?;
-        let object = self
-            .command("DOM.resolveNode", json!({"backendNodeId":backend,"executionContextId":context}))
-            .map_err(|_| format!("Element {uid} no longer exists. Take a snapshot."))?["object"]["objectId"]
-            .as_str()
-            .ok_or_else(|| format!("Element {uid} no longer exists. Take a snapshot."))?
-            .to_owned();
+        self.check()?;
+        let object = self.driver.resolve(backend).map_err(|e| {
+            if self.aborted() {
+                e
+            } else {
+                format!("Element {uid} no longer exists. Take a snapshot.")
+            }
+        })?;
         let since = Instant::now();
         let version = self.state().committed;
         let result = self.element_steps(name, args, &object, backend, since, version, &label);
-        let _ = self.command("Runtime.releaseObject", json!({"objectId":object}));
+        self.driver.release(&object);
         let detail = result?;
         Ok(format!("{name} {} ({uid}){detail} done.", quoted(&label)))
     }
@@ -193,7 +180,7 @@ impl Tab {
     #[allow(clippy::too_many_arguments)]
     fn element_steps(&self, name: &str, args: &Value, object: &str, backend: i64, since: Instant, version: u64, label: &str) -> Res<String> {
         let mut detail = String::new();
-        let _ = self.command("DOM.scrollIntoViewIfNeeded", json!({"backendNodeId":backend}));
+        let _ = self.driver.scroll_into_view(backend);
         // A sticky header or footer can cover an element left at the edge of the viewport.
         let point = |s: &Tab| s.node_action(object, scripts::VISIBLE_POINT, &[]);
         let mut at = point(self).or_else(|_| {
@@ -218,29 +205,28 @@ impl Tab {
                 return Err("Target is still moving. Take another snapshot.".into());
             }
         }
-        let modifiers = if name == "click" { at["modifiers"].as_u64().unwrap_or(0) } else { 0 };
-        let mouse = |kind: &str, extra: Value| -> Res<()> {
-            let mut p = json!({"type":kind,"x":at["x"],"y":at["y"],"modifiers":modifiers});
-            if let (Some(base), Some(add)) = (p.as_object_mut(), extra.as_object()) {
-                base.extend(add.clone());
-            }
-            self.command("Input.dispatchMouseEvent", p).map(|_| ())
+        let modifiers = if name == "click" { at["modifiers"].as_u64().unwrap_or(0) as u32 } else { 0 };
+        let (x, y) = (at["x"].as_f64().unwrap_or(0.0), at["y"].as_f64().unwrap_or(0.0));
+        let mouse = |kind: MouseKind, button: Button, count: u32| -> Res<()> {
+            self.check()?;
+            self.driver.mouse(&Mouse { kind, x, y, button, count, modifiers })
         };
-        mouse("mouseMoved", json!({}))?;
+        mouse(MouseKind::Move, Button::Left, 0)?;
         let mut expected = Value::Null;
         match name {
             "click" | "upload_file" => {
                 // A double click is two clicks, the second one counted as such, like a real mouse sends it.
                 let right = name == "click" && args["button"] == "right";
-                let (button, held) = if right { ("right", 2) } else { ("left", 1) };
+                let button = if right { Button::Right } else { Button::Left };
                 for count in 1..=if name == "click" && args["double"] == true { 2 } else { 1 } {
-                    mouse("mousePressed", json!({"button":button,"buttons":held,"clickCount":count}))?;
-                    mouse("mouseReleased", json!({"button":button,"buttons":0,"clickCount":count}))?;
+                    mouse(MouseKind::Press, button, count)?;
+                    mouse(MouseKind::Release, button, count)?;
                 }
             }
             "fill" => {
                 let value = args["value"].as_str().unwrap_or("");
-                self.command("DOM.focus", json!({"backendNodeId":backend}))?;
+                self.check()?;
+                self.driver.focus(backend)?;
                 expected = self.node_action(object, scripts::PREPARE_TEXT, &[json!(value)])?;
                 let wanted = expected["value"].as_str().unwrap_or("");
                 if expected["mode"] == "set" {
@@ -278,30 +264,11 @@ impl Tab {
         Ok(detail)
     }
 
-    // Pages open the picker from script after a click. Intercepting it keeps the native dialog
-    // away and names the input that asked for the file.
     fn upload_file(&self, args: &Value) -> Res<String> {
-        let events = self.cdp.events();
-        self.command("Page.setInterceptFileChooserDialog", json!({"enabled":true}))?;
-        let outcome = (|| -> Res<()> {
-            self.element_action("upload_file", args).map(|_| ())?;
-            let deadline = Instant::now() + Duration::from_secs(5);
-            let backend = loop {
-                let left = deadline.saturating_duration_since(Instant::now());
-                match events.recv_timeout(left) {
-                    Ok(e) if e.session == self.session && e.method == "Page.fileChooserOpened" => break e.params["backendNodeId"].as_i64(),
-                    Ok(_) => {}
-                    Err(_) => return Err("No file picker opened. Pass the uid of the button or file input that opens it.".into()),
-                }
-            };
-            let backend = backend.ok_or("The picker is not tied to a file input on this page.")?;
-            let since = Instant::now();
-            self.command("DOM.setFileInputFiles", json!({"files":[args["path"]],"backendNodeId":backend}))?;
-            self.settle(since)
-        })();
-        let _ = self.command("Page.setInterceptFileChooserDialog", json!({"enabled":false}));
-        outcome?;
         let path = args["path"].as_str().unwrap_or("");
+        self.check()?;
+        let since = self.driver.upload(path, &mut || self.element_action("upload_file", args).map(|_| ()))?;
+        self.settle(since)?;
         let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
         let uid = args["uid"].as_str().unwrap_or("");
         let label = clean(self.state().registry.names.get(uid).map_or("", String::as_str), 40);
@@ -312,7 +279,8 @@ impl Tab {
         let since = Instant::now();
         if let Some(uid) = args["uid"].as_str() {
             let backend = self.backend_id(uid)?;
-            self.command("DOM.scrollIntoViewIfNeeded", json!({"backendNodeId":backend}))?;
+            self.check()?;
+            self.driver.scroll_into_view(backend)?;
             let label = clean(self.state().registry.names.get(uid).map_or("", String::as_str), 40);
             self.caption(&format!("Scroll to “{label}”"));
         } else {
@@ -337,11 +305,16 @@ impl Tab {
         self.report("Scrolled.", true)
     }
 
+    pub(crate) fn navigate(&self, url: &str) -> Res<()> {
+        let url = http_url(url)?;
+        self.check()?;
+        self.driver.navigate(&url)
+    }
+
     /// The tab a link or script opened for the first time: load it and describe it.
     pub fn open_page(&self, url: &str) -> Res<String> {
         let since = Instant::now();
-        let result = self.navigate_to(url)?;
-        self.current_frame(result["loaderId"].as_str())?;
+        self.navigate(url)?;
         self.settle(since)?;
         // The page did open. Keep the tab so the agent can still look at it.
         self.report_or_large("")
@@ -407,17 +380,18 @@ impl Tab {
         if !matches!(name, "snapshot" | "scroll" | "screenshot") {
             self.state().outline = None;
         }
-        self.current_frame(None)?;
+        self.check()?;
+        self.driver.committed()?;
         match name {
             "navigate" => {
                 self.state().last = None;
                 let since = Instant::now();
                 let url = args["url"].as_str().unwrap_or("");
                 if url == "back" || url == "forward" {
-                    self.history(url)?;
+                    self.check()?;
+                    self.driver.history(url)?;
                 } else {
-                    let result = self.navigate_to(url)?;
-                    self.current_frame(result["loaderId"].as_str())?;
+                    self.navigate(url)?;
                 }
                 self.settle(since)?;
                 text(self.report("Navigated.", false)?)
@@ -441,8 +415,8 @@ impl Tab {
             "scroll" => text(self.scroll(args)?),
             "collect" => text(self.collect(args)?),
             "screenshot" => {
-                let reply = self.command("Page.captureScreenshot", json!({"format":"jpeg","quality":80,"captureBeyondViewport":false}))?;
-                let data = reply["data"].as_str().unwrap_or("").to_owned();
+                self.check()?;
+                let data = self.driver.screenshot()?;
                 if data.len() > 7 * 1024 * 1024 {
                     return Err("Screenshot exceeds the transport limit.".into());
                 }

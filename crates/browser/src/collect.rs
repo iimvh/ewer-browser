@@ -249,8 +249,7 @@ impl Tab {
                     }
                 }
                 let since = Instant::now();
-                let result = self.navigate_to(&next)?;
-                self.current_frame(result["loaderId"].as_str())?;
+                self.navigate(&next)?;
                 self.settle(since)?;
                 self.ready()?;
                 pages += 1;
@@ -289,8 +288,7 @@ impl Tab {
         // A second call must see the whole list again, so leave the tab where the list begins.
         if !visited.is_empty() {
             let since = Instant::now();
-            let result = self.navigate_to(&start)?;
-            self.current_frame(result["loaderId"].as_str())?;
+            self.navigate(&start)?;
             self.settle(since)?;
         }
         {

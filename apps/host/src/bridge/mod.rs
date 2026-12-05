@@ -134,7 +134,7 @@ impl Chrome {
     /// Close the browser. Called when the application exits.
     pub fn shutdown(&self) {
         if let Some(engine) = self.engine.lock().unwrap().take() {
-            engine.browser().close();
+            engine.shutdown();
         }
     }
 }
