@@ -160,6 +160,7 @@ try {
     const d = await event(e => e.event === 'dialog' && e.tab === tab, 10000, 'dialog');
     assert.deepEqual([d.kind, d.message], ['confirm', 'Sure?']);
     await call('dialog', {tab, accept: true});
+    await event(e => e.event === 'dialog_closed' && e.tab === tab, 5000, 'dialog closed');
     assert.equal(await reply, 'yes');
     const prompt = js(tab, 'prompt("Name?", "x")');
     await event(e => e.event === 'dialog' && e.kind === 'prompt', 10000, 'prompt');
@@ -168,12 +169,15 @@ try {
     await assert.rejects(call('dialog', {tab, accept: true}), /No dialog/);
   });
 
-  await step('screenshot is a PNG of the viewport', async () => {
-    const {png} = await call('screenshot', {tab});
-    const bytes = Buffer.from(png, 'base64');
-    assert.deepEqual([...bytes.subarray(1, 4)], [0x50, 0x4e, 0x47]);
-    assert.equal(bytes.readUInt32BE(16), 1280);
-    assert.equal(bytes.readUInt32BE(20), 800);
+  await step('screenshot is a JPEG of the viewport', async () => {
+    const {jpeg} = await call('screenshot', {tab});
+    const bytes = Buffer.from(jpeg, 'base64');
+    assert.deepEqual([...bytes.subarray(0, 3)], [0xff, 0xd8, 0xff]);
+    // The baseline frame header holds the height, then the width.
+    const frame = bytes.indexOf(Buffer.from([0xff, 0xc0]));
+    assert.ok(frame > 0, 'no frame header');
+    assert.equal(bytes.readUInt16BE(frame + 7), 1280);
+    assert.equal(bytes.readUInt16BE(frame + 5), 800);
   });
 
   await step('navigate, back and forward', async () => {
@@ -193,6 +197,7 @@ try {
     await js(tab, 'document.getElementById("pop").click()');
     const opened = await event(e => e.event === 'opened', 10000, 'opened');
     assert.notEqual(opened.tab, tab);
+    assert.equal(opened.opener, tab);
     await until(async () => (await call('state', {tab: opened.tab})).url, base + '/next', 'popup load');
     await call('close', {tab: opened.tab});
     await assert.rejects(call('state', {tab: opened.tab}), /No tab/);

@@ -223,11 +223,12 @@ impl WebViewDelegate for Hub {
         let Ok(context) = self.context() else { return };
         let view = request.builder(context).hidpi_scale_factor(self.scale()).delegate(parent.delegate()).build();
         let url = view.url().map(|u| u.to_string()).unwrap_or_default();
+        let opener = self.tab_of(&parent);
         let tab = self.add(view);
         if self.shown.is_some() {
             let _ = self.focus(tab);
         }
-        emit(Output::Event(Event::Opened { tab, url }));
+        emit(Output::Event(Event::Opened { tab, opener, url }));
     }
 }
 
@@ -387,8 +388,8 @@ impl Browser {
                 hub.view(tab)?.take_screenshot(None, move |result| {
                     let result = result
                         .map_err(|e| format!("Screenshot failed: {e:?}"))
-                        .and_then(png_base64)
-                        .map(|png| json!({ "png": png }));
+                        .and_then(jpeg_base64)
+                        .map(|jpeg| json!({ "jpeg": jpeg }));
                     emit(Output::Reply(Reply::new(id, result)));
                 });
                 Ok(None)
@@ -405,6 +406,7 @@ impl Browser {
                     (dialog, true) => dialog.confirm(),
                     (dialog, false) => dialog.dismiss(),
                 }
+                emit(Output::Event(Event::DialogClosed { tab }));
                 done(Value::Null)
             },
             Request::Shutdown => {
@@ -479,8 +481,12 @@ fn js_to_json(value: JSValue) -> Value {
     }
 }
 
-fn png_base64(image: RgbaImage) -> Result<String, String> {
+/// JPEG at quality 80, as Chrome's screenshots are, so both engines send images of a like size.
+fn jpeg_base64(image: RgbaImage) -> Result<String, String> {
+    let rgb = image::DynamicImage::ImageRgba8(image).to_rgb8();
     let mut bytes = std::io::Cursor::new(Vec::new());
-    image.write_to(&mut bytes, image::ImageFormat::Png).map_err(|e| format!("Could not encode the screenshot: {e}"))?;
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 80)
+        .encode_image(&rgb)
+        .map_err(|e| format!("Could not encode the screenshot: {e}"))?;
     Ok(base64::engine::general_purpose::STANDARD.encode(bytes.into_inner()))
 }

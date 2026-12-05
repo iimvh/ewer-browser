@@ -82,7 +82,7 @@ pub enum Request {
     },
     /// Type text into the focused element, as an input method would commit it.
     InsertText { tab: TabId, text: String },
-    /// Replies with `{"png": base64}` of the tab's viewport.
+    /// Replies with `{"jpeg": base64}` of the tab's viewport.
     Screenshot { tab: TabId },
     /// Answer the dialog the tab is showing.
     Dialog { tab: TabId, accept: bool, text: Option<String> },
@@ -140,8 +140,8 @@ pub enum DialogKind {
 pub enum Event {
     /// The process is ready for requests.
     Ready { version: String },
-    /// The page opened a tab of its own, for example through `target=_blank`.
-    Opened { tab: TabId, url: String },
+    /// The page in `opener` opened a tab of its own, for example through `target=_blank`.
+    Opened { tab: TabId, opener: Option<TabId>, url: String },
     /// The user or the page closed a tab.
     Closed { tab: TabId },
     LoadStarted { tab: TabId },
@@ -149,6 +149,8 @@ pub enum Event {
     UrlChanged { tab: TabId, url: String },
     TitleChanged { tab: TabId, title: String },
     Dialog { tab: TabId, kind: DialogKind, message: String },
+    /// The tab's dialog was answered.
+    DialogClosed { tab: TabId },
     /// The tab's content process crashed.
     Crashed { tab: TabId, reason: String },
 }
