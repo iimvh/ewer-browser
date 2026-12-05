@@ -89,7 +89,39 @@ fn take_stdout() -> std::fs::File {
     }
 }
 
+/// Windows treats a process without a window in front as background work and, after a few seconds,
+/// runs it slowly (EcoQoS): on a CPU with efficiency cores, scripts ran three to four times slower.
+/// This process does the user's browsing, so it asks to run at full speed.
+#[cfg(windows)]
+fn run_at_full_speed() {
+    use std::os::windows::io::RawHandle;
+    #[repr(C)]
+    struct PowerThrottling {
+        version: u32,
+        control_mask: u32,
+        state_mask: u32,
+    }
+    extern "system" {
+        fn GetCurrentProcess() -> RawHandle;
+        fn SetProcessInformation(process: RawHandle, class: i32, information: *const PowerThrottling, size: u32) -> i32;
+    }
+    const PROCESS_POWER_THROTTLING: i32 = 4;
+    const EXECUTION_SPEED: u32 = 1;
+    let state = PowerThrottling { version: 1, control_mask: EXECUTION_SPEED, state_mask: 0 };
+    // SAFETY: the pseudo-handle of this process and a correctly sized structure that outlives the call.
+    let done = unsafe {
+        SetProcessInformation(GetCurrentProcess(), PROCESS_POWER_THROTTLING, &state, std::mem::size_of::<PowerThrottling>() as u32)
+    };
+    if done == 0 {
+        eprintln!("ewer-servo: could not opt out of power throttling");
+    }
+}
+
+#[cfg(not(windows))]
+fn run_at_full_speed() {}
+
 fn main() {
+    run_at_full_speed();
     let channel = take_stdout();
     PROTOCOL.with_borrow_mut(|c| *c = Some(channel));
     rustls::crypto::aws_lc_rs::default_provider()

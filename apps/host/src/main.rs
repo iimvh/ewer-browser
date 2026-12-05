@@ -8,6 +8,7 @@ mod chat;
 mod console;
 mod install;
 mod mcp;
+mod power;
 mod workspace;
 
 use bridge::{auth, tool_error, wire, Chrome};
@@ -302,6 +303,7 @@ fn upload_path(raw: &Value) -> Result<String> {
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let window = args.is_empty();
+    power::run_at_full_speed();
     if !window {
         console::attach();
     }
