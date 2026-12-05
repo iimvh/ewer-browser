@@ -22,7 +22,7 @@ fn serve() -> u16 {
             let mut buffer = [0u8; 2048];
             let n = stream.read(&mut buffer).unwrap_or(0);
             let login = String::from_utf8_lossy(&buffer[..n]).starts_with("GET /login");
-            let (page, cookie) = if login { (LOGIN, "Set-Cookie: sid=abc123; Max-Age=86400; Path=/\r\n") } else { (SHOW, "") };
+            let (page, cookie) = if login { (LOGIN, "Set-Cookie: sid=abc123; Max-Age=86400; Path=/\r\nSet-Cookie: tmp=1; Path=/\r\n") } else { (SHOW, "") };
             let reply = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n{cookie}Content-Length: {}\r\nConnection: close\r\n\r\n{page}",
                 page.len()
@@ -66,10 +66,43 @@ fn a_login_survives_a_restart() {
 
     visit(&exe, Some(&profile), port, "/login");
     let again = visit(&exe, Some(&profile), port, "/");
-    assert!(again.contains("cookie=sid=abc123") && again.contains("storage=yes"), "kept nothing: {again}");
+    assert!(again.contains("sid=abc123") && again.contains("storage=yes"), "kept nothing: {again}");
+    assert!(again.contains("tmp=1"), "a cookie without an expiry was dropped: {again}");
 
     let without = visit(&exe, None, port, "/");
     assert!(without.contains("cookie= ") && without.contains("storage=null"), "a run without a profile remembered: {without}");
 
+    let _ = std::fs::remove_dir_all(&profile);
+}
+
+/// A kill or a crash is not a clean shutdown, so the login must already be on disk by then.
+#[test]
+fn a_login_survives_a_kill() {
+    let Some(exe) = servo_exe() else {
+        eprintln!("skipped: ewer-servo is not built");
+        return;
+    };
+    let port = serve();
+    let profile = std::env::temp_dir().join(format!("ewer-profile-kill-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&profile);
+
+    let backend = ServoBackend::launch(&exe, true, Some(&profile)).expect("launch");
+    let engine = Engine::with(Arc::clone(&backend) as _).expect("engine");
+    let opened = engine.call("s1", "open_tab", &json!({"url":format!("http://127.0.0.1:{port}/login")}));
+    assert!(opened["isError"].is_null(), "{opened}");
+    let jar = profile.join("cookie_jar.json");
+    let saved = (0..60).any(|_| {
+        thread::sleep(std::time::Duration::from_millis(250));
+        std::fs::read_to_string(&jar).is_ok_and(|text| text.contains("abc123"))
+    });
+    assert!(saved, "the login was not written while Servo was running");
+
+    let pid = backend.pid().to_string();
+    let killed = std::process::Command::new("taskkill").args(["/F", "/PID", &pid]).output().expect("taskkill");
+    assert!(killed.status.success(), "{killed:?}");
+    std::mem::forget(engine);
+
+    let again = visit(&exe, Some(&profile), port, "/");
+    assert!(again.contains("sid=abc123") && again.contains("storage=yes"), "lost after a kill: {again}");
     let _ = std::fs::remove_dir_all(&profile);
 }

@@ -234,6 +234,11 @@ impl ServoBackend {
         Ok(Arc::new(ServoBackend { client }))
     }
 
+    /// The process id of ewer-servo.
+    pub fn pid(&self) -> u32 {
+        self.client.child.lock().unwrap().id()
+    }
+
     fn control(&self, id: TabId) -> Arc<Tab> {
         let aborted = Arc::new(AtomicBool::new(false));
         let driver = Arc::new(ServoDriver {

@@ -22,5 +22,10 @@ base64 = "=0.22.1"
 rustls = "=0.23.46"
 serde_json = "=1.0.154"
 
+# servo-net 0.8.0 with one change: cookies and saved logins are written while it runs, not only
+# when it exits (see keep_site_state_saved). Drop this when the same lands upstream.
+[patch.crates-io]
+servo-net = { path = "vendor/servo-net" }
+
 [profile.release]
 strip = true
