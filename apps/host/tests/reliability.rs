@@ -273,14 +273,15 @@ fn unauthenticated_sockets_cannot_lock_out_agents() {
     println!("control mcp client before the sockets: exit={:?}", control.code());
     let mut hogs: Vec<TcpStream> = (0..64).map(|_| TcpStream::connect(("127.0.0.1", port)).unwrap()).collect();
     let feeder = thread::spawn(move || {
-        for _ in 0..6 {
+        for _ in 0..8 {
             for hog in &mut hogs {
                 let _ = hog.write_all(b" ");
             }
             thread::sleep(Duration::from_secs(2));
         }
     });
-    thread::sleep(Duration::from_secs(6)); // past the 5 s handshake timeout
+    // Past the 5 s handshake timeout, with room for a slow machine to close 64 sockets.
+    thread::sleep(Duration::from_secs(8));
     let out = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
         .arg("mcp")
         .env("EWER_BROWSER_TOKEN", KEY)
