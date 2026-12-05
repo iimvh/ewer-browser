@@ -10,8 +10,8 @@ use crate::{
 };
 use serde_json::{json, Value};
 use std::{
-    sync::atomic::{AtomicBool, Ordering},
-    time::Instant,
+    sync::mpsc::{self, RecvTimeoutError},
+    time::{Duration, Instant},
 };
 
 /// The tools a batch may run. `upload_file` is left out on purpose: the host checks its upload
@@ -333,22 +333,18 @@ impl Tab {
                 return Err(format!("A dialog is open on this page: {}. Ask the user to close it, then try again.", quoted(&message)));
             }
         }
-        // Keeps the frame on screen while the action runs, and until the page replaces it.
-        let done = AtomicBool::new(false);
+        // Keeps the frame on screen while the action runs, and until the page replaces it. The
+        // action ends the loop by dropping `done`, which wakes it at once.
+        let (done, finished) = mpsc::channel::<()>();
         let outcome = std::thread::scope(|s| {
-            s.spawn(|| {
-                while !done.load(Ordering::Relaxed) {
-                    self.show_indicator(3500);
-                    for _ in 0..6 {
-                        if done.load(Ordering::Relaxed) {
-                            return;
-                        }
-                        sleep(100);
-                    }
+            s.spawn(move || loop {
+                self.show_indicator(3500);
+                if finished.recv_timeout(Duration::from_millis(600)) != Err(RecvTimeoutError::Timeout) {
+                    return;
                 }
             });
             let result = self.run_action(name, args);
-            done.store(true, Ordering::Relaxed);
+            drop(done);
             result
         });
         let notes = {
