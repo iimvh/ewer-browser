@@ -45,6 +45,8 @@ struct Client {
     /// has loaded is lost.
     loaded: Mutex<HashSet<TabId>>,
     sink: Mutex<Option<Sink>>,
+    /// Programs that show the tabs, such as the application window, hear every event.
+    watchers: Mutex<Vec<Arc<dyn Fn(&Event) + Send + Sync>>>,
     gone: AtomicBool,
 }
 
@@ -70,6 +72,13 @@ impl Client {
         reply.unwrap_or_else(|_| Err(BUSY.into()))
     }
 
+    fn tell(&self, event: &Event) {
+        let watchers = self.watchers.lock().unwrap().clone();
+        for watcher in watchers {
+            watcher(event);
+        }
+    }
+
     fn notify(&self, notice: Notice) {
         if let Some(sink) = self.sink.lock().unwrap().as_ref() {
             sink(notice);
@@ -89,6 +98,7 @@ impl Client {
     }
 
     fn on_event(&self, event: Event) {
+        self.tell(&event);
         let route = |tab: TabId| {
             let pages = self.pages.lock().unwrap();
             pages.get(&tab).map(|p| (Arc::clone(&p.driver), p.tab.upgrade()))
@@ -183,12 +193,53 @@ impl ServoBackend {
     /// Start ewer-servo at `exe` and wait until it is ready. With a `profile` folder, logins and
     /// site data are kept there between runs; without one nothing is kept.
     pub fn launch(exe: &Path, headless: bool, profile: Option<&Path>) -> Res<Arc<ServoBackend>> {
+        Self::start(exe, headless, profile, None)
+    }
+
+    /// Like `launch`, but the window is a child of the window `parent` (a Windows window handle)
+    /// and stays hidden until a `Place` command says where it goes.
+    pub fn embed(exe: &Path, parent: isize, profile: Option<&Path>) -> Res<Arc<ServoBackend>> {
+        Self::start(exe, false, profile, Some(parent))
+    }
+
+    /// Hear every event ewer-servo sends, and the opening and closing of tabs the tools make.
+    pub fn watch(&self, watcher: impl Fn(&Event) + Send + Sync + 'static) {
+        self.client.watchers.lock().unwrap().push(Arc::new(watcher));
+    }
+
+    /// Send a request that the tools do not need, such as moving the window or going back.
+    pub fn command(&self, request: Request) -> Res<Value> {
+        let closing = if let Request::Close { tab } = &request { Some(*tab) } else { None };
+        let opening = matches!(request, Request::Open { .. });
+        let reply = self.client.request(request, COMMAND_LIMIT)?;
+        if opening {
+            if let Some(tab) = reply["tab"].as_u64().and_then(|t| TabId::try_from(t).ok()) {
+                self.client.tell(&Event::Opened { tab, opener: None, url: String::new() });
+                // An address sent before the first page has loaded would be lost, so wait for it.
+                let deadline = Instant::now() + Duration::from_secs(5);
+                while !self.client.loaded.lock().unwrap().contains(&tab) && Instant::now() < deadline {
+                    sleep(5);
+                }
+            }
+        }
+        if let Some(tab) = closing {
+            self.client.infos.lock().unwrap().remove(&tab);
+            self.client.pages.lock().unwrap().remove(&tab);
+            self.client.tell(&Event::Closed { tab });
+        }
+        Ok(reply)
+    }
+
+    fn start(exe: &Path, headless: bool, profile: Option<&Path>, parent: Option<isize>) -> Res<Arc<ServoBackend>> {
         let mut command = Command::new(exe);
         if headless {
             command.arg("--headless");
         }
         if let Some(profile) = profile {
             command.arg("--profile").arg(profile);
+        }
+        if let Some(parent) = parent {
+            command.arg("--parent").arg(parent.to_string());
         }
         let mut child = command
             .stdin(Stdio::piped())
@@ -207,6 +258,7 @@ impl ServoBackend {
             infos: Mutex::default(),
             loaded: Mutex::default(),
             sink: Mutex::default(),
+            watchers: Mutex::default(),
             gone: AtomicBool::new(false),
         });
         let (ready, started) = mpsc::channel();
@@ -269,6 +321,7 @@ impl Backend for ServoBackend {
     fn open(&self) -> Res<Arc<Tab>> {
         let reply = self.client.request(Request::Open { url: None }, COMMAND_LIMIT)?;
         let id = reply["tab"].as_u64().and_then(|t| TabId::try_from(t).ok()).ok_or("Servo did not create a tab")?;
+        self.client.tell(&Event::Opened { tab: id, opener: None, url: String::new() });
         let deadline = Instant::now() + Duration::from_secs(5);
         while !self.client.loaded.lock().unwrap().contains(&id) {
             if Instant::now() > deadline {
@@ -332,6 +385,7 @@ impl ServoBackend {
         if self.client.request(Request::Close { tab }, Duration::from_secs(5)).is_ok() {
             self.client.infos.lock().unwrap().remove(&tab);
             self.client.pages.lock().unwrap().remove(&tab);
+            self.client.tell(&Event::Closed { tab });
         }
     }
 }

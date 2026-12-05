@@ -317,17 +317,25 @@ impl Browser {
         proxy: EventLoopProxy<UserEvent>,
         headless: bool,
         profile: Option<std::path::PathBuf>,
+        parent: Option<isize>,
     ) -> Result<Browser, String> {
         // Taken before anything else: a second window on the same profile must not start.
         let held = profile.as_deref().map(crate::profile::open).transpose()?;
         let shown = if headless {
             None
         } else {
-            let window = event_loop
-                .create_window(
-                    Window::default_attributes().with_title("Ewer Browser").with_inner_size(LogicalSize::new(1280.0, 800.0)),
-                )
-                .map_err(|e| format!("Could not open the window: {e}"))?;
+            let mut attributes =
+                Window::default_attributes().with_title("Ewer Browser").with_inner_size(LogicalSize::new(1280.0, 800.0));
+            if let Some(parent) = parent {
+                // Inside another program's window: no frame, and hidden until it is told where to go.
+                use winit::raw_window_handle::{RawWindowHandle, Win32WindowHandle};
+                let handle = std::num::NonZeroIsize::new(parent).ok_or("--parent needs a window handle")?;
+                // SAFETY: the handle comes from the program that started this one and owns the parent window.
+                attributes = unsafe { attributes.with_parent_window(Some(RawWindowHandle::Win32(Win32WindowHandle::new(handle)))) }
+                    .with_decorations(false)
+                    .with_visible(false);
+            }
+            let window = event_loop.create_window(attributes).map_err(|e| format!("Could not open the window: {e}"))?;
             let context = {
                 let display = event_loop.display_handle().map_err(|e| e.to_string())?;
                 let handle = window.window_handle().map_err(|e| e.to_string())?;
@@ -499,6 +507,17 @@ impl Browser {
                     (dialog, false) => dialog.dismiss(),
                 }
                 emit(Output::Event(Event::DialogClosed { tab }));
+                done(Value::Null)
+            },
+            Request::Place { x, y, width, height } => {
+                let Some(shown) = &hub.shown else { return done(Value::Null) };
+                if width == 0 || height == 0 {
+                    shown.window.set_visible(false);
+                } else {
+                    shown.window.set_outer_position(winit::dpi::PhysicalPosition::new(x, y));
+                    let _ = shown.window.request_inner_size(winit::dpi::PhysicalSize::new(width, height));
+                    shown.window.set_visible(true);
+                }
                 done(Value::Null)
             },
             Request::Shutdown => {

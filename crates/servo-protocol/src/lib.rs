@@ -86,6 +86,10 @@ pub enum Request {
     Screenshot { tab: TabId },
     /// Answer the dialog the tab is showing.
     Dialog { tab: TabId, accept: bool, text: Option<String> },
+    /// Put the window at `x`, `y` with the given size, in physical pixels inside its parent, and
+    /// show it; a width or height of 0 hides it. Only for a window that was started inside
+    /// another one with `--parent`.
+    Place { x: i32, y: i32, width: u32, height: u32 },
     /// Close every tab and exit.
     Shutdown,
 }
@@ -180,6 +184,10 @@ mod tests {
             r#"{"id":7,"type":"navigate","tab":2,"url":"https://a.b/"}"#,
         );
         round(Envelope { id: 1, request: Request::Shutdown }, r#"{"id":1,"type":"shutdown"}"#);
+        round(
+            Envelope { id: 2, request: Request::Place { x: 352, y: 84, width: 1088, height: 792 } },
+            r#"{"id":2,"type":"place","x":352,"y":84,"width":1088,"height":792}"#,
+        );
     }
 
     #[test]

@@ -132,10 +132,12 @@ fn main() {
     let headless = args.iter().any(|a| a == "--headless");
     // Where logins and site data live; without it nothing is kept between runs.
     let profile = args.iter().position(|a| a == "--profile").and_then(|i| args.get(i + 1)).map(std::path::PathBuf::from);
+    // The window handle of a program that shows this window inside its own, for example Ewer.
+    let parent = args.iter().position(|a| a == "--parent").and_then(|i| args.get(i + 1)).and_then(|h| h.parse::<isize>().ok());
     let event_loop = EventLoop::<UserEvent>::with_user_event().build().expect("event loop");
     let proxy = event_loop.create_proxy();
     read_requests(proxy.clone());
-    let mut app = App { proxy, headless, profile, browser: None };
+    let mut app = App { proxy, headless, profile, parent, browser: None };
     if let Err(e) = event_loop.run_app(&mut app) {
         eprintln!("ewer-servo: {e}");
         std::process::exit(1);
@@ -174,13 +176,14 @@ struct App {
     proxy: EventLoopProxy<UserEvent>,
     headless: bool,
     profile: Option<std::path::PathBuf>,
+    parent: Option<isize>,
     browser: Option<Browser>,
 }
 
 impl ApplicationHandler<UserEvent> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.browser.is_none() {
-            match Browser::new(event_loop, self.proxy.clone(), self.headless, self.profile.clone()) {
+            match Browser::new(event_loop, self.proxy.clone(), self.headless, self.profile.clone(), self.parent) {
                 Ok(browser) => {
                     self.browser = Some(browser);
                     emit(Output::Event(Event::Ready { version: env!("CARGO_PKG_VERSION").into() }));
