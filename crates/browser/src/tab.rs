@@ -40,7 +40,7 @@ pub struct State {
     /// Counts committed documents, so work that outlives its document can notice.
     pub committed: u64,
     pub pending: Option<Instant>,
-    pub inflight: HashMap<String, Instant>,
+    pub inflight: HashMap<String, Flight>,
     pub main_frame: String,
     pub dialog: Option<Value>,
     pub running: bool,
@@ -53,6 +53,28 @@ pub struct Cached {
     pub world: Option<i64>,
     pub stamp: f64,
     pub lines: Vec<Line>,
+}
+
+/// A fetch or XHR the page started and Chrome has not reported finished.
+pub struct Flight {
+    pub started: Instant,
+    /// When its response or last piece of body arrived.
+    pub heard: Option<Instant>,
+}
+
+impl Flight {
+    fn new() -> Flight {
+        Flight { started: Instant::now(), heard: None }
+    }
+
+    /// Chrome reports a request finished only when the page reads its body. A fire-and-forget `fetch`
+    /// never does, so a response that has gone quiet counts as done. A body still arriving, as in a
+    /// stream, keeps the request busy until the longer limit.
+    fn busy(&self, since: Instant) -> bool {
+        self.started >= since
+            && self.started.elapsed() < Duration::from_secs(5)
+            && !self.heard.is_some_and(|heard| heard.elapsed() > Duration::from_millis(300))
+    }
 }
 
 pub struct Tab {
@@ -159,7 +181,12 @@ impl Tab {
             }
             "Network.requestWillBeSent" => {
                 if matches!(params["type"].as_str(), Some("XHR" | "Fetch" | "Document")) {
-                    state.inflight.insert(params["requestId"].as_str().unwrap_or("").to_owned(), Instant::now());
+                    state.inflight.insert(params["requestId"].as_str().unwrap_or("").to_owned(), Flight::new());
+                }
+            }
+            "Network.responseReceived" | "Network.dataReceived" => {
+                if let Some(flight) = state.inflight.get_mut(params["requestId"].as_str().unwrap_or("")) {
+                    flight.heard = Some(Instant::now());
                 }
             }
             "Network.loadingFinished" | "Network.loadingFailed" => {
@@ -303,9 +330,12 @@ impl Tab {
             }
             let (busy, pending) = {
                 let state = self.state();
-                let busy = state.inflight.values().any(|s| *s >= since && s.elapsed() < Duration::from_secs(5));
+                let busy = state.inflight.values().any(|flight| flight.busy(since));
                 (busy, state.pending.is_some())
             };
+            if std::env::var_os("EWER_TRACE_SETTLE").is_some() {
+                eprintln!("settle +{}ms ready={ready} age={age:.0} busy={busy} pending={pending} inflight={}", since.elapsed().as_millis(), self.state().inflight.len());
+            }
             if ready && age >= 180.0 && !busy && !pending {
                 return Ok(());
             }
