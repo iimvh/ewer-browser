@@ -29,10 +29,11 @@ fn top_corners(radius: u8) -> CornerRadius {
     CornerRadius { nw: radius, ne: radius, sw: 0, se: 0 }
 }
 
-/// A square button that shows an icon; true when it was clicked.
+/// A square button that shows an icon; true when it was clicked. It is told apart by where it
+/// is as well as by its tip, because many tabs share "Close tab".
 fn icon_button(ui: &mut Ui, area: Rect, icon: Icon, size: f32, tip: &str, colour: Color32, enabled: bool) -> bool {
     let sense = if enabled { Sense::click() } else { Sense::hover() };
-    let response = ui.interact(area, ui.scope_id().with(("icon", tip)), sense).on_hover_text(tip);
+    let response = ui.interact(area, ui.scope_id().with(("icon", tip, area.min.x.round() as i32, area.min.y.round() as i32)), sense).on_hover_text(tip);
     if enabled && response.hovered() {
         ui.painter().rect_filled(area, 8, Color32::from_white_alpha(18));
     }
@@ -157,7 +158,7 @@ impl App {
     fn avatar(&self, ui: &mut Ui, name: Option<&str>, tip: &str, selected: bool, working: bool) -> bool {
         let (cell, _) = ui.allocate_exact_size(vec2(52.0, 44.0), Sense::hover());
         let circle = Rect::from_center_size(cell.center(), vec2(36.0, 36.0));
-        let response = ui.interact(circle, ui.scope_id().with(("avatar", tip)), Sense::click()).on_hover_text(tip);
+        let response = ui.interact(circle, ui.scope_id().with(("avatar", tip, circle.min.x.round() as i32, circle.min.y.round() as i32)), Sense::click()).on_hover_text(tip);
         let painter = ui.painter();
         let (fill, ink) = if selected { (theme::TEXT, theme::INK) } else { (theme::FIELD, theme::TEXT) };
         painter.circle_filled(circle.center(), 18.0, if response.hovered() && !selected { Color32::from_rgb(58, 58, 58) } else { fill });
