@@ -111,3 +111,86 @@ fn drive(backend: &str) {
     assert!(kept.is_dir(), "no profile folder at {}", kept.display());
     let _ = std::fs::remove_dir_all(&data);
 }
+
+fn read_frame(input: &mut impl Read) -> Option<Value> {
+    let mut length = [0u8; 4];
+    input.read_exact(&mut length).ok()?;
+    let mut bytes = vec![0; u32::from_le_bytes(length) as usize];
+    input.read_exact(&mut bytes).ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
+fn write_frame(output: &mut impl Write, message: &Value) {
+    let bytes = serde_json::to_vec(message).unwrap();
+    output.write_all(&(bytes.len() as u32).to_le_bytes()).unwrap();
+    output.write_all(&bytes).unwrap();
+    output.flush().unwrap();
+}
+
+/// What the window does with its tab strip and address bar: open, switch, go to an address, close.
+#[test]
+fn the_window_opens_switches_navigates_and_closes_tabs() {
+    if ewer_servo().is_none() {
+        eprintln!("skipped: ewer-servo is not built");
+        return;
+    }
+    let site = serve();
+    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let data = std::env::temp_dir().join(format!("ewer-tabs-ui-{}", std::process::id()));
+    let mut app = Command::new(env!("CARGO_BIN_EXE_ewer-browser"));
+    app.arg("ui")
+        .env("EWER_BROWSER_TOKEN", KEY)
+        .env("EWER_BROWSER_PORT", port.to_string())
+        .env("EWER_BROWSER_HEADLESS", "1")
+        .env("EWER_BROWSER_BACKEND", "servo")
+        .env("LOCALAPPDATA", &data)
+        .env("XDG_DATA_HOME", &data)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    let mut app = Process(app.spawn().unwrap());
+    let mut input = app.0.stdin.take().unwrap();
+    let mut output = app.0.stdout.take().unwrap();
+    let (events, tabs) = std::sync::mpsc::channel();
+    thread::spawn(move || {
+        while let Some(message) = read_frame(&mut output) {
+            if message["type"] == "tabs" {
+                let _ = events.send(message);
+            }
+        }
+    });
+    let mut wait = |what: &str, ready: &dyn Fn(&Value) -> bool| -> Value {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        loop {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            let message = tabs.recv_timeout(left).unwrap_or_else(|_| panic!("no tab list where {what}"));
+            if ready(&message) {
+                return message;
+            }
+        }
+    };
+    let titles = |m: &Value| -> Vec<String> { m["tabs"].as_array().unwrap().iter().map(|t| t["title"].as_str().unwrap().to_owned()).collect() };
+
+    write_frame(&mut input, &json!({"type":"browser","action":"new_tab","url":format!("http://127.0.0.1:{site}/")}));
+    let first = wait("the first tab has loaded", &|m| titles(m) == ["Hello"] && m["tabs"][0]["loading"] == false);
+    let first_id = first["tabs"][0]["id"].as_u64().unwrap();
+    assert_eq!(first["active"], first_id);
+
+    write_frame(&mut input, &json!({"type":"browser","action":"new_tab"}));
+    let second = wait("a second tab is shown", &|m| m["tabs"].as_array().unwrap().len() == 2);
+    let second_id = second["tabs"][1]["id"].as_u64().unwrap();
+    assert_eq!(second["active"], second_id, "a new tab is not the one shown");
+
+    write_frame(&mut input, &json!({"type":"browser","action":"focus","tab":first_id}));
+    wait("the first tab is shown again", &|m| m["active"] == first_id);
+
+    // Typed without a scheme, an address is loaded over the web, here as plain http for localhost.
+    write_frame(&mut input, &json!({"type":"browser","action":"navigate","tab":second_id,"url":format!("127.0.0.1:{site}/")}));
+    wait("the second tab shows the page", &|m| titles(m).iter().filter(|t| *t == "Hello").count() == 2);
+
+    write_frame(&mut input, &json!({"type":"browser","action":"close","tab":first_id}));
+    wait("one tab is left", &|m| m["tabs"].as_array().unwrap().len() == 1 && m["active"] == second_id);
+    write_frame(&mut input, &json!({"type":"browser","action":"close","tab":second_id}));
+    wait("no tab is left", &|m| m["tabs"].as_array().unwrap().is_empty() && m["active"].is_null());
+    let _ = std::fs::remove_dir_all(&data);
+}

@@ -72,6 +72,16 @@ impl Backend {
         self.chrome.take_events()
     }
 
+    /// Whether the browser is drawn inside the application window.
+    pub fn embeds(&self) -> bool {
+        self.chrome.embeds()
+    }
+
+    /// Tell the browser which window to place itself in.
+    pub fn set_window(&self, handle: isize) {
+        self.chrome.set_window(handle);
+    }
+
     /// What a chat's agent is told about the tabs it controls.
     pub fn context(&self, chat: &str) -> String {
         self.chrome.chat_context(chat).unwrap_or_else(|| "You control no tabs yet; use open_tab.".to_owned())
@@ -87,6 +97,7 @@ impl Backend {
                     self.chrome.end_chat(chat);
                 }
             }
+            Some("browser") => self.chrome.act(message),
             Some("chat") => {
                 let mut message = message;
                 // The agent hears which tabs it controls, unless the front end said so itself.

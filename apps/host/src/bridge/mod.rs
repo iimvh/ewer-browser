@@ -1,19 +1,22 @@
 pub(crate) mod auth;
 pub(crate) mod location;
+pub(crate) mod tabs;
 pub(crate) mod wire;
 
 use self::wire::Result;
 use ewer_browser_engine::{engine::Engine, servo::ServoBackend};
 use ewer_cdp::{find_chrome, Browser};
 use ewer_kernel::{Component, Context, Scope};
+use ewer_servo_protocol::Request;
+use tabs::Tabs;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
     env,
     path::PathBuf,
     sync::{
-        atomic::{AtomicU64, Ordering},
-        mpsc, Arc, Mutex,
+        atomic::{AtomicIsize, AtomicU64, Ordering},
+        mpsc, Arc, Mutex, Weak,
     },
     time::Duration,
 };
@@ -33,6 +36,15 @@ pub struct Chrome {
     engine: Mutex<Option<Arc<Engine>>>,
     ui: mpsc::Sender<Value>,
     events: Mutex<Option<mpsc::Receiver<Value>>>,
+    /// The tabs of the browser, for the window to draw.
+    tabs: Arc<Mutex<Tabs>>,
+    servo: Mutex<Option<Arc<ServoBackend>>>,
+    /// The window handle Servo's window is placed inside, once the application window exists.
+    parent: AtomicIsize,
+    /// Whether the browser is drawn inside the application window.
+    embeds: bool,
+    /// What the user does in the window, done one at a time off the drawing thread.
+    actions: Mutex<Option<mpsc::Sender<Value>>>,
 }
 
 /// Which browser engine the agents drive.
@@ -73,8 +85,20 @@ fn find_servo() -> Option<PathBuf> {
 impl Chrome {
     fn new() -> Chrome {
         let (ui, events) = mpsc::channel();
+        let delegate = env::var_os("EWER_BROWSER_DELEGATE").is_some();
+        let wanted = env::var("EWER_BROWSER_BACKEND").ok();
+        let windowed = env::var_os("EWER_BROWSER_HEADLESS").is_none();
+        let embeds = !delegate
+            && windowed
+            && cfg!(windows)
+            && matches!(pick_engine(wanted.as_deref(), find_servo(), find_chrome()), Ok(Engines::Servo(_)));
         Chrome {
-            delegate: env::var_os("EWER_BROWSER_DELEGATE").is_some(),
+            delegate,
+            tabs: Arc::default(),
+            servo: Mutex::new(None),
+            parent: AtomicIsize::new(0),
+            embeds,
+            actions: Mutex::new(None),
             serial: AtomicU64::new(1),
             waiting: Mutex::default(),
             engine: Mutex::new(None),
@@ -92,7 +116,24 @@ impl Chrome {
         let headless = env::var_os("EWER_BROWSER_HEADLESS").is_some();
         let wanted = env::var("EWER_BROWSER_BACKEND").ok();
         let engine = match pick_engine(wanted.as_deref(), find_servo(), find_chrome())? {
-            Engines::Servo(exe) => Engine::with(ServoBackend::launch(&exe, headless, Some(&location::servo()))?)?,
+            Engines::Servo(exe) => {
+                let profile = location::servo();
+                let parent = self.parent.load(Ordering::SeqCst);
+                let backend = if self.embeds && parent != 0 {
+                    ServoBackend::embed(&exe, parent, Some(&profile))?
+                } else {
+                    ServoBackend::launch(&exe, headless, Some(&profile))?
+                };
+                let (tabs, ui) = (Arc::clone(&self.tabs), self.ui.clone());
+                backend.watch(move |event| {
+                    let mut tabs = tabs.lock().unwrap();
+                    if tabs.apply(event) {
+                        let _ = ui.send(tabs.json(None));
+                    }
+                });
+                *self.servo.lock().unwrap() = Some(Arc::clone(&backend));
+                Engine::with(backend)?
+            }
             Engines::Chrome(chrome) => Engine::new(Browser::launch(&chrome, &location::chrome(), headless)?)?,
         };
         *slot = Some(Arc::clone(&engine));
@@ -167,9 +208,104 @@ impl Chrome {
 
     /// Close the browser. Called when the application exits.
     pub fn shutdown(&self) {
+        self.servo.lock().unwrap().take();
         if let Some(engine) = self.engine.lock().unwrap().take() {
             engine.shutdown();
         }
+    }
+}
+
+impl Chrome {
+    /// Whether the browser is drawn inside the application window, which then needs room for it.
+    pub fn embeds(&self) -> bool {
+        self.embeds
+    }
+
+    /// The application window the browser is placed inside.
+    pub fn set_window(&self, handle: isize) {
+        self.parent.store(handle, Ordering::SeqCst);
+    }
+
+    /// Something the user did in the window: `new_tab`, `focus`, `close`, `navigate`, `history`,
+    /// `reload` or `place`. They are done in order on a thread of their own, and a run of
+    /// `place` messages is reduced to the last one.
+    pub fn act(self: &Arc<Self>, message: Value) {
+        let mut slot = self.actions.lock().unwrap();
+        let sender = slot.get_or_insert_with(|| {
+            let (send, receive) = mpsc::channel::<Value>();
+            let chrome: Weak<Chrome> = Arc::downgrade(self);
+            std::thread::spawn(move || {
+                while let Ok(first) = receive.recv() {
+                    let mut batch = vec![first];
+                    while let Ok(next) = receive.try_recv() {
+                        let both_place = batch.last().is_some_and(|last| last["action"] == "place" && next["action"] == "place");
+                        if both_place {
+                            batch.pop();
+                        }
+                        batch.push(next);
+                    }
+                    let Some(chrome) = chrome.upgrade() else { return };
+                    for message in batch {
+                        if let Err(e) = chrome.run_action(&message) {
+                            let tabs = chrome.tabs.lock().unwrap();
+                            let _ = chrome.ui.send(tabs.json(Some(&e.to_string())));
+                        }
+                    }
+                }
+            });
+            send
+        });
+        let _ = sender.send(message);
+    }
+
+    fn run_action(&self, message: &Value) -> Result<()> {
+        let action = message["action"].as_str().unwrap_or("");
+        let number = |key: &str| message[key].as_i64();
+        let tab = || number("tab").and_then(|t| u32::try_from(t).ok()).ok_or("The action names no tab.");
+        // Only a browser the user can see needs the window's own actions.
+        if action == "place" && self.servo.lock().unwrap().is_none() {
+            return Ok(());
+        }
+        self.engine()?;
+        let servo = self.servo.lock().unwrap().clone().ok_or("This browser has no window of its own.")?;
+        match action {
+            "new_tab" => {
+                let url = message["url"].as_str().filter(|u| !u.trim().is_empty()).map(tabs::address);
+                servo.command(Request::Open { url })?;
+            }
+            "focus" => {
+                let tab = tab()?;
+                servo.command(Request::Focus { tab })?;
+                let mut tabs = self.tabs.lock().unwrap();
+                tabs.show(u64::from(tab));
+                let _ = self.ui.send(tabs.json(None));
+            }
+            "close" => {
+                servo.command(Request::Close { tab: tab()? })?;
+            }
+            "navigate" => {
+                let url = tabs::address(message["url"].as_str().unwrap_or(""));
+                servo.command(Request::Navigate { tab: tab()?, url })?;
+            }
+            "history" => {
+                let delta = number("delta").unwrap_or(0).clamp(-1, 1) as i32;
+                servo.command(Request::History { tab: tab()?, delta })?;
+            }
+            "reload" => {
+                servo.command(Request::Reload { tab: tab()? })?;
+            }
+            "place" => {
+                let at = |key: &str| number(key).unwrap_or(0);
+                servo.command(Request::Place {
+                    x: at("x") as i32,
+                    y: at("y") as i32,
+                    width: at("width").max(0) as u32,
+                    height: at("height").max(0) as u32,
+                })?;
+            }
+            other => return Err(format!("Unknown browser action {other}.").into()),
+        }
+        Ok(())
     }
 }
 
