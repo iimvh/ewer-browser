@@ -1,4 +1,21 @@
 function visiblePoint() {
+  // How many ms the element, or a box around it, keeps moving: the longest finite animation or
+  // transition still running on its position or size. Engines without Web Animations report 0.
+  const moving=element=>{
+    if (typeof document.getAnimations!=='function') return 0;
+    // Keyframes also carry offset, easing and composite, which say nothing about the shape.
+    const shape=/^(transform|translate|scale|rotate|left|top|right|bottom|inset|margin|width|height)/;
+    let left=0;
+    for (const a of document.getAnimations()) {
+      const target=a.effect?.target;
+      if (a.playState!=='running' || !target?.contains?.(element)) continue;
+      const frames=a.effect.getKeyframes?.() || [];
+      if (!frames.some(f=>Object.keys(f).some(k=>shape.test(k)))) continue;
+      const end=a.effect.getComputedTiming().endTime, at=Number(a.currentTime)||0;
+      if (Number.isFinite(end) && end-at<=2000) left=Math.max(left,end-at);
+    }
+    return Math.ceil(left);
+  };
   const element=this.nodeType===Node.TEXT_NODE?this.parentElement:this;
   if (!element?.isConnected) throw Error('Element disappeared. Take another snapshot.');
   const list=element instanceof HTMLOptionElement && element.closest('select');
@@ -20,7 +37,7 @@ function visiblePoint() {
         const link=hit.closest?.('a[href],area[href]');
         const target=link?.getAttribute('target') || document.querySelector('base[target]')?.target;
         const modifiers=link && target?.toLowerCase()==='_blank'?/Mac/.test(navigator.platform)?4:2:0;
-        return {x,y,modifiers};
+        return {x,y,modifiers,moving:moving(element)};
       }
     }
   }

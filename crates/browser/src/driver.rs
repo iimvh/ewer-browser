@@ -3,7 +3,11 @@
 
 use crate::{keys::Key, outline::Layout, tab::{Res, Tab}};
 use serde_json::Value;
-use std::{collections::HashMap, sync::Arc, time::Instant};
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum MouseKind {
@@ -53,6 +57,9 @@ pub trait Driver: Send + Sync {
     fn evaluate(&self, function: &str, args: &[Value]) -> Res<Value>;
     /// Run a cosmetic expression, such as the control frame, if the page can take it now.
     fn decorate(&self, expression: &str);
+    /// Wait in the page, with `page_work.js`, until the work it scheduled since `elapsed` ago has
+    /// run and its DOM stopped changing. `Ok(false)` when `limit` passed first.
+    fn wait_idle(&self, elapsed: Duration, limit: Duration) -> Res<bool>;
     /// A handle to the element `node` (an outline uid without its `e`) for `call_on`.
     fn resolve(&self, node: i64) -> Res<String>;
     /// Call `function` with `this` bound to the element behind `handle`.

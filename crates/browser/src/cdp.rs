@@ -50,6 +50,8 @@ impl CdpBackend {
             driver.command("Emulation.setFocusEmulationEnabled", json!({"enabled":true}))?;
             driver.command("Page.enable", json!({}))?;
             driver.command("Network.enable", json!({"maxPostDataSize":0}))?;
+            // Before the page's own scripts, so timers they keep a reference to are wrapped too.
+            driver.command("Page.addScriptToEvaluateOnNewDocument", json!({"source":scripts::PAGE_WORK}))?;
             let tree = driver.command("Page.getFrameTree", json!({}))?;
             driver.frames.lock().unwrap().main = tree["frameTree"]["frame"]["id"].as_str().unwrap_or("").to_owned();
             Ok(())
@@ -422,6 +424,16 @@ impl Driver for CdpDriver {
         if let Some(context) = world {
             let _ = self.command("Runtime.evaluate", json!({"contextId":context,"expression":expression}));
         }
+    }
+
+    // In the page's own world: the counters there see the page's timers. Installs the counter
+    // first, for a page that loaded before this tab was attached.
+    fn wait_idle(&self, elapsed: Duration, limit: Duration) -> Res<bool> {
+        let expression =
+            format!("{}\nglobalThis.__ewerWork.wait({},{})", scripts::PAGE_WORK, elapsed.as_millis(), limit.as_millis());
+        let reply =
+            self.command("Runtime.evaluate", json!({"expression":expression,"returnByValue":true,"awaitPromise":true}))?;
+        Ok(unpack(&reply)?["idle"] == true)
     }
 
     fn resolve(&self, node: i64) -> Res<String> {

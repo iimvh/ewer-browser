@@ -1,5 +1,7 @@
 function drawPointer(x, y, options) {
   const {pulse = false, caption = ''} = options || {};
+  // The unwrapped timer where page_work.js counts the page's timers, so these are not counted.
+  const later = globalThis.__ewerWork?.later || setTimeout;
   let state = globalThis.__ewerCursor;
   if (!state?.host.isConnected) {
     const host = document.createElement('div');
@@ -27,8 +29,7 @@ function drawPointer(x, y, options) {
         transform-origin: 0 0; transition: opacity .2s ease, transform .2s ease; }
       .tag.hidden { opacity: 0; transform: scale(.9); }
       .tag span { overflow: hidden; text-overflow: ellipsis; }
-      .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: blink 1.2s ease-in-out infinite; }
-      @keyframes blink { 50% { opacity: .35; } }
+      .dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
       .ripple { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
         background: rgba(128,128,128,.35); box-shadow: 0 0 0 2px #fff, 0 0 0 4px #000; opacity: 0; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }`;
@@ -50,33 +51,25 @@ function drawPointer(x, y, options) {
     cursor.append(ripple, svg, tag);
     shadow.append(style, cursor);
     document.documentElement.append(host);
-    state = globalThis.__ewerCursor = {host, cursor, svg, ripple, tag, text,
-      x: Math.max(0, x - 80), y: Math.max(0, y - 30)};
+    state = globalThis.__ewerCursor = {host, cursor, svg, ripple, tag, text};
   }
   clearTimeout(state.timeout);
   state.host.style.setProperty('visibility', 'visible', 'important');
   state.text.textContent = caption || 'Agent';
   state.tag.classList.remove('hidden');
-  const move = (a, b) => 'translate3d(' + a + 'px,' + b + 'px,0)';
-  const distance = Math.hypot(x - state.x, y - state.y);
-  // Engines without Web Animations, such as Servo, place the pointer at once.
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || typeof state.cursor.animate !== 'function';
-  const duration = reduced || distance < 2 ? 0 : Math.round(Math.min(320, 140 + distance / 5));
-  state.cursor.style.transform = move(x, y);
-  if (!reduced) state.cursor.animate([{transform: move(state.x, state.y)}, {transform: move(x, y)}],
-    {duration, easing: 'cubic-bezier(.3,.7,.2,1)'});
-  if (pulse && !reduced) {
-    setTimeout(() => {
-      state.svg.classList.add('down');
-      setTimeout(() => state.svg.classList.remove('down'), 130);
-    }, duration);
-    state.ripple.animate([{opacity: .9, transform: 'scale(.3)'}, {opacity: 0, transform: 'scale(1.6)'}],
-      {delay: duration, duration: 480, easing: 'ease-out'});
-  }
+  // The pointer jumps to the target: the action does not wait for it to travel there.
+  state.cursor.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
   state.x = x; state.y = y;
-  state.timeout = setTimeout(() => {
+  // Engines without Web Animations, such as Servo, show no press.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || typeof state.cursor.animate !== 'function';
+  if (pulse && !reduced) {
+    state.svg.classList.add('down');
+    later(() => state.svg.classList.remove('down'), 130);
+    state.ripple.animate([{opacity: .9, transform: 'scale(.3)'}, {opacity: 0, transform: 'scale(1.6)'}],
+      {duration: 480, easing: 'ease-out'});
+  }
+  state.timeout = later(() => {
     state.tag.classList.add('hidden');
-    state.timeout = setTimeout(() => state.host.style.setProperty('visibility', 'hidden', 'important'), 4000);
+    state.timeout = later(() => state.host.style.setProperty('visibility', 'hidden', 'important'), 4000);
   }, 1800);
-  return duration;
 }

@@ -1,4 +1,6 @@
 function showControlIndicator(lifetime) {
+  // The unwrapped timer where page_work.js counts the page's timers, so this one is not counted.
+  const later = globalThis.__ewerWork?.later || setTimeout;
   let state = globalThis.__ewerControlIndicator;
   if (!state?.host.isConnected) {
     if (!document.documentElement) return;
@@ -23,5 +25,5 @@ function showControlIndicator(lifetime) {
     state = globalThis.__ewerControlIndicator = {host};
   }
   clearTimeout(state.timeout);
-  state.timeout = setTimeout(() => state.host.remove(), lifetime);
+  state.timeout = later(() => state.host.remove(), lifetime);
 }

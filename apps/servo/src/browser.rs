@@ -5,15 +5,19 @@ use base64::Engine as _;
 use ewer_servo_protocol::{DialogKind, Envelope, Event, Output, Reply, Request, TabId};
 use serde_json::{json, Map, Value};
 use servo::{
-    CreateNewWebViewRequest, DevicePoint, EmbedderControl, InputEvent, JSValue, LoadStatus, Modifiers,
-    MouseButtonAction, MouseButtonEvent, MouseMoveEvent, RenderingContext, RgbaImage, Servo, ServoBuilder,
-    SimpleDialog, SoftwareRenderingContext, WebView, WebViewBuilder, WebViewDelegate, WebViewPoint,
-    WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
+    CreateNewWebViewRequest, DevicePoint, EmbedderControl, InputEvent, InputEventId, InputEventResult, JSValue,
+    LoadStatus, Modifiers, MouseButtonAction, MouseButtonEvent, MouseMoveEvent, RenderingContext, RgbaImage,
+    Servo, ServoBuilder, SimpleDialog, SoftwareRenderingContext, UserContentManager, UserScript, WebView,
+    WebViewBuilder, WebViewDelegate, WebViewPoint, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
+
+/// Counts the work a page schedules, so the host can tell when an action's effects have landed.
+const PAGE_WORK: &str = include_str!("../../../crates/browser/scripts/page_work.js");
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
     rc::Rc,
+    time::{Duration, Instant},
 };
 use url::Url;
 use winit::{
@@ -23,6 +27,9 @@ use winit::{
     raw_window_handle::{HasDisplayHandle, HasWindowHandle},
     window::Window,
 };
+
+/// Work held for a tab, run with the hub once the tab can take it.
+type Deferred = Box<dyn FnOnce(&Hub)>;
 
 /// The viewport of a tab without a window.
 const HEADLESS_SIZE: PhysicalSize<u32> = PhysicalSize::new(1280, 800);
@@ -65,6 +72,14 @@ struct Hub {
     /// A headless context made at start-up. The first one costs about 600 ms of graphics set-up,
     /// which would otherwise land on the first tab an agent opens.
     spare: RefCell<Option<Rc<dyn RenderingContext>>>,
+    /// Input events the page has not handled yet, with their tab and when they were sent. Servo
+    /// queues input and runs it at the next rendering update, after scripts sent meanwhile.
+    unhandled: RefCell<HashMap<InputEventId, (TabId, Instant)>>,
+    /// Scripts and screenshots held until their tab has handled the input sent before them, so
+    /// they see its effect, as they would in a browser that runs input in order.
+    after_input: RefCell<Vec<(TabId, Deferred)>>,
+    /// Scripts every page runs as it starts.
+    content: Rc<UserContentManager>,
 }
 
 fn no_tab(tab: TabId) -> String {
@@ -102,6 +117,41 @@ impl Hub {
 
     fn view(&self, tab: TabId) -> Result<WebView, String> {
         self.tabs.borrow().iter().find(|t| t.id == tab).map(|t| t.view.clone()).ok_or_else(|| no_tab(tab))
+    }
+
+    fn send_input(&self, tab: TabId, events: impl IntoIterator<Item = InputEvent>) -> Result<Option<Value>, String> {
+        let view = self.view(tab)?;
+        for event in events {
+            let id = view.notify_input_event(event);
+            self.unhandled.borrow_mut().insert(id, (tab, Instant::now()));
+        }
+        Ok(Some(Value::Null))
+    }
+
+    /// Run `work` once `tab` has handled the input sent to it so far.
+    fn after_input(&self, tab: TabId, work: Deferred) {
+        self.after_input.borrow_mut().push((tab, work));
+        self.release();
+    }
+
+    /// Run the held work of every tab with no input left to handle. Servo reports every event it
+    /// is given, but one lost in a closing page would hold its tab, so input stops counting after
+    /// a second.
+    fn release(&self) {
+        let busy: Vec<TabId> = {
+            let mut unhandled = self.unhandled.borrow_mut();
+            unhandled.retain(|_, (_, sent)| sent.elapsed() < Duration::from_secs(1));
+            unhandled.values().map(|(tab, _)| *tab).collect()
+        };
+        let ready: Vec<Deferred> = {
+            let mut held = self.after_input.borrow_mut();
+            let (ready, wait) = held.drain(..).partition(|(tab, _)| !busy.contains(tab));
+            *held = wait;
+            ready.into_iter().map(|(_, work)| work).collect()
+        };
+        for work in ready {
+            work(self);
+        }
     }
 
     fn focused_view(&self) -> Option<WebView> {
@@ -227,7 +277,12 @@ impl WebViewDelegate for Hub {
 
     fn request_create_new(&self, parent: WebView, request: CreateNewWebViewRequest) {
         let Ok(context) = self.context() else { return };
-        let view = request.builder(context).hidpi_scale_factor(self.scale()).delegate(parent.delegate()).build();
+        let view = request
+            .builder(context)
+            .hidpi_scale_factor(self.scale())
+            .user_content_manager(Rc::clone(&self.content))
+            .delegate(parent.delegate())
+            .build();
         let url = view.url().map(|u| u.to_string()).unwrap_or_default();
         let opener = self.tab_of(&parent);
         let tab = self.add(view);
@@ -235,6 +290,13 @@ impl WebViewDelegate for Hub {
             let _ = self.focus(tab);
         }
         emit(Output::Event(Event::Opened { tab, opener, url }));
+    }
+
+    fn notify_input_event_handled(&self, _view: WebView, event: InputEventId, _result: InputEventResult) {
+        let handled = self.unhandled.borrow_mut().remove(&event);
+        if handled.is_some() {
+            self.release();
+        }
     }
 }
 
@@ -277,7 +339,11 @@ impl Browser {
             dirty: RefCell::default(),
             shown,
             spare: RefCell::default(),
+            unhandled: RefCell::default(),
+            after_input: RefCell::default(),
+            content: Rc::new(UserContentManager::new(&servo)),
         });
+        hub.content.add_script(Rc::new(UserScript::new(PAGE_WORK.to_owned(), None)));
         if hub.shown.is_none() {
             *hub.spare.borrow_mut() = hub.context().ok();
         }
@@ -286,6 +352,8 @@ impl Browser {
 
     pub fn spin(&mut self) {
         self.servo.spin_event_loop();
+        // Held work whose input Servo lost, once that input stops counting.
+        self.hub.release();
         let dirty = std::mem::take(&mut *self.hub.dirty.borrow_mut());
         if dirty.is_empty() {
             return;
@@ -318,6 +386,7 @@ impl Browser {
                 let view = WebViewBuilder::new(&self.servo, hub.context()?)
                     .url(url)
                     .hidpi_scale_factor(hub.scale())
+                    .user_content_manager(Rc::clone(&hub.content))
                     .delegate(hub.clone())
                     .build();
                 let tab = hub.add(view);
@@ -366,42 +435,44 @@ impl Browser {
                 }))
             },
             Request::Evaluate { tab, script } => {
-                hub.view(tab)?.evaluate_javascript(script, move |result| {
-                    let result = result.map(js_to_json).map_err(|e| format!("Script failed: {e:?}"));
-                    emit(Output::Reply(Reply::new(id, result)));
-                });
+                hub.view(tab)?;
+                hub.after_input(
+                    tab,
+                    Box::new(move |hub: &Hub| match hub.view(tab) {
+                        Ok(view) => view.evaluate_javascript(script, move |result| {
+                            let result = result.map(js_to_json).map_err(|e| format!("Script failed: {e:?}"));
+                            emit(Output::Reply(Reply::new(id, result)));
+                        }),
+                        Err(e) => emit(Output::Reply(Reply::new(id, Err(e)))),
+                    }),
+                );
                 Ok(None)
             },
             Request::Mouse { tab, action, x, y, button, modifiers: _ } => {
-                hub.view(tab)?.notify_input_event(input::mouse(action, input::page_point(x, y), button));
-                done(Value::Null)
+                hub.send_input(tab, vec![input::mouse(action, input::page_point(x, y), button)])
             },
             Request::Wheel { tab, x, y, dx, dy } => {
-                hub.view(tab)?.notify_input_event(input::wheel(input::page_point(x, y), dx, dy));
-                done(Value::Null)
+                hub.send_input(tab, vec![input::wheel(input::page_point(x, y), dx, dy)])
             },
             Request::Key { tab, key, modifiers } => {
-                let view = hub.view(tab)?;
-                for event in input::key_press(input::key(&key)?, input::modifiers(modifiers)) {
-                    view.notify_input_event(event);
-                }
-                done(Value::Null)
+                hub.send_input(tab, input::key_press(input::key(&key)?, input::modifiers(modifiers)))
             },
-            Request::InsertText { tab, text } => {
-                let view = hub.view(tab)?;
-                for event in input::insert_text(&text) {
-                    view.notify_input_event(event);
-                }
-                done(Value::Null)
-            },
+            Request::InsertText { tab, text } => hub.send_input(tab, input::insert_text(&text)),
             Request::Screenshot { tab } => {
-                hub.view(tab)?.take_screenshot(None, move |result| {
-                    let result = result
-                        .map_err(|e| format!("Screenshot failed: {e:?}"))
-                        .and_then(jpeg_base64)
-                        .map(|jpeg| json!({ "jpeg": jpeg }));
-                    emit(Output::Reply(Reply::new(id, result)));
-                });
+                hub.view(tab)?;
+                hub.after_input(
+                    tab,
+                    Box::new(move |hub: &Hub| match hub.view(tab) {
+                        Ok(view) => view.take_screenshot(None, move |result| {
+                            let result = result
+                                .map_err(|e| format!("Screenshot failed: {e:?}"))
+                                .and_then(jpeg_base64)
+                                .map(|jpeg| json!({ "jpeg": jpeg }));
+                            emit(Output::Reply(Reply::new(id, result)));
+                        }),
+                        Err(e) => emit(Output::Reply(Reply::new(id, Err(e)))),
+                    }),
+                );
                 Ok(None)
             },
             Request::Dialog { tab, accept, text } => {

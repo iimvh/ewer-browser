@@ -191,16 +191,16 @@ impl Tab {
         Err("Page is still loading. Take another snapshot.".into())
     }
 
-    /// Wait until the page stops changing: navigation committed and parsed, no new fetch or XHR
-    /// in flight, and no DOM mutation for a short quiet period.
+    /// Wait until the action's effects have landed: a navigation committed and parsed, and the
+    /// work the page scheduled since `since` (timers, frames, messages, fetch, XHR) has run with
+    /// the DOM no longer changing. The page counts that work itself, so a page with nothing
+    /// left to do is done at once instead of after a fixed quiet period. A page still busy after
+    /// 2.5 s on one document is reported as it stands.
     pub fn settle(&self, since: Instant) -> Res<()> {
         let hard_stop = Instant::now() + Duration::from_secs(12);
-        let mut quiet_stop = Instant::now() + Duration::from_millis(2500);
-        let mut seen = self.state().committed;
-        sleep(40);
         while Instant::now() < hard_stop {
             self.check()?;
-            {
+            let document = {
                 // A navigation that has not committed within 8 s is reported rather than awaited.
                 let mut state = self.state();
                 if state.pending.is_some_and(|p| p.elapsed() > Duration::from_secs(8)) {
@@ -208,38 +208,39 @@ impl Tab {
                 }
                 if state.pending.is_some() {
                     drop(state);
-                    sleep(50);
+                    sleep(15);
                     continue;
                 }
-                if state.committed != seen {
-                    seen = state.committed;
-                    quiet_stop = Instant::now() + Duration::from_millis(2500);
-                }
-            }
-            let Ok(page) = self.evaluate(scripts::LOAD_STATE, &[]) else {
-                sleep(60);
-                continue;
+                state.committed
             };
-            let ready = page["ready"].as_bool().unwrap_or(false);
-            let age = page["age"].as_f64().unwrap_or(-1.0);
-            if age < 0.0 {
-                let _ = self.evaluate(scripts::MUTATION_AGE, &[]);
-            }
-            let (busy, pending) = {
+            let limit = Duration::from_millis(2500).min(hard_stop.saturating_duration_since(Instant::now()));
+            let idle = match self.driver.wait_idle(since.elapsed(), limit) {
+                Ok(idle) => idle,
+                // The document went away while the page waited, or cannot run scripts yet.
+                Err(e) if self.aborted() => return Err(e),
+                Err(_) => {
+                    sleep(15);
+                    continue;
+                }
+            };
+            let (busy, pending, replaced) = {
                 let state = self.state();
                 let busy = state.inflight.values().any(|flight| flight.busy(since));
-                (busy, state.pending.is_some())
+                (busy, state.pending.is_some(), state.committed != document)
             };
             if std::env::var_os("EWER_TRACE_SETTLE").is_some() {
-                eprintln!("settle +{}ms ready={ready} age={age:.0} busy={busy} pending={pending} inflight={}", since.elapsed().as_millis(), self.state().inflight.len());
+                eprintln!("settle +{}ms idle={idle} busy={busy} pending={pending} replaced={replaced}", since.elapsed().as_millis());
             }
-            if ready && age >= 180.0 && !busy && !pending {
+            if pending || replaced {
+                continue;
+            }
+            if !idle && self.evaluate(scripts::READY, &[]) == Ok(Value::Bool(true)) {
                 return Ok(());
             }
-            if ready && Instant::now() > quiet_stop {
+            if idle && !busy {
                 return Ok(());
             }
-            sleep(60);
+            sleep(15);
         }
         Ok(())
     }

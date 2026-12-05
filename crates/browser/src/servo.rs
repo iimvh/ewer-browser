@@ -399,6 +399,8 @@ impl ServoDriver {
         }
         let Some(key) = outcome["wait"].as_u64() else { return Ok(outcome["v"].clone()) };
         let deadline = Instant::now() + COMMAND_LIMIT;
+        // Most promises the tools wait on settle within a few ms, so ask at once and back off.
+        let mut pause = 1;
         let poll = format!("(() => {{ const s = globalThis.__ewerAsync, r = s && s[{key}]; if (r) delete s[{key}]; return JSON.stringify(r === undefined ? {{e: 'The page was replaced.'}} : r); }})()");
         while Instant::now() < deadline {
             let reply = self.request(Request::Evaluate { tab: self.id, script: poll.clone() })?;
@@ -409,14 +411,16 @@ impl ServoDriver {
             if !outcome.is_null() {
                 return Ok(outcome["v"].clone());
             }
-            sleep(15);
+            sleep(pause);
+            pause = (pause * 2).min(15);
         }
         Err(BUSY.into())
     }
 
     /// `call` run after `servo_dom.js` has made sure `__ewer` belongs to this document.
     fn with_dom(&self, call: &str) -> Res<Value> {
-        self.run(format!("{}\n{}", scripts::SERVO_DOM, wrapped(call)))
+        // The work counter goes in with the first read of the page, before any action on it.
+        self.run(format!("{}\n{}\n{}", scripts::PAGE_WORK, scripts::SERVO_DOM, wrapped(call)))
     }
 
     fn node_call(&self, node: &str, function: &str, args: &[Value]) -> Res<Value> {
@@ -446,6 +450,16 @@ impl Driver for ServoDriver {
             let script = format!("(() => {{ {expression}; return null; }})()");
             let _ = self.client.request(Request::Evaluate { tab: self.id, script }, Duration::from_secs(1));
         }
+    }
+
+    fn wait_idle(&self, elapsed: Duration, limit: Duration) -> Res<bool> {
+        let call = format!(
+            "(() => {{ {}\n return globalThis.__ewerWork.wait({},{}); }})()",
+            scripts::PAGE_WORK,
+            elapsed.as_millis(),
+            limit.as_millis()
+        );
+        Ok(self.run(wrapped(&call))?["idle"] == true)
     }
 
     fn resolve(&self, node: i64) -> Res<String> {

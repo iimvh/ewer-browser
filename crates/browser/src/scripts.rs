@@ -19,14 +19,16 @@ script!(DRAW_POINTER, "draw_pointer.js");
 script!(CONTROL_INDICATOR, "control_indicator.js");
 script!(REMOVE_OVERLAYS, "remove_overlays.js");
 script!(CURSOR_POSITION, "cursor_position.js");
-script!(MUTATION_AGE, "mutation_age.js");
 script!(HARVEST, "harvest.js");
 script!(LISTENERS, "listeners.js");
 script!(SERVO_DOM, "servo_dom.js");
+script!(PAGE_WORK, "page_work.js");
 
 pub const READY: &str = "()=>document.readyState!=='loading'";
-pub const LOAD_STATE: &str =
-    "()=>({ready:document.readyState!=='loading',age:globalThis.__ewerMutations?performance.now()-globalThis.__ewerMutations.last:-1})";
-pub const SCROLL_Y: &str = "()=>scrollY";
+/// Resolves once the window's scroll position held still for a frame; a hidden tab draws no
+/// frames, so a frame there is at most 50 ms.
+pub const SCROLL_REST: &str = "async()=>{const w=globalThis.__ewerWork,later=w?.later||setTimeout,draw=w?.draw||requestAnimationFrame;\
+const frame=()=>new Promise(r=>{draw(r);later(r,50);});let y=scrollY;\
+for(let i=0;i<40;i++){await frame();if(scrollY===y)return;y=scrollY;}}";
 pub const SCROLL_ORIGIN: &str = "()=>({x:Math.floor(innerWidth*.52),y:Math.floor(innerHeight*.54)})";
 pub const SCROLL_BY: &str = "pixels=>window.scrollBy({top:pixels,behavior:'instant'})";

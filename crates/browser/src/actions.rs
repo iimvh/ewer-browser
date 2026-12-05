@@ -69,22 +69,6 @@ impl Tab {
         self.driver.call_on(object, function, values)
     }
 
-    fn type_visibly(&self, value: &str) -> Res<()> {
-        if value.chars().count() > 300 {
-            return self.driver.insert_text(value);
-        }
-        let chars: Vec<char> = value.chars().collect();
-        let steps = chars.len().clamp(1, 24);
-        let size = chars.len().div_ceil(steps);
-        for (n, chunk) in chars.chunks(size).enumerate() {
-            self.driver.insert_text(&chunk.iter().collect::<String>())?;
-            if (n + 1) * size < chars.len() {
-                sleep(14);
-            }
-        }
-        Ok(())
-    }
-
     pub fn press_key(&self, input: &str) -> Res<()> {
         let key = keys::parse(input)?;
         self.check()?;
@@ -187,23 +171,18 @@ impl Tab {
             self.node_action(object, scripts::CENTRE, &[])?;
             point(self)
         })?;
-        let caption = format!("{} “{label}”", verb(name));
+        // An element sliding in, or inside a box that is, would move away from the point; wait out
+        // the animations that move it.
         for attempt in 1.. {
-            let moved = self.evaluate(
-                scripts::DRAW_POINTER,
-                &[at["x"].clone(), at["y"].clone(), json!({"pulse":name != "hover","caption":caption})],
-            )?;
-            sleep(moved.as_u64().unwrap_or(0));
-            let checked = point(self)?;
-            let near = |k: &str| (checked[k].as_f64().unwrap_or(0.0) - at[k].as_f64().unwrap_or(0.0)).abs() <= 2.0;
-            let settled = near("x") && near("y");
-            at = checked;
-            if settled {
+            let moving = at["moving"].as_u64().unwrap_or(0);
+            if moving == 0 {
                 break;
             }
             if attempt == 3 {
                 return Err("Target is still moving. Take another snapshot.".into());
             }
+            sleep(moving.min(1000) + 16);
+            at = point(self)?;
         }
         let modifiers = if name == "click" { at["modifiers"].as_u64().unwrap_or(0) as u32 } else { 0 };
         let (x, y) = (at["x"].as_f64().unwrap_or(0.0), at["y"].as_f64().unwrap_or(0.0));
@@ -234,7 +213,8 @@ impl Tab {
                 } else if wanted.is_empty() {
                     self.press_key("Backspace")?;
                 } else {
-                    self.type_visibly(wanted)?;
+                    // One insertion, which the page receives as one input event.
+                    self.driver.insert_text(wanted)?;
                 }
             }
             "select_option" => {
@@ -243,6 +223,14 @@ impl Tab {
             }
             _ => {}
         }
+        // The pointer is drawn after the input, not before: drawing changes the DOM, and Servo
+        // runs input only at a rendering update, which it holds 20 ms after the previous one. The
+        // action may have left the page already, so a failure here is ignored.
+        let caption = format!("{} “{label}”", verb(name));
+        let _ = self.evaluate(
+            scripts::DRAW_POINTER,
+            &[at["x"].clone(), at["y"].clone(), json!({"pulse":name != "hover","caption":caption})],
+        );
         self.settle(since)?;
         if name == "fill" || name == "select_option" {
             if self.state().committed != version {
@@ -287,20 +275,12 @@ impl Tab {
             let pixels = args["pixels"].as_i64().filter(|p| p.abs() <= 5000).ok_or("Invalid scroll distance.")?;
             let at = self.evaluate(scripts::SCROLL_ORIGIN, &[])?;
             let shown = json!({"caption":if pixels > 0 {"Scroll down"} else {"Scroll up"}});
-            let moved = self.evaluate(scripts::DRAW_POINTER, &[at["x"].clone(), at["y"].clone(), shown])?;
-            sleep(moved.as_u64().unwrap_or(0));
+            self.evaluate(scripts::DRAW_POINTER, &[at["x"].clone(), at["y"].clone(), shown])?;
             self.evaluate(scripts::SCROLL_BY, &[json!(pixels)])?;
         }
-        // Smooth scrolling animates; wait for the position to stop moving.
-        let mut last = -1.0;
-        for _ in 0..20 {
-            sleep(60);
-            let now = self.evaluate(scripts::SCROLL_Y, &[])?.as_f64().unwrap_or(0.0);
-            if now == last {
-                break;
-            }
-            last = now;
-        }
+        // Smooth scrolling animates, and content that loads when it comes into view starts on the
+        // next frame.
+        self.evaluate(scripts::SCROLL_REST, &[])?;
         self.settle(since)?;
         self.report("Scrolled.", true)
     }
@@ -334,13 +314,16 @@ impl Tab {
             }
         }
         // Keeps the frame on screen while the action runs, and until the page replaces it. The
-        // action ends the loop by dropping `done`, which wakes it at once.
+        // action ends the loop by dropping `done`, which wakes it at once. The first frame waits
+        // 150 ms: a short action shows it once, at the end, instead of changing the page just
+        // before its input, which Servo would then hold for a rendering update.
         let (done, finished) = mpsc::channel::<()>();
         let outcome = std::thread::scope(|s| {
-            s.spawn(move || loop {
-                self.show_indicator(3500);
-                if finished.recv_timeout(Duration::from_millis(600)) != Err(RecvTimeoutError::Timeout) {
-                    return;
+            s.spawn(move || {
+                let mut pause = Duration::from_millis(150);
+                while finished.recv_timeout(pause) == Err(RecvTimeoutError::Timeout) {
+                    self.show_indicator(3500);
+                    pause = Duration::from_millis(600);
                 }
             });
             let result = self.run_action(name, args);
