@@ -1,5 +1,7 @@
 [workspace]
-members = ["apps/host", "crates/kernel", "crates/cdp", "crates/browser"]
+members = ["apps/host", "crates/kernel", "crates/cdp", "crates/browser", "crates/servo-protocol"]
+# Servo needs the MSVC toolchain and a long build, so its app is a workspace of its own.
+exclude = ["apps/servo"]
 resolver = "2"
 
 [workspace.package]
