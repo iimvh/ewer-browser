@@ -42,6 +42,8 @@ const encodings = value => {
   const wide = Buffer.from(value, 'utf16le');
   return [['UTF-8', fold(Buffer.from(value))], ['UTF-16LE', fold(wide)], ['UTF-16BE', fold(Buffer.from(wide).swap16())]];
 };
+// The one address the site publishes on purpose, as a contact link. It holds the account name.
+const published = ['https://fb.com/ismhac'];
 let hostNames = 0;
 function find(where, bytes, labels = needles) {
   const text = fold(bytes);
@@ -51,6 +53,7 @@ function find(where, bytes, labels = needles) {
     hostNames += parts.length - 1;
     masked = parts.join('\0'.repeat(form.length));
   }
+  for (const address of published) masked = masked.split(address).join('\0'.repeat(address.length));
   return labels.flatMap(({label, value}) => encodings(value).flatMap(([encoding, form]) => {
     const at = (label === 'account name' ? masked : text).indexOf(form);
     return at < 0 ? [] : [`${where}: ${label} "${value}" (${encoding}) at byte ${at}`];

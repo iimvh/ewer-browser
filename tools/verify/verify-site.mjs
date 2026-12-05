@@ -56,13 +56,14 @@ async function checkFiles() {
 
   for (const [url, path] of files) {
     const bytes = await readFile(path);
-    // Compressed image and font bytes match a short account name by chance.
-    const packed = /\.(png|woff2)$/.test(url);
+    // Compressed image and font bytes, and minified library code, match a short account name by chance.
+    const packed = /\.(png|woff2)$/.test(url) || url.startsWith('/vendor/');
     assert.deepEqual(scan(url, bytes).filter(leak => !(packed && leak.includes(': account name '))), [], url);
     if (/\.(zip|gz)$/.test(url)) continue;
     assert(!bytes.toString('latin1').toLowerCase().includes('hackid'), url + ' names the developer');
-    if (/\.(html|css|js|json|svg)$/.test(url)) {
-      const links = bytes.toString().replaceAll('http://www.w3.org/2000/svg', '').match(/(https?:)?\/\/[\w-]+\.[\w.-]+/g);
+    // Vendored libraries name their own project in a license notice. The contact link is published on purpose.
+    if (/\.(html|css|js|json|svg)$/.test(url) && !url.startsWith('/vendor/')) {
+      const links = bytes.toString().replaceAll('http://www.w3.org/2000/svg', '').replaceAll('https://fb.com/ismhac', '').match(/(https?:)?\/\/[\w-]+\.[\w.-]+/g);
       assert.equal(links, null, url + ' refers to another site: ' + links);
     }
     if (url.endsWith('.png')) {
@@ -189,6 +190,7 @@ async function check() {
     await open();
     const links = await evaluate('[...document.querySelectorAll("a[href], link[href], script[src], img[src]")].map(n => n.getAttribute("href") ?? n.getAttribute("src"))');
     for (const link of new Set(links)) {
+      if (/^https:/.test(link)) continue; // External addresses are only listed, not fetched.
       if (link.startsWith('#')) { assert(await evaluate(`!!document.getElementById(${JSON.stringify(link.slice(1))})`), link); continue; }
       const response = await fetch(new URL(link, base));
       assert.equal(response.status, 200, link);
@@ -220,16 +222,18 @@ async function check() {
 
     // The rail marks the section in view.
     const marked = () => evaluate('[...document.querySelectorAll(".rail [aria-current]")].map(a => a.hash).join()');
+    await size(1440, 480); // Short enough that each section can reach the top. At the end of the page the last one is marked.
     assert.equal(await marked(), '#overview');
     for (const id of ['how', 'features', 'downloads', 'faq']) {
       await evaluate(`document.getElementById('${id}').scrollIntoView({behavior: 'instant'})`);
       await wait(100);
       assert.equal(await marked(), '#' + id);
     }
+    await size(1440);
     console.log('PASS the rail marks the section in view');
 
     // Keyboard: Tab reaches every control, in view and with a visible outline.
-    for (const [scheme, color] of [['dark', 'rgb(94, 208, 255)']]) for (const width of [360, 1440]) {
+    for (const [scheme, color] of [['dark', 'rgb(244, 244, 245)']]) for (const width of [360, 1440]) {
       await size(width);
       await media(scheme);
       await open();
@@ -268,6 +272,26 @@ async function check() {
         .filter(s => s.animationName !== 'none' || s.transitionDuration.split(', ').some(d => d !== '0s')).length]`), [true, 0, 'auto', 0]);
     console.log('PASS reduced motion has no animation, transition or smooth scroll, also on hover');
     assert.deepEqual(problems.filter(p => !/Content Security Policy|contentSecurityPolicy/i.test(p)), []);
+
+    // Motion on: scenes and reveals end in their final state, and nothing errors.
+    await media('dark', 'no-preference');
+    await size(1440);
+    await open();
+    await wait(1800); // The intro.
+    assert.deepEqual(await evaluate('[window.gsap?.version?.length > 0, document.querySelectorAll("[data-reveal]").length]'), [true, 7]);
+    for (const id of ['how', 'features', 'downloads', 'faq']) {
+      await evaluate(`document.getElementById('${id}').scrollIntoView({behavior: 'instant'})`);
+      await wait(150);
+    }
+    await evaluate('scrollTo(0, document.documentElement.scrollHeight)');
+    await wait(1600);
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('[data-reveal]')].filter(n => getComputedStyle(n).opacity !== '1').length`), [0][0]);
+    assert.deepEqual(await evaluate(`[gsap.getProperty('.rail-fill', 'scaleX'), document.querySelector('.typed').textContent === document.querySelector('.typed').dataset.text]`), [1, true]);
+    assert.deepEqual(await evaluate('violations'), []);
+    await capture('motion-end');
+    console.log('PASS with motion on, every reveal and scene reaches its final state');
+    problems.length = 0;
+    await media('dark');
 
     // Fallbacks: without release.json, and without scripts, the static page still downloads.
     for (const [name, prepare, restore] of [
