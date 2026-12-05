@@ -7,7 +7,7 @@ use serde_json::{json, Map, Value};
 use servo::{
     CreateNewWebViewRequest, DevicePoint, EmbedderControl, InputEvent, InputEventId, InputEventResult, JSValue,
     LoadStatus, Modifiers, MouseButtonAction, MouseButtonEvent, MouseMoveEvent, RenderingContext, RgbaImage,
-    Servo, ServoBuilder, SimpleDialog, SoftwareRenderingContext, UserContentManager, UserScript, WebView,
+    Opts, Servo, ServoBuilder, SimpleDialog, SoftwareRenderingContext, UserContentManager, UserScript, WebView,
     WebViewBuilder, WebViewDelegate, WebViewPoint, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
 
@@ -310,7 +310,15 @@ pub struct Browser {
 }
 
 impl Browser {
-    pub fn new(event_loop: &ActiveEventLoop, proxy: EventLoopProxy<UserEvent>, headless: bool) -> Result<Browser, String> {
+    pub fn new(
+        event_loop: &ActiveEventLoop,
+        proxy: EventLoopProxy<UserEvent>,
+        headless: bool,
+        profile: Option<std::path::PathBuf>,
+    ) -> Result<Browser, String> {
+        if let Some(dir) = &profile {
+            std::fs::create_dir_all(dir).map_err(|e| format!("Could not use the profile folder {}: {e}", dir.display()))?;
+        }
         let shown = if headless {
             None
         } else {
@@ -328,7 +336,9 @@ impl Browser {
             context.make_current().map_err(|e| format!("Could not render to the window: {e:?}"))?;
             Some(Rc::new(Shown { window, context: Rc::new(context) }))
         };
-        let servo = ServoBuilder::default().event_loop_waker(Box::new(Waker(proxy))).build();
+        // Servo keeps cookies, local storage and the like in `config_dir`, and writes them when it shuts down.
+        let opts = Opts { config_dir: profile, ..Opts::default() };
+        let servo = ServoBuilder::default().opts(opts).event_loop_waker(Box::new(Waker(proxy))).build();
         servo.setup_logging();
         let hub = Rc::new(Hub {
             tabs: RefCell::default(),

@@ -71,7 +71,7 @@ fn the_tools_work_on_servo() {
         return;
     };
     let port = serve();
-    let backend = ServoBackend::launch(&exe, true).expect("launch");
+    let backend = ServoBackend::launch(&exe, true, None).expect("launch");
     let engine = Engine::with(Arc::clone(&backend) as _).expect("engine");
     let call = |tool: &str, args: Value| engine.call("s1", tool, &args);
 

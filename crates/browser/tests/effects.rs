@@ -109,7 +109,7 @@ fn actions_wait_for_their_effects_and_no_longer() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/servo/target/release/ewer-servo.exe")
     });
     if servo.exists() {
-        let backend = ServoBackend::launch(&servo, true).expect("launch");
+        let backend = ServoBackend::launch(&servo, true, None).expect("launch");
         let engine = Engine::with(Arc::clone(&backend) as _).expect("engine");
         check(&engine, port, "Servo");
         engine.shutdown();

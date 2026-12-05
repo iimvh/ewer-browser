@@ -180,11 +180,15 @@ pub struct ServoBackend {
 }
 
 impl ServoBackend {
-    /// Start ewer-servo at `exe` and wait until it is ready.
-    pub fn launch(exe: &Path, headless: bool) -> Res<Arc<ServoBackend>> {
+    /// Start ewer-servo at `exe` and wait until it is ready. With a `profile` folder, logins and
+    /// site data are kept there between runs; without one nothing is kept.
+    pub fn launch(exe: &Path, headless: bool, profile: Option<&Path>) -> Res<Arc<ServoBackend>> {
         let mut command = Command::new(exe);
         if headless {
             command.arg("--headless");
+        }
+        if let Some(profile) = profile {
+            command.arg("--profile").arg(profile);
         }
         let mut child = command
             .stdin(Stdio::piped())

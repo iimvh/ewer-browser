@@ -127,11 +127,14 @@ fn main() {
     rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .expect("the TLS crypto provider is installed once");
-    let headless = std::env::args().any(|a| a == "--headless");
+    let args: Vec<String> = std::env::args().collect();
+    let headless = args.iter().any(|a| a == "--headless");
+    // Where logins and site data live; without it nothing is kept between runs.
+    let profile = args.iter().position(|a| a == "--profile").and_then(|i| args.get(i + 1)).map(std::path::PathBuf::from);
     let event_loop = EventLoop::<UserEvent>::with_user_event().build().expect("event loop");
     let proxy = event_loop.create_proxy();
     read_requests(proxy.clone());
-    let mut app = App { proxy, headless, browser: None };
+    let mut app = App { proxy, headless, profile, browser: None };
     if let Err(e) = event_loop.run_app(&mut app) {
         eprintln!("ewer-servo: {e}");
         std::process::exit(1);
@@ -169,13 +172,14 @@ fn read_requests(proxy: EventLoopProxy<UserEvent>) {
 struct App {
     proxy: EventLoopProxy<UserEvent>,
     headless: bool,
+    profile: Option<std::path::PathBuf>,
     browser: Option<Browser>,
 }
 
 impl ApplicationHandler<UserEvent> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.browser.is_none() {
-            match Browser::new(event_loop, self.proxy.clone(), self.headless) {
+            match Browser::new(event_loop, self.proxy.clone(), self.headless, self.profile.clone()) {
                 Ok(browser) => {
                     self.browser = Some(browser);
                     emit(Output::Event(Event::Ready { version: env!("CARGO_PKG_VERSION").into() }));

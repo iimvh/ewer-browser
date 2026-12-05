@@ -106,7 +106,7 @@ fn chrome_and_servo_side_by_side() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/servo/target/release/ewer-servo.exe")
     });
     if servo.exists() {
-        let backend = ServoBackend::launch(&servo, true).expect("launch");
+        let backend = ServoBackend::launch(&servo, true, None).expect("launch");
         let engine = Engine::with(Arc::clone(&backend) as _).expect("engine");
         columns.push(("Servo", measure(&engine, port)));
         engine.shutdown();
