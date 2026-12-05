@@ -1585,7 +1585,7 @@ dependencies = [
 
 [[package]]
 name = "zic-servo"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "base64 0.22.1",
  "dpi",
@@ -1601,7 +1601,7 @@ dependencies = [
 
 [[package]]
 name = "zic-servo-protocol"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "serde",
  "serde_json",

@@ -3547,7 +3547,7 @@ dependencies = [
 
 [[package]]
 name = "zic"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "eframe",
  "embed-resource",
@@ -3569,7 +3569,7 @@ dependencies = [
 
 [[package]]
 name = "zic-cdp"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "getrandom 0.2.17",
  "serde_json",
@@ -3578,7 +3578,7 @@ dependencies = [
 
 [[package]]
 name = "zic-engine"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "serde_json",
  "zic-cdp",
@@ -3587,11 +3587,11 @@ dependencies = [
 
 [[package]]
 name = "zic-kernel"
-version = "0.3.3"
+version = "0.3.4"
 
 [[package]]
 name = "zic-servo-protocol"
-version = "0.3.3"
+version = "0.3.4"
 dependencies = [
  "serde",
  "serde_json",
