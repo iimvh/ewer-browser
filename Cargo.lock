@@ -693,7 +693,7 @@ dependencies = [
 
 [[package]]
 name = "ewer-browser"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "eframe",
  "embed-resource",
@@ -715,7 +715,7 @@ dependencies = [
 
 [[package]]
 name = "ewer-browser-engine"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "ewer-cdp",
  "ewer-servo-protocol",
@@ -724,7 +724,7 @@ dependencies = [
 
 [[package]]
 name = "ewer-cdp"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "getrandom 0.2.17",
  "serde_json",
@@ -733,11 +733,11 @@ dependencies = [
 
 [[package]]
 name = "ewer-kernel"
-version = "0.3.1"
+version = "0.3.2"
 
 [[package]]
 name = "ewer-servo-protocol"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "serde",
  "serde_json",
