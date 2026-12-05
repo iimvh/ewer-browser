@@ -386,7 +386,8 @@ impl App {
                     ui.label(RichText::new(verb(name)).size(12.5).strong());
                     let target = tool_target(name, input, result.as_deref());
                     if !target.is_empty() {
-                        ui.label(RichText::new(clip(&target, 80)).size(12.5).color(theme::TEXT_2));
+                        // Cut at the edge of the chat: a long address must not make the chat wider.
+                        ui.add(egui::Label::new(RichText::new(clip(&target, 200)).size(12.5).color(theme::TEXT_2)).truncate()).on_hover_text(&target);
                     }
                 });
                 let shown = self.open_results.contains(id);
