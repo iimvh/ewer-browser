@@ -71,6 +71,10 @@ pub struct Parse {
     pub secrets: Secrets,
     /// The end of the streamed text that may be the start of a secret.
     held: String,
+    /// The model the CLI reported, its thread, and the tokens its last request held.
+    model: Option<String>,
+    thread: Option<String>,
+    context_used: Option<u64>,
 }
 
 impl Parse {
@@ -197,6 +201,7 @@ impl Adapter for Claude {
         let mut events = vec![];
         match message["type"].as_str() {
             Some("system") if message["subtype"] == "init" => {
+                state.model = message["model"].as_str().map(str::to_owned);
                 events.push(json!({"type":"session","id":message["session_id"],"model":message["model"]}));
             }
             Some("system") if state.compact && message["subtype"] == "compact_boundary" => {
@@ -214,6 +219,11 @@ impl Adapter for Claude {
             }
             Some("assistant") => {
                 events.extend(state.flush(false));
+                let usage = &message["message"]["usage"];
+                if usage.is_object() {
+                    let tokens = ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"];
+                    state.context_used = Some(tokens.iter().filter_map(|key| usage[*key].as_u64()).sum());
+                }
                 for block in message["message"]["content"].as_array().into_iter().flatten() {
                     match block["type"].as_str() {
                         Some("text") if !state.streamed => {
@@ -246,17 +256,29 @@ impl Adapter for Claude {
             Some("result") => {
                 let ok = message["is_error"] != true && message["subtype"] == "success";
                 events.extend(state.flush(!ok));
+                let mut session = message["session_id"].clone();
                 if !ok {
                     let reason = message["result"].as_str()
                         .or_else(|| message["errors"].as_array()?.iter().find_map(Value::as_str))
                         .or(message["subtype"].as_str()).unwrap_or("Agent failed");
-                    events.push(json!({"type":"error","message":state.clip(reason, 2000)}));
+                    let event = failure(state, reason);
+                    if event["code"] == CONTEXT_FULL {
+                        session = Value::Null;
+                    }
+                    events.push(event);
                 } else if state.compact && !state.compacted {
                     let text = message["result"].as_str().filter(|text| !text.trim().is_empty())
                         .unwrap_or("Claude did not report that it compacted the context.");
                     events.push(json!({"type":"notice","text":state.clip(text, 2000)}));
                 }
-                events.push(json!({"type":"done","ok":ok,"cost":message["total_cost_usd"],"ms":message["duration_ms"],"session":message["session_id"]}));
+                let models = &message["modelUsage"];
+                let window = state.model.as_deref().and_then(|model| models[model]["contextWindow"].as_u64())
+                    .or_else(|| models.as_object()?.values().filter_map(|m| m["contextWindow"].as_u64()).max());
+                let mut done = json!({"type":"done","ok":ok,"cost":message["total_cost_usd"],"ms":message["duration_ms"],"session":session});
+                if let (Some(used), Some(window)) = (state.context_used, window) {
+                    done["context"] = json!({"used":used,"window":window});
+                }
+                events.push(done);
             }
             _ => {}
         }
@@ -441,6 +463,32 @@ pub fn codex_home() -> Option<PathBuf> {
         .or_else(|| env::var_os("USERPROFILE").or_else(|| env::var_os("HOME")).map(|home| PathBuf::from(home).join(".codex")))
 }
 
+/// The tokens of a Codex thread's last request and its model's context window, from the last
+/// token count in the thread's session log under `home`.
+fn codex_context(home: &Path, thread: &str) -> Option<Value> {
+    let suffix = format!("-{thread}.jsonl");
+    let mut folders = vec![home.join("sessions")];
+    let mut found = None;
+    // The log stays in the folder of the day the thread started, three levels down.
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(&folder).ok()?.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("rollout-") && n.ends_with(&suffix)) {
+                found = Some(path);
+            }
+        }
+    }
+    let log = fs::read_to_string(found?).ok()?;
+    log.lines().rev().find_map(|line| {
+        let info = serde_json::from_str::<Value>(line).ok()?["payload"]["info"].take();
+        let last = &info["last_token_usage"];
+        let used = last["input_tokens"].as_u64()? + last["output_tokens"].as_u64().unwrap_or(0);
+        Some(json!({"used":used,"window":info["model_context_window"].as_u64()?}))
+    })
+}
+
 impl Adapter for Codex {
     fn name(&self) -> &'static str {
         "codex"
@@ -534,6 +582,7 @@ impl Adapter for Codex {
         match (message["type"].as_str(), item["type"].as_str()) {
             (Some("thread.started"), _) => {
                 state.started = Some(Instant::now());
+                state.thread = message["thread_id"].as_str().map(str::to_owned);
                 events.push(json!({"type":"session","id":message["thread_id"]}));
             }
             (Some("item.started"), Some("mcp_tool_call")) => {
@@ -592,21 +641,52 @@ impl Adapter for Codex {
             }
             (Some("turn.completed"), _) => {
                 let ms = state.started.map(|s| s.elapsed().as_millis() as u64);
-                events.push(json!({"type":"done","ok":true,"ms":ms}));
+                let mut done = json!({"type":"done","ok":true,"ms":ms});
+                // The JSON stream gives only thread totals; the session log has the last request.
+                if let Some(context) = state.thread.as_deref().zip(codex_home()).and_then(|(thread, home)| codex_context(&home, thread)) {
+                    done["context"] = context;
+                }
+                events.push(done);
             }
             (Some("turn.failed"), _) => {
                 let reason = message["error"]["message"].as_str().unwrap_or("Agent failed");
-                events.push(json!({"type":"error","message":state.clip(reason, 2000)}));
+                events.push(failure(state, reason));
                 events.push(json!({"type":"done","ok":false}));
             }
             (Some("error"), _) => {
                 let reason = message["message"].as_str().unwrap_or("Agent failed");
-                events.push(json!({"type":"error","message":state.clip(reason, 2000)}));
+                events.push(failure(state, reason));
             }
             _ => {}
         }
         events
     }
+}
+
+/// The error code of a turn that failed because the session no longer fits the model's context
+/// window. Resuming such a session fails again, so the panel starts a new one.
+pub const CONTEXT_FULL: &str = "context_full";
+
+/// The texts that Claude Code and Codex use for that failure, copied from their binaries.
+const CONTEXT_FULL_SIGNS: &[&str] = &[
+    "prompt is too long",
+    "ran out of room in the model's context window",
+    "context window exceeded",
+    "context_length_exceeded",
+];
+
+pub fn context_full(reason: &str) -> bool {
+    let reason = reason.to_lowercase();
+    CONTEXT_FULL_SIGNS.iter().any(|sign| reason.contains(sign))
+}
+
+/// An error event for the panel. It carries the CONTEXT_FULL code when the session is full.
+fn failure(state: &Parse, reason: &str) -> Value {
+    let mut event = json!({"type":"error","message":state.clip(reason, 2000)});
+    if context_full(reason) {
+        event["code"] = json!(CONTEXT_FULL);
+    }
+    event
 }
 
 static ADAPTERS: &[&dyn Adapter] = &[&Claude, &Codex, &Cursor];
@@ -806,6 +886,59 @@ mod tests {
         assert_eq!(events[0], json!({"type":"text","text":"Whole"}));
         assert_eq!(events[1]["type"], "error");
         assert_eq!(events[2]["ok"], false);
+    }
+
+    #[test]
+    fn claude_reports_how_much_of_the_context_the_session_uses() {
+        let events = run(&[
+            r#"{"type":"system","subtype":"init","session_id":"s1","model":"claude-haiku-5-5"}"#,
+            r#"{"type":"assistant","message":{"usage":{"input_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000,"output_tokens":7},"content":[{"type":"text","text":"Hi"}]}}"#,
+            r#"{"type":"assistant","message":{"usage":{"input_tokens":2,"cache_creation_input_tokens":300,"cache_read_input_tokens":1100,"output_tokens":20},"content":[{"type":"text","text":"Done"}]}}"#,
+            r#"{"type":"result","subtype":"success","is_error":false,"session_id":"s1","modelUsage":{"claude-sonnet-5-5":{"contextWindow":200000},"claude-haiku-5-5":{"contextWindow":1000000}}}"#,
+        ]);
+        let done = events.iter().find(|e| e["type"] == "done").unwrap();
+        assert_eq!(done["context"], json!({"used":1422,"window":1000000}));
+    }
+
+    #[test]
+    fn codex_context_comes_from_the_last_token_count_of_its_session_log() {
+        let home = env::temp_dir().join(format!("zic-codex-home-{}", std::process::id()));
+        let day = home.join("sessions").join("2026").join("12").join("05");
+        fs::create_dir_all(&day).unwrap();
+        fs::write(day.join("rollout-2026-12-05T10-00-00-t-9.jsonl"), [
+            r#"{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":1000,"output_tokens":10},"model_context_window":258400}}}"#,
+            r#"{"type":"event_msg","payload":{"type":"token_count","info":null}}"#,
+            r#"{"type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":5000,"output_tokens":40},"model_context_window":258400}}}"#,
+        ].join("\n")).unwrap();
+        assert_eq!(codex_context(&home, "t-9"), Some(json!({"used":5040,"window":258400})));
+        assert_eq!(codex_context(&home, "other"), None);
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn a_full_claude_session_is_reported_and_not_kept() {
+        let events = run(&[r#"{"type":"result","subtype":"success","is_error":true,"result":"Prompt is too long","session_id":"s1"}"#]);
+        assert_eq!(events[0]["type"], "error");
+        assert_eq!(events[0]["code"], CONTEXT_FULL);
+        assert_eq!(events[1]["type"], "done");
+        assert!(events[1]["session"].is_null(), "the full session must not be resumed");
+    }
+
+    #[test]
+    fn a_full_codex_session_is_reported() {
+        let mut state = Parse::default();
+        let events = Codex.parse(r#"{"type":"turn.failed","error":{"message":"Codex ran out of room in the model's context window. Start a new thread or clear earlier history before retrying."}}"#, &mut state);
+        assert_eq!(events[0]["code"], CONTEXT_FULL);
+        let events = Codex.parse(r#"{"type":"error","message":"stream error: context_length_exceeded"}"#, &mut state);
+        assert_eq!(events[0]["code"], CONTEXT_FULL);
+    }
+
+    #[test]
+    fn other_failures_are_not_called_full() {
+        for reason in ["error_max_turns", "rate limit", "Request too large for image"] {
+            assert!(!context_full(reason), "{reason}");
+        }
+        assert!(context_full("prompt is too long: 1050000 tokens > 1000000 maximum"));
     }
 
     #[test]

@@ -80,6 +80,9 @@ pub enum Message {
         ms: Option<u64>,
         #[serde(default)]
         cost: Option<f64>,
+        /// Tokens the session held after the turn, and the model's context window.
+        #[serde(default)]
+        context: Option<(u64, u64)>,
     },
 }
 
@@ -212,6 +215,14 @@ struct Turn {
     id: String,
 }
 
+/// How much of the model's context window a session uses, for a turn's summary line.
+pub fn context_share(used: u64, window: u64) -> String {
+    let percent = (used.saturating_mul(100) / window.max(1)).min(100);
+    if percent == 0 { "context <1%".into() } else { format!("context {percent}%") }
+}
+
+const CONTEXT_FULL_NOTICE: &str =
+    "This conversation no longer fits the model's context window. Your next message starts a new session. The agent will not remember this conversation.";
 const DIRECTORY_ERRORS: &[&str] =
     &["not_found", "not_directory", "access_denied", "unavailable", "workspace_error", "identity_changed"];
 const CLI_ERRORS: &[&str] = &[
@@ -497,6 +508,7 @@ impl Model {
                     effort: self.chat.effort.clone(),
                     ms: event["ms"].as_u64(),
                     cost: event["cost"].as_f64(),
+                    context: event["context"]["used"].as_u64().zip(event["context"]["window"].as_u64()),
                 });
             }
             "error" => {
@@ -509,6 +521,11 @@ impl Model {
                     self.workspace_issue = Some(issue(code, &text));
                 }
                 self.push(if text == "Stopped." { Message::Notice { text } } else { Message::Error { text } });
+                if code == crate::agents::CONTEXT_FULL {
+                    // Resuming a full session fails again.
+                    self.chat.session = None;
+                    self.push(Message::Notice { text: CONTEXT_FULL_NOTICE.into() });
+                }
             }
             "end" => self.finish_turn(None),
             _ => {}
@@ -1276,6 +1293,35 @@ mod tests {
         assert_eq!(roles, ["user", "assistant", "tool", "meta"]);
         assert!(matches!(&m.chat.messages[1], Message::Assistant { text, closed: true } if text == "Hi there"));
         assert_eq!(m.chat.title.as_deref(), Some("hello"));
+    }
+
+    #[test]
+    fn a_turn_shows_how_much_of_the_context_the_session_uses() {
+        let (mut m, _) = model();
+        m.send("hello", String::new());
+        turn_event(&mut m, json!({"type":"done","ms":5,"context":{"used":86_000,"window":258_400}}));
+        let Some(Message::Meta { context, .. }) = m.chat.messages.last() else { panic!("no meta") };
+        assert_eq!(*context, Some((86_000, 258_400)));
+        assert_eq!(context_share(86_000, 258_400), "context 33%");
+        assert_eq!(context_share(3_000, 1_000_000), "context <1%");
+        assert_eq!(context_share(300_000, 258_400), "context 100%");
+    }
+
+    #[test]
+    fn a_full_session_is_dropped_so_the_next_message_starts_a_new_one() {
+        let (mut m, sent) = model();
+        m.send("first", String::new());
+        turn_event(&mut m, json!({"type":"session","id":"s1"}));
+        turn_event(&mut m, json!({"type":"done","session":"s1"}));
+        turn_event(&mut m, json!({"type":"end"}));
+        m.send("second", String::new());
+        turn_event(&mut m, json!({"type":"error","code":"context_full","message":"Prompt is too long"}));
+        turn_event(&mut m, json!({"type":"done","ok":false}));
+        turn_event(&mut m, json!({"type":"end"}));
+        assert!(m.chat.session.is_none());
+        assert!(m.chat.messages.iter().any(|x| matches!(x, Message::Notice { text } if text.contains("new session"))));
+        m.send("third", String::new());
+        assert!(sent.borrow().last().unwrap()["session"].is_null());
     }
 
     #[test]

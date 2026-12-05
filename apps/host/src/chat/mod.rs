@@ -575,7 +575,7 @@ impl Chats {
                     last_line = Instant::now();
                     for mut event in adapter.parse(String::from_utf8_lossy(&line).trim_end(), &mut state) {
                         finished |= event["type"] == "done";
-                        if coding && event["type"] == "error" {
+                        if coding && event["type"] == "error" && event["code"].is_null() {
                             if let Some(code) = coding_failure(agent, event["message"].as_str().unwrap_or("")) {
                                 event["code"] = json!(code);
                                 coded_failure = true;

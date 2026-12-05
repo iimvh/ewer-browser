@@ -27,6 +27,7 @@ const cursorTerminal = new Set(['compact', 'compress', 'summarize', 'plan', 'ask
   'rewind', 'fork', 'login', 'logout', 'quit', 'exit', 'status']);
 const unknownCommand = 'This command is unavailable for the current agent. Type / to see available commands.';
 const directoryErrors = new Set(['not_found', 'not_directory', 'access_denied', 'unavailable', 'workspace_error', 'identity_changed']);
+const contextFullNotice = "This conversation no longer fits the model's context window. Your next message starts a new session. The agent will not remember this conversation.";
 const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatible',
   'claude_missing', 'claude_not_ready', 'claude_incompatible',
   'cursor_missing', 'cursor_not_ready', 'cursor_incompatible']);
@@ -327,12 +328,17 @@ export function chatEvent(id, event, turnId) {
     }
     case 'done':
       if (event.session) chat.session = event.session;
-      push({role: 'meta', model: chat.model, effort: chat.effort, ms: event.ms, cost: event.cost});
+      push({role: 'meta', model: chat.model, effort: chat.effort, ms: event.ms, cost: event.cost, context: event.context});
       break;
     case 'error':
       if (chat.workspaceId && directoryErrors.has(event.code)) workspaceError = issue(event.code, event.message);
       if (chat.workspaceId && cliErrors.has(event.code)) workspaceIssue = issue(event.code, event.message);
       push(event.message === 'Stopped.' ? {role: 'notice', text: 'Stopped.'} : {role: 'error', text: event.message});
+      if (event.code === 'context_full') {
+        // Resuming a full session fails again.
+        chat.session = null;
+        push({role: 'notice', text: contextFullNotice});
+      }
       publish();
       break;
     case 'end':

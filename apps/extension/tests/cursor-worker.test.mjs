@@ -155,3 +155,35 @@ test('a question is answered once, and one left open closes with its turn', asyn
   f.event(turn, {type: 'end'});
   assert.equal(card().state, 'closed');
 });
+
+test('a full session is dropped so the next message starts a new one', async () => {
+  const f = await fixture({workspaceId: null, agent: 'claude'});
+  await f.request('send', {text: 'first', windowId: 1});
+  const first = f.latest('send');
+  f.event(first, {type: 'session', id: 's1'});
+  f.event(first, {type: 'done', session: 's1'});
+  f.event(first, {type: 'end'});
+  await settle();
+  await f.request('send', {text: 'second', windowId: 1});
+  const second = f.latest('send');
+  assert.equal(second.session, 's1');
+  f.event(second, {type: 'error', code: 'context_full', message: 'Prompt is too long'});
+  f.event(second, {type: 'done', ok: false});
+  f.event(second, {type: 'end'});
+  await settle();
+  assert.equal(f.state().chat.session, null);
+  assert.match(f.state().chat.messages.at(-2).text, /new session/);
+  await f.request('send', {text: 'third', windowId: 1});
+  assert.equal(f.latest('send').session, null);
+});
+
+test('a turn keeps how much of the context the session uses', async () => {
+  const f = await fixture({workspaceId: null, agent: 'claude'});
+  await f.request('send', {text: 'hello', windowId: 1});
+  const turn = f.latest('send');
+  f.event(turn, {type: 'done', ms: 5, context: {used: 86000, window: 258400}});
+  f.event(turn, {type: 'end'});
+  await settle();
+  const meta = f.state().chat.messages.findLast(m => m.role === 'meta');
+  assert.deepEqual(meta.context, {used: 86000, window: 258400});
+});

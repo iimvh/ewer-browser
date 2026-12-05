@@ -318,7 +318,7 @@ impl App {
                         ui.add(egui::Label::new(RichText::new(text.as_str()).size(13.0)).selectable(true));
                     });
                 }
-                Message::Meta { model, effort, ms, cost } => {
+                Message::Meta { model, effort, ms, cost, context } => {
                     let mut parts = vec![model.clone()];
                     if let Some(effort) = effort {
                         parts.push(effort.clone());
@@ -328,6 +328,9 @@ impl App {
                     }
                     if let Some(cost) = cost.filter(|c| *c > 0.0) {
                         parts.push(format!("${cost:.4}"));
+                    }
+                    if let Some((used, window)) = context {
+                        parts.push(super::model::context_share(*used, *window));
                     }
                     ui.label(RichText::new(parts.join(" · ")).size(11.5).color(theme::TEXT_3));
                 }

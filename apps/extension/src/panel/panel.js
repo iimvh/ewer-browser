@@ -218,6 +218,12 @@ function renderQuestion({key, message: m}) {
 const submitAnswer = (id, answers, skip = false) => send({action: 'answer', id, answers, skip});
 const waitingForAnswer = () => chat?.running && chat.messages.some(m => m.role === 'question' && m.state === 'pending');
 
+// How much of the model's context window a session uses, for a turn's summary line.
+const contextShare = (used, window) => {
+  const percent = Math.min(100, Math.floor(used * 100 / window));
+  return percent === 0 ? 'context <1%' : `context ${percent}%`;
+};
+
 const renderers = {
   question: renderQuestion,
   user: ({message}) => el('div', 'user', message.text),
@@ -265,6 +271,7 @@ const renderers = {
     const bits = [m.model + (m.effort ? ' · ' + m.effort : '')];
     if (m.ms) bits.push((m.ms / 1000).toFixed(1) + ' s');
     if (m.cost) bits.push('$' + m.cost.toFixed(4));
+    if (m.context?.window) bits.push(contextShare(m.context.used, m.context.window));
     return el('div', 'meta', bits.join(' · '));
   },
   thinking: () => el('div', 'thinking shimmer', 'Thinking…')
