@@ -579,8 +579,8 @@ impl App {
                 // A narrow chat: one chip says what answers, and opens the three pickers.
                 let summary = self.summary();
                 ui.horizontal(|ui| {
-                    let arrow = if self.pickers_open { "\u{25B4}" } else { "\u{25BE}" };
-                    let chip = egui::Button::new(RichText::new(format!("{summary}  {arrow}")).size(12.0).color(theme::MID)).frame(false);
+                    let colour = if self.pickers_open { theme::TEXT } else { theme::MID };
+                    let chip = egui::Button::new(RichText::new(summary).size(12.0).color(colour)).frame(false);
                     if ui.add(chip).on_hover_text("Agent, model and effort").clicked() {
                         self.pickers_open = !self.pickers_open;
                     }

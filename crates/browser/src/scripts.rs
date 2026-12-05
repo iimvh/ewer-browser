@@ -24,7 +24,9 @@ script!(LISTENERS, "listeners.js");
 script!(SERVO_DOM, "servo_dom.js");
 script!(PAGE_WORK, "page_work.js");
 
-pub const READY: &str = "()=>document.readyState!=='loading'";
+/// A document is ready once it has stopped loading and has a root. Servo reports a document that
+/// is still being replaced as not loading while it has no root yet.
+pub const READY: &str = "()=>document.readyState!=='loading'&&!!document.documentElement";
 /// Resolves once the window's scroll position held still for a frame; a hidden tab draws no
 /// frames, so a frame there is at most 50 ms.
 pub const SCROLL_REST: &str = "async()=>{const w=globalThis.__ewerWork,later=w?.later||setTimeout,draw=w?.draw||requestAnimationFrame;\
