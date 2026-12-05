@@ -2,3 +2,5 @@
 *.yml text eol=lf
 *.ps1 text eol=crlf
 *.ico binary
+# Golden files compared byte for byte by tests.
+crates/browser/tests/fixtures/* text eol=lf
