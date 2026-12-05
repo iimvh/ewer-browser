@@ -34,7 +34,21 @@
   };
 
   const squash = s => (s || '').replace(/\s+/g, ' ').trim();
-  const lower = el => el.localName;
+  // Most elements have no attributes, and each DOM call costs in Servo, so one check per element
+  // and per tree answers every attribute lookup on them.
+  const bare = new Map();
+  const attr = (el, name) => {
+    let none = bare.get(el);
+    if (none === undefined) { none = !el.hasAttributes(); bare.set(el, none); }
+    return none ? null : el.getAttribute(name);
+  };
+  let active = null;
+  const tags = new Map();
+  const lower = el => {
+    let tag = tags.get(el);
+    if (tag === undefined) { tag = el.localName; tags.set(el, tag); }
+    return tag;
+  };
   const INPUT_ROLES = {
     button: 'button', submit: 'button', reset: 'button', image: 'button', checkbox: 'checkbox', radio: 'radio',
     range: 'slider', number: 'spinbutton', search: 'searchbox', color: 'ColorWell', date: 'Date',
@@ -58,21 +72,21 @@
   ]);
 
   function role(el) {
-    const explicit = (el.getAttribute('role') || '').trim().split(/\s+/)[0];
+    const explicit = (attr(el, 'role') || '').trim().split(/\s+/)[0];
     if (explicit && explicit !== 'presentation' && explicit !== 'none') return explicit;
     if (explicit) return 'none';
     const tag = lower(el);
     if (/^h[1-6]$/.test(tag)) return 'heading';
-    if (tag === 'a' || tag === 'area') return el.hasAttribute('href') ? 'link' : 'generic';
+    if (tag === 'a' || tag === 'area') return (attr(el, 'href') !== null) ? 'link' : 'generic';
     if (tag === 'input') {
-      const type = (el.getAttribute('type') || 'text').toLowerCase();
+      const type = (attr(el, 'type') || 'text').toLowerCase();
       if (type === 'hidden') return 'none';
       if (INPUT_ROLES[type]) return INPUT_ROLES[type];
-      return el.hasAttribute('list') ? 'combobox' : 'textbox';
+      return (attr(el, 'list') !== null) ? 'combobox' : 'textbox';
     }
     if (tag === 'select' && (el.multiple || el.size > 1)) return 'listbox';
-    if (tag === 'img') return el.getAttribute('alt') === '' ? 'none' : 'image';
-    if (tag === 'svg') return el.querySelector('title') || el.hasAttribute('aria-label') ? 'image' : 'none';
+    if (tag === 'img') return attr(el, 'alt') === '' ? 'none' : 'image';
+    if (tag === 'svg') return el.querySelector('title') || (attr(el, 'aria-label') !== null) ? 'image' : 'none';
     if (tag === 'header' && !el.closest(LANDMARK_SCOPES)) return 'banner';
     if (tag === 'footer' && !el.closest(LANDMARK_SCOPES)) return 'contentinfo';
     if (tag === 'section') return labelled(el) ? 'region' : 'generic';
@@ -82,7 +96,7 @@
     return TAG_ROLES[tag] || 'generic';
   }
 
-  const labelled = el => el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby') || el.hasAttribute('title');
+  const labelled = el => (attr(el, 'aria-label') !== null) || (attr(el, 'aria-labelledby') !== null) || (attr(el, 'title') !== null);
 
   /// Text an element shows, without hidden parts, as names from content are computed.
   function textOf(el, depth) {
@@ -92,8 +106,10 @@
       if (child.nodeType === 3) out += child.data;
       else if (child.nodeType === 1 && !hidden(child)) {
         const tag = lower(child);
-        if (tag === 'img') out += ' ' + (child.getAttribute('alt') || '') + ' ';
-        else if (child.hasAttribute('aria-label')) out += ' ' + child.getAttribute('aria-label') + ' ';
+        if (tag === 'img') out += ' ' + (attr(child, 'alt') || '') + ' ';
+        // A label names the control inside it; the control's own value is not part of the name.
+        else if (tag === 'select' || tag === 'input' || tag === 'textarea') out += ' ';
+        else if ((attr(child, 'aria-label') !== null)) out += ' ' + attr(child, 'aria-label') + ' ';
         else if (tag !== 'script' && tag !== 'style') {
           const block = /^(div|p|li|br|tr|td|th|h[1-6])$/.test(tag);
           out += (block ? ' ' : '') + textOf(child, depth + 1) + (block ? ' ' : '');
@@ -105,45 +121,53 @@
 
   function byIds(list) {
     return squash(list.split(/\s+/).map(i => document.getElementById(i)).filter(Boolean)
-      .map(e => e.getAttribute('aria-label') || textOf(e, 0)).join(' '));
+      .map(e => attr(e, 'aria-label') || textOf(e, 0)).join(' '));
   }
 
   function name(el, r) {
-    const by = el.getAttribute('aria-labelledby');
+    const by = attr(el, 'aria-labelledby');
     if (by) { const n = byIds(by); if (n) return n; }
-    const aria = squash(el.getAttribute('aria-label'));
+    const aria = squash(attr(el, 'aria-label'));
     if (aria) return aria;
     const tag = lower(el);
     if (tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'meter' || tag === 'progress') {
-      const type = (el.getAttribute('type') || '').toLowerCase();
+      const type = (attr(el, 'type') || '').toLowerCase();
       if (tag === 'input' && ['button', 'submit', 'reset'].includes(type)) {
         return el.value || (type === 'submit' ? 'Submit' : type === 'reset' ? 'Reset' : '');
       }
-      if (tag === 'input' && type === 'image') return squash(el.getAttribute('alt') || el.getAttribute('value') || 'Submit');
+      if (tag === 'input' && type === 'image') return squash(attr(el, 'alt') || attr(el, 'value') || 'Submit');
       const labels = el.labels ? [...el.labels] : [];
       const text = squash(labels.map(l => textOf(l, 0)).join(' '));
       if (text) return text;
     }
-    if (tag === 'img' || tag === 'area') { const alt = squash(el.getAttribute('alt')); if (alt) return alt; }
+    if (tag === 'img' || tag === 'area') { const alt = squash(attr(el, 'alt')); if (alt) return alt; }
     if (tag === 'svg') { const t = el.querySelector('title'); if (t) return squash(t.textContent); }
     if (tag === 'fieldset') { const l = el.querySelector(':scope > legend'); if (l) return squash(textOf(l, 0)); }
     if (tag === 'figure') { const c = el.querySelector(':scope > figcaption'); if (c) return squash(textOf(c, 0)); }
     if (tag === 'table') { const c = el.querySelector(':scope > caption'); if (c) return squash(textOf(c, 0)); }
     if (FROM_CONTENT.has(r)) { const t = squash(textOf(el, 0)); if (t) return t; }
-    const title = squash(el.getAttribute('title'));
+    const title = squash(attr(el, 'title'));
     if (title) return title;
-    if (r === 'textbox' || r === 'searchbox' || r === 'combobox') return squash(el.getAttribute('placeholder'));
+    if (r === 'textbox' || r === 'searchbox' || r === 'combobox') return squash(attr(el, 'placeholder'));
     return '';
   }
 
+  // In Servo each read of a computed style property is a round trip to layout, so every value
+  // is read once per element and per tree.
   const styles = new Map();
   const style = el => {
     let s = styles.get(el);
-    if (!s) { s = getComputedStyle(el); styles.set(el, s); }
+    if (!s) {
+      const live = getComputedStyle(el);
+      s = {display: live.display, visibility: live.visibility, cursor: live.cursor, live};
+      styles.set(el, s);
+    }
     return s;
   };
   function hidden(el) {
-    if (el.hidden || el.getAttribute('aria-hidden') === 'true' || el.inert) return true;
+    // The hidden attribute needs no check of its own: it hides through display, unless the page
+    // overrides that, and then the element shows in Chrome too.
+    if (attr(el, 'aria-hidden') === 'true' || attr(el, 'inert') !== null) return true;
     const tag = lower(el);
     if (tag === 'script' || tag === 'style' || tag === 'template' || tag === 'noscript' || tag === 'head') return true;
     const s = style(el);
@@ -167,22 +191,22 @@
     const props = [];
     const focusable = el.tabIndex >= 0 && !el.disabled;
     if (focusable) prop(props, 'focusable', true);
-    if (document.activeElement === el || (el.shadowRoot && el.shadowRoot.activeElement)) prop(props, 'focused', true);
-    const checked = tristate(el.getAttribute('aria-checked')) ??
+    if (active === el || (el.shadowRoot && el.shadowRoot.activeElement)) prop(props, 'focused', true);
+    const checked = tristate(attr(el, 'aria-checked')) ??
       ((r === 'checkbox' || r === 'radio' || r === 'switch') && 'checked' in el ? el.checked : undefined);
     if (checked !== undefined) prop(props, 'checked', checked);
-    const expanded = tristate(el.getAttribute('aria-expanded')) ?? (lower(el) === 'details' ? el.open : undefined);
+    const expanded = tristate(attr(el, 'aria-expanded')) ?? (lower(el) === 'details' ? el.open : undefined);
     if (expanded !== undefined) prop(props, 'expanded', expanded);
-    const selected = tristate(el.getAttribute('aria-selected')) ?? (lower(el) === 'option' ? el.selected : undefined);
+    const selected = tristate(attr(el, 'aria-selected')) ?? (lower(el) === 'option' ? el.selected : undefined);
     if (selected) prop(props, 'selected', true);
-    const pressed = tristate(el.getAttribute('aria-pressed'));
+    const pressed = tristate(attr(el, 'aria-pressed'));
     if (pressed !== undefined) prop(props, 'pressed', pressed);
-    if (el.disabled || el.getAttribute('aria-disabled') === 'true') prop(props, 'disabled', true);
-    if (el.required || el.getAttribute('aria-required') === 'true') prop(props, 'required', true);
-    const invalid = el.getAttribute('aria-invalid');
+    if (el.disabled || attr(el, 'aria-disabled') === 'true') prop(props, 'disabled', true);
+    if (el.required || attr(el, 'aria-required') === 'true') prop(props, 'required', true);
+    const invalid = attr(el, 'aria-invalid');
     if (invalid && invalid !== 'false') prop(props, 'invalid', true);
     if (r === 'heading') {
-      const level = Number(el.getAttribute('aria-level')) || Number((/^h([1-6])$/.exec(lower(el)) || [])[1]) || 2;
+      const level = Number(attr(el, 'aria-level')) || Number((/^h([1-6])$/.exec(lower(el)) || [])[1]) || 2;
       prop(props, 'level', level);
     }
     return props;
@@ -196,12 +220,12 @@
     }
     if (tag === 'textarea') return el.value;
     if (tag === 'input') {
-      const type = (el.getAttribute('type') || 'text').toLowerCase();
+      const type = (attr(el, 'type') || 'text').toLowerCase();
       if (['button', 'submit', 'reset', 'image', 'checkbox', 'radio', 'file'].includes(type)) return '';
       return type === 'password' ? '•'.repeat(el.value.length) : el.value;
     }
     if (r === 'textbox' && el.isContentEditable) return squash(el.innerText);
-    const now = el.getAttribute('aria-valuetext') || el.getAttribute('aria-valuenow');
+    const now = attr(el, 'aria-valuetext') || attr(el, 'aria-valuenow');
     return now || '';
   }
 
@@ -212,7 +236,7 @@
   };
   function pointerLabel(el) {
     for (const a of ['aria-label', 'title', 'data-tooltip', 'alt']) {
-      const v = squash(el.getAttribute(a)).slice(0, 160);
+      const v = squash(attr(el, a)).slice(0, 160);
       if (v) return v;
     }
     const own = squash(textOf(el, 0)).slice(0, 160);
@@ -222,13 +246,13 @@
       const near = squash(textOf(up, 0)).slice(0, 60);
       if (near) return near;
     }
-    return hex(style(el).backgroundColor);
+    return hex(style(el).live.backgroundColor);
   }
   const gesturesOf = el => {
     const kinds = [];
-    if (el.onclick || el.hasAttribute('onclick')) kinds.push('click');
-    if (el.ondblclick || el.hasAttribute('ondblclick')) kinds.push('dblclick');
-    if (el.oncontextmenu || el.hasAttribute('oncontextmenu')) kinds.push('context');
+    if (el.onclick || (attr(el, 'onclick') !== null)) kinds.push('click');
+    if (el.ondblclick || (attr(el, 'ondblclick') !== null)) kinds.push('dblclick');
+    if (el.oncontextmenu || (attr(el, 'oncontextmenu') !== null)) kinds.push('context');
     const added = __ewer.listened && __ewer.listened.get(el);
     if (added) for (const k of added) if (!kinds.includes(k)) kinds.push(k);
     return kinds.join(',');
@@ -236,6 +260,9 @@
 
   function tree() {
     styles.clear();
+    bare.clear();
+    tags.clear();
+    active = document.activeElement;
     const nodes = [];
     const top = {};
     const pointers = {};

@@ -59,10 +59,11 @@ function drawPointer(x, y, options) {
   state.tag.classList.remove('hidden');
   const move = (a, b) => 'translate3d(' + a + 'px,' + b + 'px,0)';
   const distance = Math.hypot(x - state.x, y - state.y);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Engines without Web Animations, such as Servo, place the pointer at once.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || typeof state.cursor.animate !== 'function';
   const duration = reduced || distance < 2 ? 0 : Math.round(Math.min(320, 140 + distance / 5));
   state.cursor.style.transform = move(x, y);
-  state.cursor.animate([{transform: move(state.x, state.y)}, {transform: move(x, y)}],
+  if (!reduced) state.cursor.animate([{transform: move(state.x, state.y)}, {transform: move(x, y)}],
     {duration, easing: 'cubic-bezier(.3,.7,.2,1)'});
   if (pulse && !reduced) {
     setTimeout(() => {

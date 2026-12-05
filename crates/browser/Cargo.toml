@@ -6,4 +6,5 @@ publish.workspace = true
 
 [dependencies]
 ewer-cdp = { path = "../cdp" }
+ewer-servo-protocol = { path = "../servo-protocol" }
 serde_json = "=1.0.154"

@@ -679,6 +679,7 @@ name = "ewer-browser-engine"
 version = "0.3.1"
 dependencies = [
  "ewer-cdp",
+ "ewer-servo-protocol",
  "serde_json",
 ]
 

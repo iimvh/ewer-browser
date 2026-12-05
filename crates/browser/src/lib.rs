@@ -3,6 +3,7 @@ pub mod scripts;
 pub mod snapshot;
 pub mod driver;
 pub mod cdp;
+pub mod servo;
 pub mod tab;
 pub mod page;
 pub mod actions;
