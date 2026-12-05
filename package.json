@@ -13,6 +13,8 @@
     "verify:product": "node tests/e2e/verify-product.mjs",
     "verify:chat": "node tests/e2e/verify-chat.mjs",
     "verify:site": "node tools/verify/verify-site.mjs",
+    "build:servo": "apps\\servo\\build.cmd --release",
+    "verify:servo": "node tests/servo/verify-servo.mjs",
     "site:preview": "node tools/verify/verify-site.mjs --serve",
     "site:release": "node tools/release/site-release.mjs",
     "package:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/package.ps1",
