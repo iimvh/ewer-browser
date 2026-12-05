@@ -7,7 +7,7 @@ use serde_json::{json, Map, Value};
 use servo::{
     CreateNewWebViewRequest, DevicePoint, EmbedderControl, InputEvent, InputEventId, InputEventResult, JSValue,
     LoadStatus, Modifiers, MouseButtonAction, MouseButtonEvent, MouseMoveEvent, RenderingContext, RgbaImage,
-    Opts, Servo, ServoBuilder, SimpleDialog, SoftwareRenderingContext, UserContentManager, UserScript, WebView,
+    Opts, Preferences, Servo, ServoBuilder, SimpleDialog, SoftwareRenderingContext, UserContentManager, UserScript, WebView,
     WebViewBuilder, WebViewDelegate, WebViewPoint, WheelDelta, WheelEvent, WheelMode, WindowRenderingContext,
 };
 
@@ -347,7 +347,14 @@ impl Browser {
         };
         // Servo keeps cookies, local storage and the like in `config_dir`, and writes them when it shuts down.
         let opts = Opts { config_dir: profile, ..Opts::default() };
-        let servo = ServoBuilder::default().opts(opts).event_loop_waker(Box::new(Waker(proxy))).build();
+        // Servo 0.8 ships IntersectionObserver turned off. Sites such as bbc.com call it while
+        // rendering and fail with "IntersectionObserver is not defined" without it.
+        let preferences = Preferences { dom_intersection_observer_enabled: true, ..Preferences::default() };
+        let servo = ServoBuilder::default()
+            .opts(opts)
+            .preferences(preferences)
+            .event_loop_waker(Box::new(Waker(proxy)))
+            .build();
         servo.setup_logging();
         let hub = Rc::new(Hub {
             tabs: RefCell::default(),
