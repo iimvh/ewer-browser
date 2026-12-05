@@ -1,8 +1,9 @@
 pub(crate) mod auth;
+pub(crate) mod location;
 pub(crate) mod wire;
 
 use self::wire::Result;
-use ewer_browser_engine::engine::Engine;
+use ewer_browser_engine::{engine::Engine, servo::ServoBackend};
 use ewer_cdp::{find_chrome, Browser};
 use ewer_kernel::{Component, Context, Scope};
 use serde_json::{json, Value};
@@ -34,8 +35,39 @@ pub struct Chrome {
     events: Mutex<Option<mpsc::Receiver<Value>>>,
 }
 
-fn profile() -> PathBuf {
-    auth::data_dir().unwrap_or_else(|| env::temp_dir().join("EwerBrowser")).join("profile")
+/// Which browser engine the agents drive.
+#[derive(Debug, PartialEq)]
+enum Engines {
+    Servo(PathBuf),
+    Chrome(PathBuf),
+}
+
+/// `EWER_BROWSER_BACKEND` names the engine (`servo` or `chrome`). Without it Servo is used when
+/// ewer-servo is installed, since it is the engine Ewer is built around, and Chrome otherwise.
+fn pick_engine(wanted: Option<&str>, servo: Option<PathBuf>, chrome: Option<PathBuf>) -> Result<Engines> {
+    let no_servo = "ewer-servo was not found. Build it with `npm run build:servo`, or set EWER_SERVO to its path.";
+    let no_chrome = "Google Chrome was not found. Install it, or set EWER_BROWSER_CHROME to its path.";
+    match wanted {
+        Some("servo") => Ok(Engines::Servo(servo.ok_or(no_servo)?)),
+        Some("chrome") => Ok(Engines::Chrome(chrome.ok_or(no_chrome)?)),
+        Some(other) => Err(format!("EWER_BROWSER_BACKEND is {other}, but it must be servo or chrome.").into()),
+        None => match (servo, chrome) {
+            (Some(servo), _) => Ok(Engines::Servo(servo)),
+            (None, Some(chrome)) => Ok(Engines::Chrome(chrome)),
+            (None, None) => Err(format!("{no_servo} {no_chrome}").into()),
+        },
+    }
+}
+
+/// ewer-servo from `EWER_SERVO`, next to this program, or in a development build.
+fn find_servo() -> Option<PathBuf> {
+    let name = if cfg!(windows) { "ewer-servo.exe" } else { "ewer-servo" };
+    let mut places = vec![env::var_os("EWER_SERVO").map(PathBuf::from)];
+    places.push(env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join(name))));
+    if cfg!(debug_assertions) {
+        places.push(Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../servo/target/release").join(name)));
+    }
+    places.into_iter().flatten().find(|path| path.is_file())
 }
 
 impl Chrome {
@@ -57,10 +89,12 @@ impl Chrome {
         if let Some(engine) = slot.as_ref() {
             return Ok(Arc::clone(engine));
         }
-        let chrome = find_chrome().ok_or("Google Chrome was not found. Install it, or set EWER_BROWSER_CHROME to its path.")?;
         let headless = env::var_os("EWER_BROWSER_HEADLESS").is_some();
-        let browser = Browser::launch(&chrome, &profile(), headless)?;
-        let engine = Engine::new(browser)?;
+        let wanted = env::var("EWER_BROWSER_BACKEND").ok();
+        let engine = match pick_engine(wanted.as_deref(), find_servo(), find_chrome())? {
+            Engines::Servo(exe) => Engine::with(ServoBackend::launch(&exe, headless, Some(&location::servo()))?)?,
+            Engines::Chrome(chrome) => Engine::new(Browser::launch(&chrome, &location::chrome(), headless)?)?,
+        };
         *slot = Some(Arc::clone(&engine));
         Ok(engine)
     }
@@ -153,5 +187,21 @@ impl Component for ChromeComponent {
     }
     fn start(&mut self, _: &Context<'_>, scope: &mut Scope) -> std::result::Result<(), String> {
         scope.provide("browser", Chrome::new())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn servo_is_used_when_it_is_installed_and_chrome_when_it_is_not() {
+        let (servo, chrome) = (Some(PathBuf::from("servo")), Some(PathBuf::from("chrome")));
+        assert_eq!(pick_engine(None, servo.clone(), chrome.clone()).unwrap(), Engines::Servo("servo".into()));
+        assert_eq!(pick_engine(None, None, chrome.clone()).unwrap(), Engines::Chrome("chrome".into()));
+        assert_eq!(pick_engine(Some("chrome"), servo.clone(), chrome.clone()).unwrap(), Engines::Chrome("chrome".into()));
+        assert!(pick_engine(Some("servo"), None, chrome).is_err(), "a named engine was swapped for another");
+        assert!(pick_engine(Some("firefox"), servo, None).is_err());
+        assert!(pick_engine(None, None, None).is_err());
     }
 }

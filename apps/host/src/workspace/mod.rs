@@ -24,6 +24,11 @@ pub use self::windows::validate_dir;
 #[cfg(windows)]
 use self::windows::pick_directory;
 
+/// Ask the user for a folder with the system dialog. `None` when they cancel.
+pub fn pick_folder() -> Result<Option<PathBuf>, String> {
+    pick_directory().map(|chosen| chosen.map(|directory| directory.path)).map_err(|e| e.message)
+}
+
 #[derive(Debug)]
 pub struct Directory {
     pub path: PathBuf,

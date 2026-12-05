@@ -32,12 +32,31 @@ fn serve() -> u16 {
     port
 }
 
+fn ewer_servo() -> Option<std::path::PathBuf> {
+    let name = if cfg!(windows) { "ewer-servo.exe" } else { "ewer-servo" };
+    let built = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../servo/target/release").join(name);
+    std::env::var_os("EWER_SERVO").map(Into::into).or(built.is_file().then_some(built))
+}
+
 #[test]
 fn an_mcp_client_opens_reads_and_clicks_in_chrome() {
     if ewer_cdp::find_chrome().is_none() {
         eprintln!("skipped: no Chrome found");
         return;
     }
+    drive("chrome");
+}
+
+#[test]
+fn an_mcp_client_opens_reads_and_clicks_in_servo_and_the_profile_is_kept() {
+    if ewer_servo().is_none() {
+        eprintln!("skipped: ewer-servo is not built");
+        return;
+    }
+    drive("servo");
+}
+
+fn drive(backend: &str) {
     let site = serve();
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let data = std::env::temp_dir().join(format!("ewer-app-test-{}", std::process::id()));
@@ -46,6 +65,7 @@ fn an_mcp_client_opens_reads_and_clicks_in_chrome() {
             .env("EWER_BROWSER_TOKEN", KEY)
             .env("EWER_BROWSER_PORT", port.to_string())
             .env("EWER_BROWSER_HEADLESS", "1")
+            .env("EWER_BROWSER_BACKEND", backend)
             .env("LOCALAPPDATA", &data)
             .env("XDG_DATA_HOME", &data)
             .stdin(Stdio::piped())
@@ -86,5 +106,8 @@ fn an_mcp_client_opens_reads_and_clicks_in_chrome() {
     assert!(clicked.contains("Done"), "{clicked}");
     assert!(ask(3, "list_tabs", json!({})).contains("Hello"));
     assert!(ask(4, "close_tab", json!({"tab":tab})).contains("Tab closed"));
+    // The engine keeps its files in the profile folder inside the application's data folder.
+    let kept = data.join("EwerBrowser").join(if backend == "servo" { "servo" } else { "profile" });
+    assert!(kept.is_dir(), "no profile folder at {}", kept.display());
     let _ = std::fs::remove_dir_all(&data);
 }
