@@ -10,7 +10,7 @@ ewer-cdp = { path = "../../crates/cdp" }
 ewer-browser-engine = { path = "../../crates/browser" }
 ewer-servo-protocol = { path = "../../crates/servo-protocol" }
 raw-window-handle = "=0.6.2"
-eframe = { version = "=0.38.0", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+eframe = { version = "=0.38.0", default-features = false, features = ["glow", "default_fonts", "clipboard", "links", "x11", "wayland"] }
 getrandom = "=0.2.17"
 pulldown-cmark = { version = "=0.13.0", default-features = false }
 serde = { version = "=1.0.228", features = ["derive"] }
