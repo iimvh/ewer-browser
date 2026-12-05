@@ -1,6 +1,6 @@
 //! A login survives a restart: with a profile folder, ewer-servo keeps a page's cookies and local
 //! storage; without one it starts empty. Skipped when ewer-servo has not been built.
-use ewer_browser_engine::{engine::Engine, servo::ServoBackend};
+use ewer_browser_engine::{driver::Backend, engine::Engine, servo::ServoBackend};
 use serde_json::json;
 use std::{
     io::{Read, Write},
@@ -42,9 +42,20 @@ fn servo_exe() -> Option<PathBuf> {
     built.exists().then_some(built)
 }
 
+/// A process that was just killed may take a moment to let go of its profile.
+fn launch_when_free(exe: &Path, profile: Option<&Path>) -> Arc<ServoBackend> {
+    for _ in 0..40 {
+        if let Ok(backend) = ServoBackend::launch(exe, true, profile) {
+            return backend;
+        }
+        thread::sleep(std::time::Duration::from_millis(250));
+    }
+    ServoBackend::launch(exe, true, profile).expect("launch")
+}
+
 /// Open `path` in a fresh ewer-servo run, return what the page shows, and shut down cleanly.
 fn visit(exe: &Path, profile: Option<&Path>, port: u16, path: &str) -> String {
-    let backend = ServoBackend::launch(exe, true, profile).expect("launch");
+    let backend = launch_when_free(exe, profile);
     let engine = Engine::with(Arc::clone(&backend) as _).expect("engine");
     let opened = engine.call("s1", "open_tab", &json!({"url":format!("http://127.0.0.1:{port}{path}")}));
     assert!(opened["isError"].is_null(), "{opened}");
@@ -104,5 +115,47 @@ fn a_login_survives_a_kill() {
 
     let again = visit(&exe, Some(&profile), port, "/");
     assert!(again.contains("sid=abc123") && again.contains("storage=yes"), "lost after a kill: {again}");
+    let _ = std::fs::remove_dir_all(&profile);
+}
+
+/// Two windows writing one profile would overwrite each other's logins, so the second must not start.
+#[test]
+fn one_process_holds_a_profile() {
+    let Some(exe) = servo_exe() else {
+        eprintln!("skipped: ewer-servo is not built");
+        return;
+    };
+    let profile = std::env::temp_dir().join(format!("ewer-profile-lock-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&profile);
+    let first = ServoBackend::launch(&exe, true, Some(&profile)).expect("the first one starts");
+    let second = ServoBackend::launch(&exe, true, Some(&profile));
+    assert!(second.is_err(), "a second process took a profile that is in use");
+    Backend::shutdown(&*first);
+    // Once the first is gone the profile is free again.
+    let again = launch_when_free(&exe, Some(&profile));
+    Backend::shutdown(&*again);
+    let _ = std::fs::remove_dir_all(&profile);
+}
+
+/// The profile holds logins, so its files are encrypted for this Windows user where the system
+/// allows it (not on every edition or drive).
+#[cfg(windows)]
+#[test]
+fn the_profile_is_encrypted_where_windows_allows() {
+    use std::os::windows::fs::MetadataExt;
+    let Some(exe) = servo_exe() else {
+        eprintln!("skipped: ewer-servo is not built");
+        return;
+    };
+    let port = serve();
+    let profile = std::env::temp_dir().join(format!("ewer-profile-enc-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&profile);
+    visit(&exe, Some(&profile), port, "/login");
+    let encrypted = |p: &Path| std::fs::metadata(p).map(|m| m.file_attributes() & 0x4000 != 0).unwrap_or(false);
+    if !encrypted(&profile) {
+        eprintln!("skipped: this drive or edition of Windows cannot encrypt folders");
+    } else {
+        assert!(encrypted(&profile.join("cookie_jar.json")), "the cookie file was written in the clear");
+    }
     let _ = std::fs::remove_dir_all(&profile);
 }

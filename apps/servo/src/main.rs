@@ -9,6 +9,7 @@
 
 mod browser;
 mod input;
+mod profile;
 
 use browser::Browser;
 use ewer_servo_protocol::{Envelope, Event, Output, Reply};

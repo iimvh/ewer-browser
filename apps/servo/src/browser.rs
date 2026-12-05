@@ -307,6 +307,8 @@ pub struct Browser {
     pointer: (f64, f64),
     modifiers: Modifiers,
     pub exit: bool,
+    /// Last, so Servo has saved its files before another process may take the profile.
+    _profile: Option<crate::profile::Profile>,
 }
 
 impl Browser {
@@ -316,9 +318,8 @@ impl Browser {
         headless: bool,
         profile: Option<std::path::PathBuf>,
     ) -> Result<Browser, String> {
-        if let Some(dir) = &profile {
-            std::fs::create_dir_all(dir).map_err(|e| format!("Could not use the profile folder {}: {e}", dir.display()))?;
-        }
+        // Taken before anything else: a second window on the same profile must not start.
+        let held = profile.as_deref().map(crate::profile::open).transpose()?;
         let shown = if headless {
             None
         } else {
@@ -357,7 +358,7 @@ impl Browser {
         if hub.shown.is_none() {
             *hub.spare.borrow_mut() = hub.context().ok();
         }
-        Ok(Browser { servo, hub, pointer: (0.0, 0.0), modifiers: Modifiers::empty(), exit: false })
+        Ok(Browser { servo, hub, pointer: (0.0, 0.0), modifiers: Modifiers::empty(), exit: false, _profile: held })
     }
 
     pub fn spin(&mut self) {
