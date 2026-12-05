@@ -6,10 +6,7 @@ use crate::{
     snapshot::{self, Previous, Snapshot, Viewport},
     tab::{Cached, Res, Tab, TOO_LARGE},
 };
-use std::{
-    collections::HashSet,
-    time::{Duration, Instant},
-};
+use std::collections::HashSet;
 
 /// An HTTP(S) address without credentials. Anything else is refused before the engine sees it.
 pub fn http_url(input: &str) -> Res<String> {
@@ -52,8 +49,9 @@ impl Tab {
         })
     }
 
-    /// Small pages are always read afresh. A slow outline is reused while no observed DOM has
-    /// changed, which leaves only closed shadow roots on very large pages unnoticed.
+    /// The outline is reused while the page's stamp holds: no DOM mutation, typed value, focus,
+    /// hover, transition or animation since it was read. Closed shadow roots and values a script
+    /// sets without an event go unnoticed until the next action, which always reads afresh.
     fn outline_for(&self, info: &PageInfo) -> Res<Vec<Line>> {
         {
             let state = self.state();
@@ -63,15 +61,13 @@ impl Tab {
                 }
             }
         }
-        let started = Instant::now();
         let (nodes, layout) = self.driver.page_model()?;
         let mut state = self.state();
         state.layout = layout;
         let mut registry = std::mem::take(&mut state.registry);
         let lines = outline::build(&nodes, &state.layout, &mut registry);
         state.registry = registry;
-        state.outline = (started.elapsed() >= Duration::from_millis(400))
-            .then(|| Cached { document: state.committed, stamp: info.stamp, lines: lines.clone() });
+        state.outline = Some(Cached { document: state.committed, stamp: info.stamp, lines: lines.clone() });
         Ok(lines)
     }
 
