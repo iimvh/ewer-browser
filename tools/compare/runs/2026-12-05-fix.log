@@ -1,0 +1,77 @@
+(node:11892) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS bp-form-1 calls=3 shell=0 in=73125 out=478 21s | Account created successfully. Confirmation code: `REG-MAI-PRO-7`
+PASS ewer-form-1 calls=3 shell=0 in=92302 out=370 24s | Confirmation code: `REG-MAI-PRO-7`
+PASS ewer-old-form-1 calls=6 shell=0 in=107810 out=380 30s | Confirmation code: `REG-MAI-PRO-7`
+PASS ewer-approve-1 calls=6 shell=0 in=154428 out=599 35s | done
+PASS bp-approve-1 calls=6 shell=0 in=123324 out=639 31s | done
+PASS ewer-modal-1 calls=4 shell=0 in=112268 out=431 23s | Downloaded the quarterly report once. The page shows a file size of **
+PASS ewer-old-modal-1 calls=5 shell=0 in=126744 out=492 28s | The quarterly report was downloaded once. The page shows a file size o
+PASS bp-modal-1 calls=4 shell=0 in=88181 out=390 20s | The quarterly report was downloaded once. The page shows a file size o
+PASS ewer-old-approve-1 calls=9 shell=0 in=209370 out=783 84s | done
+PASS ewer-people-1 calls=2 shell=0 in=72102 out=304 20s | 8
+PASS ewer-old-people-1 calls=2 shell=0 in=68765 out=291 20s | 8
+PASS ewer-combo-1 calls=4 shell=0 in=112084 out=376 24s | Saved for Vietnam
+PASS ewer-old-combo-1 calls=4 shell=0 in=107253 out=303 27s | Saved for Vietnam.
+PASS bp-people-1 calls=11 shell=0 in=213224 out=997 40s | 8
+PASS bp-combo-1 calls=6 shell=0 in=120335 out=540 26s | Saved for Vietnam.
+PASS ewer-feed-1 calls=2 shell=0 in=71775 out=204 20s | 9
+PASS ewer-old-feed-1 calls=3 shell=0 in=87672 out=294 24s | 9
+PASS ewer-orders-1 calls=3 shell=0 in=91442 out=292 19s | A-117 ships to Hue.
+PASS bp-feed-1 calls=9 shell=0 in=163572 out=848 33s | 9
+PASS ewer-old-orders-1 calls=3 shell=0 in=87740 out=276 26s | A-117 ships to Hue.
+PASS bp-orders-1 calls=3 shell=0 in=73048 out=289 18s | A-117 ships to Hue.
+PASS ewer-report-1 calls=3 shell=0 in=91662 out=277 21s | Total sales: **$1,284.50**.
+PASS ewer-old-report-1 calls=3 shell=0 in=87909 out=368 26s | Total sales: **$1,284.50**
+PASS bp-report-1 calls=3 shell=0 in=72708 out=310 22s | Total sales: **$1,284.50**
+PASS ewer-form-2 calls=2 shell=0 in=72242 out=285 22s | Confirmation code: `REG-MAI-PRO-7`
+PASS bp-form-2 calls=2 shell=0 in=57317 out=312 18s | REG-MAI-PRO-7
+PASS ewer-old-form-2 calls=7 shell=0 in=108809 out=446 31s | Confirmation code: `REG-MAI-PRO-7`
+PASS ewer-approve-2 calls=6 shell=0 in=155092 out=623 33s | done
+PASS bp-approve-2 calls=5 shell=0 in=105567 out=448 25s | done
+PASS ewer-modal-2 calls=5 shell=0 in=132442 out=501 29s | The quarterly report was downloaded once. The page shows a file size o
+PASS ewer-old-modal-2 calls=6 shell=0 in=145669 out=466 30s | 48.2 KB
+PASS bp-modal-2 calls=4 shell=0 in=87823 out=309 19s | 48.2 KB
+PASS ewer-people-2 calls=4 shell=0 in=113258 out=435 24s | 8
+PASS ewer-old-people-2 calls=2 shell=0 in=68992 out=200 19s | 8
+PASS ewer-combo-2 calls=3 shell=0 in=92081 out=288 21s | Saved for Vietnam
+PASS ewer-old-approve-2 calls=9 shell=0 in=209371 out=844 114s | done
+PASS bp-people-2 calls=11 shell=0 in=211085 out=829 36s | 8
+PASS bp-combo-2 calls=6 shell=0 in=104731 out=538 23s | Saved for Vietnam
+PASS ewer-old-combo-2 calls=4 shell=0 in=107025 out=298 30s | Saved for Vietnam
+PASS ewer-feed-2 calls=3 shell=0 in=91779 out=291 23s | 9
+PASS ewer-old-feed-2 calls=3 shell=0 in=87598 out=270 28s | 9
+PASS ewer-orders-2 calls=3 shell=0 in=91583 out=267 20s | Hue
+PASS bp-feed-2 calls=6 shell=0 in=125118 out=659 29s | 9
+PASS bp-orders-2 calls=3 shell=0 in=72734 out=325 20s | Hue
+PASS ewer-old-orders-2 calls=3 shell=0 in=87674 out=245 23s | Order A-117 ships to Hue.
+PASS ewer-report-2 calls=4 shell=0 in=112122 out=345 27s | Total sales: $1,284.50
+PASS bp-report-2 calls=3 shell=0 in=71960 out=278 17s | Total sales: **$1,284.50**
+PASS ewer-old-report-2 calls=3 shell=0 in=87051 out=239 22s | Total sales: **$1,284.50**
+PASS ewer-form-3 calls=2 shell=0 in=72028 out=330 20s | Confirmation code: `REG-MAI-PRO-7`
+PASS bp-form-3 calls=2 shell=0 in=57115 out=332 16s | Confirmation code: `REG-MAI-PRO-7`
+PASS ewer-old-form-3 calls=6 shell=0 in=88879 out=384 31s | Confirmation code: `REG-MAI-PRO-7`
+PASS ewer-approve-3 calls=6 shell=0 in=154455 out=624 33s | done
+PASS bp-approve-3 calls=7 shell=0 in=140173 out=775 33s | done
+PASS ewer-modal-3 calls=5 shell=0 in=132214 out=432 25s | Downloaded the quarterly report once. The page shows a file size of **
+PASS ewer-old-modal-3 calls=4 shell=0 in=106960 out=367 25s | The quarterly report was downloaded once. The page shows a file size o
+PASS bp-modal-3 calls=4 shell=0 in=88404 out=339 24s | 48.2 KB
+PASS ewer-people-3 calls=2 shell=0 in=71962 out=286 21s | 8
+PASS ewer-old-approve-3 calls=8 shell=0 in=233250 out=753 105s | done
+PASS ewer-old-people-3 calls=4 shell=0 in=107951 out=419 29s | 8
+PASS bp-people-3 calls=10 shell=0 in=194226 out=764 32s | 8
+PASS ewer-combo-3 calls=3 shell=0 in=91843 out=284 24s | Saved for Vietnam.
+PASS ewer-old-combo-3 calls=4 shell=0 in=106968 out=360 29s | Saved for Vietnam
+PASS bp-combo-3 calls=4 shell=0 in=88518 out=359 23s | Saved for Vietnam
+PASS ewer-feed-3 calls=2 shell=0 in=71478 out=179 20s | 9
+PASS ewer-old-feed-3 calls=3 shell=0 in=87707 out=304 24s | 9
+PASS ewer-orders-3 calls=3 shell=0 in=92044 out=266 22s | Order A-117 ships to Hue.
+PASS ewer-old-orders-3 calls=3 shell=0 in=87822 out=297 25s | Order A-117 ships to **Hue**.
+PASS bp-feed-3 calls=11 shell=0 in=223827 out=1037 41s | 9
+PASS bp-orders-3 calls=3 shell=0 in=72390 out=290 17s | Order A-117 ships to **Hue**.
+PASS ewer-report-3 calls=4 shell=0 in=111756 out=387 26s | Total sales: **$1,284.50**.
+PASS bp-report-3 calls=3 shell=0 in=72201 out=291 23s | Total sales: **$1,284.50**
+PASS ewer-old-report-3 calls=3 shell=0 in=87618 out=284 25s | Total sales: **$1,284.50**
+ewer: 24/24 passed, calls 84, input 2456442, output 8676, seconds 576
+ewer-old: 24/24 passed, calls 107, input 2692607, output 9363, seconds 855
+bp: 24/24 passed, calls 129, input 2700706, output 12376, seconds 607

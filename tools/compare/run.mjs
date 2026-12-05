@@ -16,8 +16,11 @@ const model = flag('model', 'gpt-5.6-luna'), effort = flag('effort', 'low');
 const reps = Number(flag('reps', 3)), jobs = Number(flag('jobs', 3));
 const bpDir = resolve(flag('bp', ''));
 const ewerExe = resolve(flag('ewer', join(root, 'target/release/ewer-browser.exe')));
+// `ewer-old` is a control: another build of Ewer, run in the same session under the same conditions.
+const ewerOldExe = flag('ewer-old', '') && resolve(flag('ewer-old', ''));
 const out = resolve(flag('out', join(here, 'runs', new Date().toISOString().replace(/[:.]/g, '-'))));
 const toolNames = flag('tools', 'ewer,bp').split(',');
+if (toolNames.includes('ewer-old') && !ewerOldExe) throw new Error('--ewer-old <exe> is required for the ewer-old tool');
 
 const number = text => { const m = /-?\d[\d,]*(\.\d+)?/.exec(text ?? ''); return m ? Number(m[0].replace(/,/g, '')) : NaN; };
 const tasks = {
@@ -44,12 +47,13 @@ const freePort = () => new Promise(done => { const s = createServer(); s.listen(
 const toml = value => JSON.stringify(value);
 
 async function stack(tool, run, dir) {
-  if (tool === 'ewer') {
+  if (tool === 'ewer' || tool === 'ewer-old') {
+    const exe = tool === 'ewer' ? ewerExe : ewerOldExe;
     const env = {EWER_BROWSER_TOKEN: '0123456789abcdef0123456789abcdef', EWER_BROWSER_PORT: String(await freePort()), EWER_BROWSER_HEADLESS: '1', LOCALAPPDATA: join(dir, 'data'), XDG_DATA_HOME: join(dir, 'data')};
-    const app = spawn(ewerExe, ['ui'], {env: {...process.env, ...env}, stdio: ['pipe', 'pipe', 'ignore']});
+    const app = spawn(exe, ['ui'], {env: {...process.env, ...env}, stdio: ['pipe', 'pipe', 'ignore']});
     app.stdout.resume();
     await new Promise(r => setTimeout(r, 2500));
-    return {command: ewerExe, args: ['mcp'], env, extra: '', stop: () => app.kill()};
+    return {command: exe, args: ['mcp'], env, extra: '', stop: () => app.kill()};
   }
   // bp opens its own Chrome. The session name keeps parallel runs apart on its shared daemon.
   return {command: process.execPath, args: [join(bpDir, 'dist/mcp.js')], env: {}, extra: ` Open your browser session with sessionId "${run}" and headless true.`,

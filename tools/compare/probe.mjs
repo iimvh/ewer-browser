@@ -13,7 +13,7 @@ const exe = resolve(process.env.EWER_EXE ?? join(here, '../../target/debug/ewer-
 const port = await new Promise(done => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => done(p)); }); });
 const data = mkdtempSync(join(tmpdir(), 'probe-'));
 const env = {...process.env, EWER_BROWSER_TOKEN: '0123456789abcdef0123456789abcdef', EWER_BROWSER_PORT: String(port), EWER_BROWSER_HEADLESS: '1', LOCALAPPDATA: data, XDG_DATA_HOME: data};
-const app = spawn(exe, ['ui'], {env, stdio: ['pipe', 'pipe', 'ignore']});
+const app = spawn(exe, ['ui'], {env, stdio: ['pipe', 'pipe', env.EWER_TRACE_SETTLE ? 'inherit' : 'ignore']});
 app.stdout.resume();
 await new Promise(r => setTimeout(r, 2500));
 const mcp = spawn(exe, ['mcp'], {env, stdio: ['pipe', 'pipe', 'inherit']});
@@ -38,7 +38,9 @@ for (const raw of process.argv.slice(3)) {
   const spec = JSON.parse(raw.replace('{tab}', tab));
   spec.arguments = {tab, ...spec.arguments};
   console.log('\n> ' + raw);
-  console.log(show(await call('tools/call', {name: spec.tool, arguments: spec.arguments})));
+  const began = Date.now();
+  const reply = show(await call('tools/call', {name: spec.tool, arguments: spec.arguments}));
+  console.log(`(${Date.now() - began} ms)\n${reply}`);
 }
 console.log('\nstate', JSON.stringify(await (await fetch(`http://127.0.0.1:${sitePort}/state/probe`)).json()));
 mcp.kill(); app.kill(); server.close();
