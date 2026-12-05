@@ -160,6 +160,25 @@ fn step_properties() -> Map<String, Value> {
     properties
 }
 
+/// The most characters of text that one tool result gives an agent. Each tool keeps its own
+/// output smaller, and a snapshot stays near 20,000 characters. This limit applies to whatever a
+/// tool returns, so one result cannot fill an agent's context window.
+pub const TEXT_LIMIT: usize = 32_000;
+
+/// Cuts each text in a tool result to TEXT_LIMIT characters and adds a line that says where.
+pub fn limit(mut result: Value) -> Value {
+    if let Some(content) = result["content"].as_array_mut() {
+        for item in content.iter_mut().filter(|item| item["type"] == "text") {
+            let Some(text) = item["text"].as_str() else { continue };
+            if let Some((end, _)) = text.char_indices().nth(TEXT_LIMIT) {
+                item["text"] = json!(format!("{}
+[Zic cut this result at {TEXT_LIMIT} characters.]", &text[..end]));
+            }
+        }
+    }
+    result
+}
+
 pub fn names() -> Vec<&'static str> {
     TOOLS.iter().map(|t| t.name).collect()
 }
@@ -299,5 +318,21 @@ mod tests {
             assert!(fields.contains(&field), "{field} in {fields:?}");
         }
         assert!(!fields.contains(&"tab") && !fields.contains(&"path"), "{fields:?}");
+    }
+
+    #[test]
+    fn a_long_result_is_cut_and_says_so() {
+        let long = "é".repeat(TEXT_LIMIT + 1);
+        let result = limit(json!({"content":[{"type":"text","text":long},{"type":"image","data":"abc","mimeType":"image/png"}]}));
+        let text = result["content"][0]["text"].as_str().unwrap();
+        assert!(text.chars().count() < TEXT_LIMIT + 200, "{}", text.chars().count());
+        assert!(text.ends_with(&format!("[Zic cut this result at {TEXT_LIMIT} characters.]")));
+        assert_eq!(result["content"][1]["data"], "abc");
+    }
+
+    #[test]
+    fn a_short_result_is_unchanged() {
+        let result = json!({"content":[{"type":"text","text":"click e1 done."}]});
+        assert_eq!(limit(result.clone()), result);
     }
 }

@@ -81,7 +81,7 @@ fn dispatch(request: Value, chrome: &Chrome, session: &str, turn_id: Option<&str
             if name == tools::ASK {
                 tool_error("Only a side panel chat can ask the user.")
             } else {
-                chrome.call_for_turn(session, turn_id, name, args).unwrap_or_else(tool_error)
+                chrome.call_for_turn(session, turn_id, name, args).map(tools::limit).unwrap_or_else(tool_error)
             }
         }
         _ => return Some(error(-32601, "Method not found")),
