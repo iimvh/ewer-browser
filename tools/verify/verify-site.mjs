@@ -51,22 +51,9 @@ else await check();
 
 async function checkFiles() {
   const release = JSON.parse(await readFile(join(site, 'release.json'), 'utf8'));
-  const html = await readFile(join(site, 'index.html'), 'utf8');
   const manifest = JSON.parse(await readFile(join(root, 'apps', 'extension', 'src', 'manifest.json'), 'utf8'));
   assert.equal(release.version, manifest.version);
   assert.equal(release.minimumChromeVersion, manifest.minimum_chrome_version);
-  assert.deepEqual([...new Set([...html.matchAll(/data-field="chrome">(\d+)</g)].map(m => m[1]))], [manifest.minimum_chrome_version]);
-
-  const plain = text => text.replace(/<[^>]+>/g, '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim();
-  const readme = (await readFile(join(root, 'README.md'), 'utf8')).replaceAll('\r\n', '\n');
-  for (const [index, system] of ['Windows', 'Linux'].entries()) {
-    const steps = readme.split('## Install on ' + system + ' x64\n')[1].split('\n## ')[0].match(/^\d+\. .+$/gm).map(s => plain(s.replace(/^\d+\. /, '')));
-    const shown = [...html.split('<ol class="steps">')[index + 1].split('</ol>')[0].matchAll(/<li>(.*?)<\/li>/gs)].map(m => plain(m[1]));
-    assert.equal(steps.length, 5, system);
-    assert.deepEqual(shown, steps, system);
-  }
-  for (const [, command] of html.matchAll(/<code class="command">(powershell[^<]+)<\/code>/g)) assert(readme.includes(command), command);
-
   for (const [url, path] of files) {
     const bytes = await readFile(path);
     // Compressed image and font bytes match a short account name by chance.
@@ -84,10 +71,7 @@ async function checkFiles() {
       assert.deepEqual(chunks.filter(c => /^(tEXt|zTXt|iTXt|eXIf|tIME)$/.test(c)), [], url + ' carries metadata');
     }
   }
-  for (const name of ['Geist.woff2', 'GeistMono.woff2', 'Geist-OFL.txt', 'GeistMono-OFL.txt']) {
-    assert.equal(sha256(await readFile(join(site, 'fonts', name))), sha256(await readFile(join(root, 'apps', 'extension', 'src', 'shared', 'fonts', name))), name);
-  }
-  console.log('PASS install steps match the README, versions match the manifest, no local names, other sites or image metadata in', files.size, 'files');
+  console.log('PASS versions match the manifest, no local names, other sites or image metadata in', files.size, 'files');
   return release;
 }
 
@@ -162,13 +146,12 @@ async function check() {
       await writeFile(join(out, name + '.png'), Buffer.from(data, 'base64'));
     };
 
-    for (const [scheme, width] of ['dark', 'light'].flatMap(s => [360, 768, 1024, 1440].map(w => [s, w]))) {
+    for (const [scheme, width] of [360, 768, 1024, 1440].map(w => ['dark', w])) {
       await media(scheme);
       await size(width);
       await open();
       await until(`document.querySelector('[data-field="windows.sha256"]').textContent === ${JSON.stringify(release.files.windows.sha256)}`, 'release.json');
       await evaluate('Promise.all([...document.images].map(i => { i.loading = "eager"; return i.decode(); })).then(() => true)');
-      await evaluate('document.querySelectorAll("details").forEach(d => d.open = true)');
       const layout = await evaluate(`(() => {
         const wide = document.documentElement.clientWidth;
         return {wide, scroll: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight,
@@ -179,7 +162,7 @@ async function check() {
       assert(layout.wide <= width && layout.wide >= width - 20, width + " px viewport is " + layout.wide); // A scrollbar may take some.
       assert(layout.scroll <= layout.wide, width + ' px scrolls to ' + layout.scroll);
       assert.deepEqual(layout.outside, [], width + ' px overflow');
-      assert.deepEqual(await evaluate('[...document.fonts].filter(f => f.status === "loaded").map(f => f.family.replaceAll(\'"\', "")).sort()'), ['Geist', 'Geist Mono']);
+      assert.deepEqual(await evaluate('[...document.fonts].filter(f => f.status === "loaded").map(f => f.family.replaceAll(\'"\', "")).sort()'), ['Plus Jakarta Sans']);
       for (const [kind, file] of Object.entries(release.files)) {
         const text = await evaluate(`['name', 'size', 'sha256'].map(f => document.querySelector('[data-field="${kind}.' + f + '"]').textContent)`);
         assert.deepEqual([text[0], text[2]], [file.name, file.sha256]);
@@ -196,7 +179,7 @@ async function check() {
         await capture(`screen-${scheme}-${width}-${String(i).padStart(2, '0')}`);
       }
       assert.deepEqual(await evaluate('violations'), []);
-      console.log(`PASS ${scheme} ${width} px: no horizontal overflow (page ${layout.height} px tall, FAQ open), fonts and release details shown`);
+      console.log(`PASS ${scheme} ${width} px: no horizontal overflow (page ${layout.height} px tall), fonts and release details shown`);
     }
     assert.deepEqual(problems, [], 'console, network or security problems');
     assert.deepEqual(requests.filter(u => !u.startsWith(base) && !/^(about|data):/.test(u)), [], 'external requests');
@@ -220,13 +203,13 @@ async function check() {
     await cdp('Browser.setDownloadBehavior', {behavior: 'allowAndName', downloadPath: downloads, eventsEnabled: true});
     for (const file of Object.values(release.files)) {
       finished.clear();
-      await evaluate(`document.querySelector('.download a.button[href="downloads/${file.name}"]').click()`);
+      await evaluate(`document.querySelector('a[download][href="downloads/${file.name}"]').click()`);
       for (let i = 0; i < 200 && ![...finished.values()][0]?.state; i++) await wait(50);
       const [[guid, result]] = finished;
       assert.deepEqual(result, {name: file.name, state: 'completed'});
       assert.equal(sha256(await readFile(join(downloads, guid))), file.sha256);
     }
-    console.log('PASS', new Set(links).size, 'links resolve; both buttons downloaded files whose SHA-256 matches release.json');
+    console.log('PASS', new Set(links).size, 'links resolve; every download button gave files whose SHA-256 matches release.json');
 
     // The policy is really enforced: an inline script is refused.
     problems.length = 0;
@@ -235,45 +218,18 @@ async function check() {
     assert.deepEqual(await evaluate('[window.injected ?? false, violations.length]'), [false, 1]);
     console.log('PASS the CSP refused an injected inline script');
 
-    // Themes: the system decides until a button is chosen, and the choice survives a reload.
-    const theme = () => evaluate(`[document.documentElement.dataset.theme ?? 'system', getComputedStyle(document.body).backgroundColor,
-      [...document.querySelectorAll('[data-theme-choice][aria-pressed="true"]')].map(b => b.dataset.themeChoice).join(),
-      [...document.querySelectorAll('meta[name="theme-color"]')].map(m => m.content).join()]`);
-    const light = 'rgb(242, 242, 243)', dark = 'rgb(17, 17, 18)', both = '#f2f2f3,#111112';
-    const choose = value => evaluate(`document.querySelector('[data-theme-choice="${value}"]').click()`);
-    await size(1440);
-    await media('light');
-    await open();
-    assert.deepEqual(await theme(), ['system', light, 'system', both]);
-    await media('dark');
-    assert.deepEqual(await theme(), ['system', dark, 'system', both]);
-    await choose('light');
-    assert.deepEqual(await theme(), ['light', light, 'light', '#f2f2f3,#f2f2f3']);
-    await open();
-    assert.deepEqual(await theme(), ['light', light, 'light', '#f2f2f3,#f2f2f3']);
-    await capture('chosen-light-on-dark-system');
-    await media('light');
-    await choose('dark');
-    await open();
-    assert.deepEqual(await theme(), ['dark', dark, 'dark', '#111112,#111112']);
-    await choose('system');
-    await open();
-    assert.deepEqual(await theme(), ['system', light, 'system', both]);
-    assert.equal(await evaluate('localStorage.getItem("theme")'), 'system');
-    console.log('PASS the theme follows the system, and a chosen light or dark theme survives a reload');
-
-    // The sidebar marks the section in view.
-    const marked = () => evaluate('[...document.querySelectorAll("nav [aria-current]")].map(a => a.hash).join()');
+    // The rail marks the section in view.
+    const marked = () => evaluate('[...document.querySelectorAll(".rail [aria-current]")].map(a => a.hash).join()');
     assert.equal(await marked(), '#overview');
-    for (const id of ['features', 'install', 'faq']) {
+    for (const id of ['how', 'features', 'downloads', 'faq']) {
       await evaluate(`document.getElementById('${id}').scrollIntoView({behavior: 'instant'})`);
       await wait(100);
       assert.equal(await marked(), '#' + id);
     }
-    console.log('PASS the sidebar marks the section in view');
+    console.log('PASS the rail marks the section in view');
 
     // Keyboard: Tab reaches every control, in view and with a visible outline.
-    for (const [scheme, color] of [['dark', 'rgb(244, 244, 245)'], ['light', 'rgb(11, 11, 12)']]) for (const width of [360, 1440]) {
+    for (const [scheme, color] of [['dark', 'rgb(94, 208, 255)']]) for (const width of [360, 1440]) {
       await size(width);
       await media(scheme);
       await open();
@@ -292,16 +248,10 @@ async function check() {
         })()`);
         assert.deepEqual([focus.visible, focus.outline, focus.onScreen], [true, 'solid 2px ' + color, true], width + ' px ' + JSON.stringify(focus));
         if (focus.text === 'Download for Windows') await capture(`focus-${scheme}-${width}`);
-        if (focus.tag === 'SUMMARY' && focus.text.startsWith('Which agents')) {
-          for (const type of ['keyDown', 'keyUp']) await page('Input.dispatchKeyEvent', {type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined});
-          await wait(60);
-          assert.equal(await evaluate('document.activeElement.parentElement.open'), true, 'Enter opens a question');
-          await capture(`focus-faq-${scheme}-${width}`);
-        }
         reached++;
       }
       assert.equal(reached, expected);
-      assert.equal(await evaluate('document.activeElement.textContent.trim()'), 'Geist Mono', 'the last Tab ends on the last link');
+      assert.equal(await evaluate('document.activeElement.textContent.trim()'), 'SIL Open Font License', 'the last Tab ends on the last link');
       console.log(`PASS ${scheme} ${width} px: Tab reached ${reached} controls, each outlined and in view`);
     }
 
@@ -330,10 +280,8 @@ async function check() {
       assert.equal(await shown(), 'Listed in SHA256SUMS.txt', name);
       assert.deepEqual(await evaluate('[...new Set([...document.querySelectorAll("a[download]")].map(a => a.getAttribute("href")))]'),
         Object.values(release.files).map(f => 'downloads/' + f.name));
-      await evaluate('document.querySelector("#download").scrollIntoView({behavior: "instant"})');
+      await evaluate('document.querySelector("#downloads").scrollIntoView({behavior: "instant"})');
       await capture('fallback-' + name.split(' ')[0]);
-      // Without scripts the theme buttons stay hidden, and the style sheet follows the system.
-      assert.equal(await evaluate('document.querySelector(".theme").checkVisibility()'), name !== 'scripts disabled', name);
       await restore();
       console.log('PASS static fallback with', name);
     }

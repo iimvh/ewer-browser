@@ -3,344 +3,133 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ewer Browser for Windows and Linux</title>
-<meta name="description" content="Ewer Browser lets Claude Code, Codex and other MCP agents operate Chrome in a profile you choose, while you watch. Download it for Windows or Linux, x64.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2f3" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111112" media="(prefers-color-scheme: dark)">
+<title>Ewer Browser: a browser agents can drive</title>
+<meta name="description" content="Ewer is a desktop browser for MCP agents. They open pages, read, click and type, and you see each step. Your profile stays on your computer.">
+<meta name="theme-color" content="#050e2b">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
-<script src="theme.js"></script>
 <script src="script.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
-<svg class="sprite" aria-hidden="true" width="0" height="0">
-  <symbol id="i-grid" viewBox="0 0 20 20"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z"/></symbol>
-  <symbol id="i-spark" viewBox="0 0 20 20"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8z"/></symbol>
-  <symbol id="i-list" viewBox="0 0 20 20"><path d="M7 5h10M7 10h10M7 15h10M3 5h.01M3 10h.01M3 15h.01"/></symbol>
-  <symbol id="i-terminal" viewBox="0 0 20 20"><path d="M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14"/></symbol>
-  <symbol id="i-download" viewBox="0 0 20 20"><path d="M10 3v10M5.5 9L10 13.5 14.5 9M4 17h12"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 20 20"><path d="M10 3l6 2.5v4c0 4-2.600 6.500-6 7.500-3.400-1-6-3.500-6-7.500v-4z"/></symbol>
-  <symbol id="i-help" viewBox="0 0 20 20"><path d="M10 17a7 7 0 100-14 7 7 0 000 14zM8.200 8a1.900 1.900 0 113 1.500c-.800.500-1.200.900-1.200 1.700M10 13.800h.01"/></symbol>
-  <symbol id="i-file" viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5zM12 3v3h3"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 20 20"><path d="M10 13a3 3 0 100-6 3 3 0 000 6zM10 2.500v2M10 15.500v2M2.500 10h2M15.500 10h2M4.700 4.700l1.400 1.400M13.900 13.900l1.400 1.400M15.300 4.700l-1.400 1.400M6.100 13.900l-1.400 1.400"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 20 20"><path d="M16 12.200A6.500 6.500 0 017.800 4a6.500 6.500 0 108.200 8.200z"/></symbol>
-  <symbol id="i-screen" viewBox="0 0 20 20"><path d="M3 4h14v9.500H3zM7 17h6M10 13.500V17"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h12M11.500 5.500L16 10l-4.500 4.500"/></symbol>
-  <symbol id="i-eye" viewBox="0 0 20 20"><path d="M2.500 10S5 5 10 5s7.500 5 7.500 5-2.500 5-7.500 5-7.500-5-7.500-5zM10 12.200a2.200 2.200 0 100-4.400 2.200 2.200 0 000 4.400z"/></symbol>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <symbol id="i-overview" viewBox="0 0 20 20"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z"/></symbol>
+  <symbol id="i-how" viewBox="0 0 20 20"><path d="M3 4h14v12H3zM6 8l2.5 2L6 12M10.5 12.5H14"/></symbol>
+  <symbol id="i-features" viewBox="0 0 20 20"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3v10M5.5 9L10 13.5 14.5 9M4 17h12"/></symbol>
+  <symbol id="i-faq" viewBox="0 0 20 20"><path d="M10 17a7 7 0 100-14 7 7 0 000 14zM8.2 8a1.9 1.9 0 113 1.5c-.8.5-1.2.9-1.2 1.7M10 13.8h.01"/></symbol>
 </svg>
 
-<div class="app">
-<header class="side">
-  <a class="brand" href="#main">
-    <span class="mark" aria-hidden="true"><svg class="icon" viewBox="0 0 20 20"><path d="M4 6l4 4-4 4M10.5 14H16"/></svg></span>
-    <span>Ewer Browser</span>
-  </a>
-  <div class="product">
-    <span class="orb" aria-hidden="true"></span>
-    <span><strong data-field="version">Latest release</strong><small>Windows and Linux</small></span>
-  </div>
-  <nav aria-label="Page sections">
-    <p class="label">On this page</p>
-    <a href="#overview"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>Overview</a>
-    <a href="#features"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>What it does</a>
-    <a href="#requirements"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Requirements</a>
-    <a href="#install"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>Install</a>
-    <a href="#download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Downloads</a>
-    <a href="#safety"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>Safety</a>
-    <a href="#faq"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>FAQ</a>
-  </nav>
-  <div class="side-foot">
-    <div class="note">
-      <p class="label">Release</p>
-      <p><strong>Check your download</strong></p>
-      <p>Compare its SHA-256 before you install.</p>
-      <a href="downloads/SHA256SUMS.txt"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>SHA256SUMS.txt</a>
-    </div>
-    <div class="theme" role="group" aria-label="Color theme" hidden>
-      <button type="button" data-theme-choice="light" aria-pressed="false" title="Light theme"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr">Light theme</span></button>
-      <button type="button" data-theme-choice="dark" aria-pressed="false" title="Dark theme"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span class="sr">Dark theme</span></button>
-      <button type="button" data-theme-choice="system" aria-pressed="true" title="System theme"><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg><span class="sr">System theme</span></button>
-    </div>
-  </div>
-  <a class="button primary small top-download" href="#download">Download</a>
-</header>
+<a class="skip" href="#main">Skip to content</a>
 
-<div class="panel">
-<main id="main" tabindex="-1">
-  <section id="overview" aria-labelledby="hero-title">
-    <div class="head">
-      <p class="head-title">Overview</p>
-      <div class="head-tools">
-        <span class="chip"><svg class="icon" aria-hidden="true"><use href="#i-screen"/></svg>Windows and Linux, x64</span>
-        <a class="chip" href="#install"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>Install steps</a>
+<nav class="rail" aria-label="Page sections">
+  <a class="logo" href="#overview" data-tip="Ewer" aria-label="Ewer, back to the top"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6l4 4-4 4M10.5 14H16"/></svg></a>
+  <ul>
+    <li><a href="#overview" data-tip="Overview" aria-label="Overview"><svg class="icon" aria-hidden="true"><use href="#i-overview"/></svg></a></li>
+    <li><a href="#how" data-tip="How it works" aria-label="How it works"><svg class="icon" aria-hidden="true"><use href="#i-how"/></svg></a></li>
+    <li><a href="#features" data-tip="Features" aria-label="Features"><svg class="icon" aria-hidden="true"><use href="#i-features"/></svg></a></li>
+    <li><a href="#downloads" data-tip="Downloads" aria-label="Downloads"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a></li>
+    <li><a href="#faq" data-tip="FAQ" aria-label="FAQ"><svg class="icon" aria-hidden="true"><use href="#i-faq"/></svg></a></li>
+  </ul>
+  <a class="get" href="#downloads" data-tip="Download" aria-label="Download"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
+</nav>
+
+<main id="main">
+  <section id="overview" class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="tag">A browser agents can drive</p>
+      <h1 id="hero-title">Your agent<br>browses.<br><em>You watch it.</em></h1>
+      <p class="lead">Ewer is a desktop browser for MCP agents. They open pages, read, click and type, and you see each step. Your profile stays on your computer.</p>
+      <div class="actions">
+        <a class="button primary" href="downloads/ewer-browser-windows-x64.zip" download>Download for Windows</a>
+        <a class="button glass" href="#downloads">All downloads</a>
       </div>
+      <p class="fine">Free. Not code signed yet, so your system may warn you.</p>
     </div>
-    <div class="overview">
-      <div class="overview-main">
-        <dl class="stats">
-          <div><dt>Browser</dt><dd>Chrome <span data-field="chrome">125</span>+</dd><dd class="hint"><span class="dot" aria-hidden="true"></span>or Chromium on Linux</dd></div>
-          <div><dt>Side panel agents</dt><dd>3 CLIs</dd><dd class="hint"><span class="dot" aria-hidden="true"></span>Claude Code, Codex, Cursor</dd></div>
-          <div><dt>Other clients</dt><dd>MCP stdio</dd><dd class="hint"><span class="dot" aria-hidden="true"></span>any client that supports it</dd></div>
-        </dl>
-        <div class="hero">
-          <h1 id="hero-title">Your agent works in Chrome. <span>You watch it.</span></h1>
-          <p class="lead">Ewer Browser lets MCP agents operate Chrome in a profile you choose. Chat with Claude Code, Codex or Cursor in the side panel, or connect another MCP client that supports stdio.</p>
-          <div class="actions">
-            <a class="button primary" href="downloads/ewer-browser-windows-x64.zip" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for Windows</a>
-            <a class="button secondary" href="downloads/ewer-browser-linux-x64.tar.gz" download><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for Linux</a>
-          </div>
-          <p class="fine">The programs are not code signed, so your system may warn you. <a href="#safety">Read the safety notes</a> before you install.</p>
-        </div>
-        <div class="duo">
-          <div class="cell">
-            <p class="cell-title"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg>While it works</p>
-            <p class="quote">A cursor glides to the target, a frame outlines it, and <strong>a tag names the action</strong>.</p>
-          </div>
-          <div class="cell">
-            <p class="cell-title"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>You stay in charge</p>
-            <ul class="legend">
-              <li><strong>Your profile</strong>You choose which one to connect.</li>
-              <li><strong>Own tab group</strong>Each MCP connection gets one.</li>
-              <li><strong>Disconnect</strong>All agents, from the extension icon.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-      <aside class="rail" aria-label="Release and preview">
-        <div class="meter">
-          <div class="dial">
-            <svg class="gauge" viewBox="0 0 240 205" aria-hidden="true"><path d="M120 12v26" transform="rotate(-130 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-123.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-117 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-110.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-104 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-97.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-91 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-84.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-78 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-71.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-65 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-58.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-52 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-45.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-39 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-32.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-26 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-19.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-13 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(-6.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(0 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(6.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(13 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(19.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(26 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(32.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(39 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(45.5 120 120)" opacity="1"/><path d="M120 12v26" transform="rotate(52 120 120)" opacity="0.93"/><path d="M120 12v26" transform="rotate(58.5 120 120)" opacity="0.86"/><path d="M120 12v26" transform="rotate(65 120 120)" opacity="0.79"/><path d="M120 12v26" transform="rotate(71.5 120 120)" opacity="0.72"/><path d="M120 12v26" transform="rotate(78 120 120)" opacity="0.65"/><path d="M120 12v26" transform="rotate(84.5 120 120)" opacity="0.58"/><path d="M120 12v26" transform="rotate(91 120 120)" opacity="0.51"/><path d="M120 12v26" transform="rotate(97.5 120 120)" opacity="0.44"/><path d="M120 12v26" transform="rotate(104 120 120)" opacity="0.37"/><path d="M120 12v26" transform="rotate(110.5 120 120)" opacity="0.3"/><path d="M120 12v26" transform="rotate(117 120 120)" opacity="0.23"/><path d="M120 12v26" transform="rotate(123.5 120 120)" opacity="0.18"/><path d="M120 12v26" transform="rotate(130 120 120)" opacity="0.18"/></svg>
-            <div class="dial-text"><span class="badge-icon"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span><span>Current release</span><strong data-field="version">Latest release</strong></div>
-          </div>
-          <a class="button secondary wide" href="#download">View downloads<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </div>
-        <figure class="shot hero-shot">
-          <img src="screenshots/new-chat.png" width="752" height="1440" alt="The side panel before a chat starts, with three suggested browser tasks, the target tab, and menus for agent, model and Thinking level.">
-          <figcaption>The side panel, shown with example data.</figcaption>
-        </figure>
-      </aside>
-    </div>
-  </section>
 
-  <section id="features" aria-labelledby="features-title">
-    <h2 id="features-title">What it does</h2>
-    <ul class="cells three">
-      <li class="cell">
-        <h3>Every action is visible</h3>
-        <p>A cursor glides to the target element, a frame outlines it, and a tag names the action. Typed text appears character by character, and a border surrounds the page while the agent controls it.</p>
-      </li>
-      <li class="cell">
-        <h3>Agents get their own tabs</h3>
-        <p>Each MCP connection gets its own tab group. You can disconnect all agents from the extension icon.</p>
-      </li>
-      <li class="cell">
-        <h3>Bring your MCP client</h3>
-        <p>Agents can open pages, read them, click, fill fields, scroll and take screenshots. File upload is off until you name the folders agents may upload from.</p>
-      </li>
-    </ul>
-    <div class="features">
-      <article class="feature">
-        <div class="feature-text">
-          <h3>A browser agent in the side panel</h3>
-          <p>Type a request and the reply streams in. Each message shares the tab you are viewing in that window, so the agent can act on the page you have open. Tabs the agent opens go into a single Chat group.</p>
-          <p>Actions are grouped. Expand a group and click a row to see its result. <strong>Stop</strong> ends the running turn.</p>
-        </div>
-        <figure class="shot">
-          <img src="screenshots/steps.png" width="752" height="1440" loading="lazy" alt="A browser chat with an answer, then a group of three steps: open page, a failed click with its error message, and scroll.">
-          <figcaption>Steps and errors, shown with example data.</figcaption>
-        </figure>
-      </article>
-      <article class="feature">
-        <div class="feature-text">
-          <h3>Code in a workspace</h3>
-          <p>Click <strong>Add folder</strong> to pick a project, then choose Codex, Claude Code or Cursor. Each can read and edit files, run commands and operate Chrome tabs. File edits, commands, output and exit codes appear in the step log.</p>
-          <p class="warn">Workspace mode gives the agent full CLI access without approval prompts. <a href="#safety">What that means</a></p>
-        </div>
-        <figure class="shot">
-          <img src="screenshots/workspace.png" width="752" height="1440" loading="lazy" alt="A coding chat in the storefront workspace, marked Full CLI access, No approval prompts, showing a file edit, a test command with its output, and a page being read.">
-          <figcaption>A coding turn, shown with example data.</figcaption>
-        </figure>
-      </article>
-      <article class="feature">
-        <div class="feature-text">
-          <h3>Chat history</h3>
-          <p>Search chat titles, reopen a chat or delete it. Opening one restores its messages, agent, model, Thinking level, CLI session and workspace.</p>
-          <p>History is stored per Chrome profile. It keeps up to 50 older chats and about 4 MB in total, and drops the oldest first.</p>
-        </div>
-        <figure class="shot">
-          <img src="screenshots/history.png" width="752" height="1440" loading="lazy" alt="The History sheet with a search box and chats grouped under Today, Yesterday and Earlier.">
-          <figcaption>History, shown with example data.</figcaption>
-        </figure>
-      </article>
-      <article class="feature">
-        <div class="feature-text">
-          <h3>MCP servers from your computer</h3>
-          <p>The panel lists the MCP servers configured for the selected agent, for the workspace and for your account. For Claude Code and Codex, every server is off until you turn on its switch. For Cursor, the switches show and change Cursor's own setting for the folder. <strong>Details</strong> shows what a server starts or connects to.</p>
-          <p class="warn">A server you turn on can be used without approval prompts, also while the agent reads web pages.</p>
-        </div>
-        <figure class="shot">
-          <img src="screenshots/mcp.png" width="752" height="1440" loading="lazy" alt="The MCP servers sheet with one workspace server turned on and listing four tools, and another turned off.">
-          <figcaption>MCP servers, shown with example data.</figcaption>
-        </figure>
-      </article>
-      <article class="feature">
-        <div class="feature-text">
-          <h3>Your local skills</h3>
-          <p>A skill is a folder containing <code>SKILL.md</code>. Insert one from <strong>Skills</strong> or the <code>/</code> menu, then send it with your request.</p>
-          <p>Skills have no switch, so read a workspace skill before you use it. Browser chat has no shell for a skill's scripts.</p>
-        </div>
-        <figure class="shot">
-          <img src="screenshots/skills.png" width="752" height="1440" loading="lazy" alt="The Skills sheet listing global skills with their descriptions and an insert button for each.">
-          <figcaption>Skills, shown with example data.</figcaption>
-        </figure>
-      </article>
-    </div>
-  </section>
-
-  <section id="requirements" aria-labelledby="requirements-title">
-    <h2 id="requirements-title">Requirements</h2>
-    <ul class="cells three">
-      <li class="cell"><h3>Windows or Linux, x64</h3><p>Windows 10 or 11, or a Linux desktop with glibc 2.35 or later. The releases need no Rust and no Node.</p></li>
-      <li class="cell"><h3>Google Chrome <span data-field="chrome">125</span> or later</h3><p>Or Chromium on Linux. You choose which profile to connect.</p></li>
-      <li class="cell"><h3>An agent</h3><p>The side panel chat needs the Claude Code CLI or the Codex CLI, installed, signed in and on <code>PATH</code>. Cursor CLI works in a workspace. Without the side panel, any MCP client that supports stdio works.</p></li>
-    </ul>
-  </section>
-
-  <section id="install" aria-label="Install">
-    <div class="systems">
-      <div>
-        <h2 id="install-title">Install on Windows x64</h2>
-        <ol class="steps">
-          <li>Extract the whole release into a folder.</li>
-          <li>In that folder, run <code class="command">powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1</code>. The <code>ExecutionPolicy</code> parameter applies to this run only. The installer installs for the current Windows account.</li>
-          <li>Open <code>chrome://extensions</code> in the profile you want to use. Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the folder <code class="command">%LOCALAPPDATA%\EwerBrowser\app\extension</code>.</li>
-          <li>Open the <strong>Ewer Browser</strong> extension and click <strong>Connect this profile</strong>. Agents can open tabs once it shows <strong>Connected</strong>. Chrome may show a debugger banner while an agent reads or operates a tab.</li>
-          <li>In an agent that supports MCP over stdio, use the configuration in <code class="command">%LOCALAPPDATA%\EwerBrowser\mcp-config.json</code>. It points to <code>ewer-browser.exe mcp</code>. Several clients can run at the same time.</li>
-        </ol>
-      </div>
-      <div>
-        <h2 id="install-linux-title">Install on Linux x64</h2>
-        <ol class="steps">
-          <li>Extract the whole release into a folder, for example with <code class="command">tar -xzf ewer-browser-linux-x64.tar.gz</code>.</li>
-          <li>In that folder, run <code class="command">bash install.sh</code>. The installer installs for your user and registers with Chrome and Chromium.</li>
-          <li>Open <code>chrome://extensions</code> in the profile you want to use. Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong>, and select the folder <code class="command">~/.local/share/ewer-browser/app/extension</code>.</li>
-          <li>Open the <strong>Ewer Browser</strong> extension and click <strong>Connect this profile</strong>. Agents can open tabs once it shows <strong>Connected</strong>.</li>
-          <li>In an agent that supports MCP over stdio, use the configuration in <code class="command">~/.local/share/ewer-browser/mcp-config.json</code>.</li>
+    <div class="window" aria-hidden="true">
+      <div class="tabs"><span class="tab">news.ycombinator.com</span><span class="tab on">servo/servo</span></div>
+      <div class="address">github.com/servo/servo</div>
+      <div class="page">
+        <div class="repo"><span class="repo-name">servo / servo</span><span class="star">Star repository<i>Click &middot; Star</i></span></div>
+        <ol class="log">
+          <li><b>Open page</b><span>github.com/servo/servo</span></li>
+          <li><b>Read page</b><span>412 words</span></li>
+          <li class="now"><b>Click</b><span>Star repository</span></li>
         </ol>
       </div>
     </div>
-    <figure class="shot popup-shot">
-      <img src="screenshots/popup.png" width="720" height="892" loading="lazy" alt="The extension popup showing Connected, two connected agents, and the buttons Open agent chat and Disconnect.">
-      <figcaption>The popup after step 4, shown with example data. To chat, choose <strong>Open agent chat</strong>.</figcaption>
-    </figure>
   </section>
 
-  <section id="download" aria-labelledby="download-title">
-    <h2 id="download-title">Downloads <span class="release" data-field="version">Latest release</span></h2>
-    <div class="downloads">
-      <article class="download main-download">
-        <h3>Windows app</h3>
-        <p>The program, the installer and the extension for Windows.</p>
-        <dl>
-          <dt>File</dt><dd><code data-field="windows.name">ewer-browser-windows-x64.zip</code></dd>
-          <dt>Size</dt><dd data-field="windows.size">Shown by your browser</dd>
-          <dt>SHA-256</dt><dd><code class="command" data-field="windows.sha256"><a href="downloads/SHA256SUMS.txt">Listed in SHA256SUMS.txt</a></code></dd>
-        </dl>
-        <a class="button primary" href="downloads/ewer-browser-windows-x64.zip" download>Download the Windows app</a>
-      </article>
-      <article class="download main-download">
-        <h3>Linux app</h3>
-        <p>The program, the installer and the extension for Linux.</p>
-        <dl>
-          <dt>File</dt><dd><code data-field="linux.name">ewer-browser-linux-x64.tar.gz</code></dd>
-          <dt>Size</dt><dd data-field="linux.size">Shown by your browser</dd>
-          <dt>SHA-256</dt><dd><code class="command" data-field="linux.sha256"><a href="downloads/SHA256SUMS.txt">Listed in SHA256SUMS.txt</a></code></dd>
-        </dl>
-        <a class="button primary" href="downloads/ewer-browser-linux-x64.tar.gz" download>Download the Linux app</a>
-      </article>
-      <article class="download">
-        <h3>Extension only</h3>
-        <p><strong>It does nothing without the app for your system, which already includes the extension.</strong> It is not in the Chrome Web Store, so you load it unpacked: extract it, then choose <strong>Load unpacked</strong> in <code>chrome://extensions</code> and select the extracted folder.</p>
-        <dl>
-          <dt>File</dt><dd><code data-field="extension.name">ewer-browser-extension.zip</code></dd>
-          <dt>Size</dt><dd data-field="extension.size">Shown by your browser</dd>
-          <dt>SHA-256</dt><dd><code class="command" data-field="extension.sha256"><a href="downloads/SHA256SUMS.txt">Listed in SHA256SUMS.txt</a></code></dd>
-        </dl>
-        <a class="button secondary" href="downloads/ewer-browser-extension.zip" download>Download the extension only</a>
-      </article>
-    </div>
-    <div class="verify">
-      <h3>Check your download</h3>
-      <p>In the folder that holds the file, run this in PowerShell and compare the result with the SHA-256 above. Letter case does not matter.</p>
-      <p><code class="command">Get-FileHash .\ewer-browser-windows-x64.zip -Algorithm SHA256</code></p>
-      <p>On Linux, run <code class="command">sha256sum ewer-browser-linux-x64.tar.gz</code></p>
-      <p class="fine">The checksum comes from this site too. A match shows that the download is complete and unchanged on its way to you. It cannot show that this site is unchanged. <a href="downloads/SHA256SUMS.txt">SHA256SUMS.txt</a></p>
+  <section id="how" class="wrap" aria-labelledby="how-title">
+    <header class="head"><p class="eyebrow">How it works</p><h2 id="how-title">Three steps, all visible.</h2></header>
+    <ol class="cards three">
+      <li class="card"><span class="num">01</span><h3>Connect</h3><p>Add Ewer to Claude Code, Codex, Cursor or another MCP client.</p></li>
+      <li class="card"><span class="num">02</span><h3>Ask</h3><p>Type in the side panel or in your client. The agent opens its own tabs.</p></li>
+      <li class="card"><span class="num">03</span><h3>Watch</h3><p>A cursor moves to the target, a frame outlines it and a tag names the action. You can stop it at any time.</p></li>
+    </ol>
+  </section>
+
+  <section id="features" class="wrap" aria-labelledby="features-title">
+    <header class="head"><p class="eyebrow">Features</p><h2 id="features-title">What it does.</h2></header>
+    <div class="cards features">
+      <article class="card blue"><h3>Every action is visible</h3><p>The cursor, frame and tag follow the agent. A border surrounds the page while it is in control.</p></article>
+      <article class="card"><h3>Own tabs</h3><p>Each MCP connection gets its own tab group.</p></article>
+      <article class="card"><h3>Local profile</h3><p>Logins and history stay on your computer.</p></article>
     </div>
   </section>
 
-  <section id="safety" aria-labelledby="safety-title">
-    <h2 id="safety-title">Before you install</h2>
-    <ul class="notes">
-      <li><h3>The programs are not code signed</h3><p>Your system may warn you when you run them. The extension is loaded unpacked.</p></li>
-      <li><h3>Workspace mode has full access</h3><p>The agent gets full CLI access without approval prompts. It runs with the permissions of your user account, which may allow it to read and write outside the selected folder.</p></li>
-      <li><h3>MCP servers stay usable while the agent reads pages</h3><p>Hostile text on a web page can trick the agent into calling the tools of a server you turned on, for example to read private data and send it elsewhere. Turn on only the servers you need, and turn them off afterwards. A stdio server runs with your account's permissions, even in browser chat. Cursor keeps the servers you already turned on in Cursor, and they stay usable in its chats.</p></li>
-      <li><h3>What the agent reads goes to a model provider</h3><p>Page content, files and tool results that the agent reads are sent to the model provider of the CLI you choose. With another MCP client, that client decides what it sends to its model. Each side panel message shares the tab you are viewing.</p></li>
-      <li><h3>Connect only agents you trust</h3><p>This matters most in a profile with signed-in accounts. Programs that run under your account with your permissions can read the key that connects clients to the host.</p></li>
-    </ul>
+  <section id="downloads" class="wrap" aria-labelledby="downloads-title">
+    <div class="panel">
+      <div class="panel-copy">
+        <p class="eyebrow">Downloads &middot; <span data-field="version">Latest release</span></p>
+        <h2 id="downloads-title">Get Ewer.</h2>
+        <p>Windows 10 or 11, or Linux with glibc 2.35 or later. The side panel chat needs the Claude Code or Codex CLI. Check the SHA-256 in <a href="downloads/SHA256SUMS.txt">SHA256SUMS.txt</a> before you install.</p>
+      </div>
+      <div class="boxes">
+        <div class="box">
+          <h3>Windows</h3><p>x64 &middot; installer and extension</p>
+          <a class="button primary" href="downloads/ewer-browser-windows-x64.zip" download>Download</a>
+          <dl>
+            <dt>File</dt><dd><code data-field="windows.name">ewer-browser-windows-x64.zip</code></dd>
+            <dt>Size</dt><dd data-field="windows.size">Shown by your browser</dd>
+            <dt>SHA-256</dt><dd><code data-field="windows.sha256">Listed in SHA256SUMS.txt</code></dd>
+          </dl>
+        </div>
+        <div class="box">
+          <h3>Linux</h3><p>x64 &middot; installer and extension</p>
+          <span class="button off" aria-disabled="true">Coming soon</span>
+          <dl><dt>Status</dt><dd>The Linux build is not published yet.</dd></dl>
+        </div>
+      </div>
+      <p class="more">Only the Chrome extension? <a href="downloads/ewer-browser-extension.zip" download>Download it</a> (<code data-field="extension.name">ewer-browser-extension.zip</code>, <span data-field="extension.size">size shown by your browser</span>, SHA-256 <code data-field="extension.sha256">listed in SHA256SUMS.txt</code>).</p>
+    </div>
   </section>
 
-  <section id="faq" aria-labelledby="faq-title">
-    <h2 id="faq-title">FAQ</h2>
-    <div class="faq">
-    <details>
-      <summary>Which agents can use it?</summary>
-      <p>Any MCP client that supports stdio. The side panel chat works with the Claude Code CLI and the Codex CLI, and with Cursor CLI in a workspace.</p>
-    </details>
-    <details>
-      <summary>Is the extension enough on its own?</summary>
-      <p>No. The extension does nothing without the app for your system. The app's download already includes the extension.</p>
-    </details>
-    <details>
-      <summary>Why does Chrome show a debugger banner?</summary>
-      <p>The extension uses Chrome's debugger permission on tabs the agent opens or receives from a chat. The <strong>Cancel</strong> button on the banner stops control. You do not need to turn on remote debugging.</p>
-    </details>
-    <details>
-      <summary>What happens when a page opens a dialog?</summary>
-      <p>When an agent's action opens one, Ewer Browser closes an <code>alert</code> and answers Cancel to a <code>confirm</code>, a <code>prompt</code> or a leave-page warning, then tells the agent. Only you can press OK. A dialog that appears between actions stays open for you.</p>
-    </details>
-    <details>
-      <summary>What can it not do?</summary>
-      <p>This version cannot act on elements in cross-origin iframes, in the Chrome interface, or outside the accessibility tree.</p>
-    </details>
-    <details>
-      <summary>Can I connect several Chrome profiles?</summary>
-      <p>On the default port, one profile per user account can be connected at a time. Disconnect the old profile before you switch.</p>
-    </details>
-    <details>
-      <summary>How do I update?</summary>
-      <p>Disconnect the extension and exit your MCP clients. Extract the new release, run this command in its folder, then click <strong>Reload</strong> on the extension in Chrome. The installer keeps the key.</p>
-      <p><code class="command">powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1</code></p>
-      <p>On Linux, run <code class="command">bash install.sh</code></p>
-    </details>
-    <details>
-      <summary>How do I uninstall?</summary>
-      <p>Disconnect the extension and exit your MCP clients. Run this command in the extracted folder, then remove the extension in Chrome.</p>
-      <p><code class="command">powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1</code></p>
-      <p>On Linux, run <code class="command">bash uninstall.sh</code></p>
-      <p>The uninstaller also deletes the <code>chat</code> folder and folders left by unfinished updates. It stops if the install folder contains anything else it does not manage, so move that first.</p>
-    </details>
+  <section id="faq" class="wrap" aria-labelledby="faq-title">
+    <header class="head"><p class="eyebrow">FAQ</p><h2 id="faq-title">Questions.</h2></header>
+    <div class="cards three">
+      <article class="card"><h3>Is it safe?</h3><p>Workspace mode gives an agent full command line access without approval prompts.</p></article>
+      <article class="card"><h3>Is it signed?</h3><p>Not yet, so your system may warn you.</p></article>
+      <article class="card"><h3>Where is my data?</h3><p>In a profile on your computer.</p></article>
     </div>
   </section>
 </main>
 
-<footer>
-  <p>Ewer Browser for Windows and Linux. Product names belong to their owners.</p>
-  <p>Geist and Geist Mono fonts are used under the SIL Open Font License: <a href="fonts/Geist-OFL.txt">Geist</a>, <a href="fonts/GeistMono-OFL.txt">Geist Mono</a>.</p>
+<footer class="wrap">
+  <div class="foot">
+    <div class="foot-brand">
+      <p class="name"><span class="mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 6l4 4-4 4M10.5 14H16"/></svg></span>Ewer</p>
+      <p>A browser for MCP agents.</p>
+      <p class="fine">&copy; 2026 Ewer. Product names belong to their owners. Plus Jakarta Sans is used under the <a href="fonts/PlusJakartaSans-OFL.txt">SIL Open Font License</a>.</p>
+    </div>
+    <!-- Contact: replace the text in this slot, and remove the "slot" class, when the contact details are ready. -->
+    <div class="contact slot">
+      <p class="eyebrow">Contact</p>
+      <p>Contact details go here.</p>
+    </div>
+  </div>
 </footer>
-</div>
-</div>
 </body>
 </html>
