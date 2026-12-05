@@ -12,6 +12,16 @@ pub const TEXT_2: Color32 = Color32::from_rgb(171, 171, 178);
 pub const TEXT_3: Color32 = Color32::from_rgb(126, 126, 134);
 pub const INK: Color32 = Color32::from_rgb(9, 9, 10);
 
+// The browser window's own surfaces, from the design: the folder rail and tab strip are the
+// darkest, the chat panel is a step lighter, and the toolbar and the open tab are lighter again.
+pub const RAIL: Color32 = Color32::from_rgb(14, 14, 14);
+pub const PANEL: Color32 = Color32::from_rgb(23, 23, 23);
+pub const SURF: Color32 = Color32::from_rgb(31, 31, 31);
+pub const FIELD: Color32 = Color32::from_rgb(42, 42, 42);
+pub const HAIR: Color32 = Color32::from_rgb(44, 44, 44);
+pub const MID: Color32 = Color32::from_rgb(154, 154, 154);
+pub const DIM: Color32 = Color32::from_rgb(107, 107, 107);
+
 /// The hairline around cards and fields.
 pub fn line() -> Stroke {
     Stroke::new(1.0, Color32::from_white_alpha(36))

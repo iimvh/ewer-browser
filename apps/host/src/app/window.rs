@@ -1,5 +1,6 @@
 //! The chat window.
 
+mod shell;
 mod sheet;
 
 use super::{
@@ -9,6 +10,7 @@ use super::{
     theme,
 };
 use sheet::{Kind, Sheet};
+use shell::TabView;
 use crate::backend::Backend;
 use crate::bridge::location::{self, Need};
 use eframe::egui::{self, Align, Color32, Key, Layout, Modifiers, RichText, Sense, Stroke, Ui};
@@ -69,6 +71,17 @@ pub struct App {
     slash_scroll: bool,
     slash_hover: bool,
     location: Option<Prompt>,
+    // The browser inside the window.
+    chat_open: bool,
+    tabs: Vec<TabView>,
+    active_tab: Option<u64>,
+    address: String,
+    address_of: Option<(Option<u64>, String)>,
+    address_editing: bool,
+    /// Where Servo's window was last put, in pixels, so it moves only when the page area does.
+    placed: Option<[i32; 4]>,
+    notice: Option<String>,
+    window_given: bool,
 }
 
 impl App {
@@ -114,6 +127,15 @@ impl App {
             slash_scroll: false,
             slash_hover: false,
             location: location::need().map(Prompt::new),
+            chat_open: true,
+            tabs: Vec::new(),
+            active_tab: None,
+            address: String::new(),
+            address_of: None,
+            address_editing: false,
+            placed: None,
+            notice: None,
+            window_given: false,
         }
     }
 
@@ -551,22 +573,16 @@ impl App {
                 }
             }
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                self.toolbar(ui);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if self.model.is_running() {
-                        if ui.add(egui::Button::new(RichText::new("Stop").strong())).clicked() {
-                            self.model.stop();
-                        }
-                    } else {
-                        let can = self.model.can_send() && !self.input.trim().is_empty();
-                        let clicked = ui.add_enabled(can || self.input.trim().starts_with('/'), primary("Send")).clicked();
-                        if clicked || (submit && !self.input.trim().is_empty()) {
-                            self.send();
-                        }
-                    }
+            if ui.available_width() < 470.0 {
+                // A narrow chat: the pickers take a row of their own, and Send sits under them.
+                ui.horizontal_wrapped(|ui| self.toolbar(ui));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.send_or_stop(ui, submit));
+            } else {
+                ui.horizontal(|ui| {
+                    self.toolbar(ui);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.send_or_stop(ui, submit));
                 });
-            });
+            }
             (items, chosen)
         });
         let (items, mut chosen) = shown.inner;
@@ -575,6 +591,20 @@ impl App {
         }
         if let Some(item) = chosen.and_then(|i| items.get(i)) {
             self.apply(item);
+        }
+    }
+
+    fn send_or_stop(&mut self, ui: &mut Ui, submit: bool) {
+        if self.model.is_running() {
+            if ui.add(egui::Button::new(RichText::new("Stop").strong())).clicked() {
+                self.model.stop();
+            }
+        } else {
+            let can = self.model.can_send() && !self.input.trim().is_empty();
+            let clicked = ui.add_enabled(can || self.input.trim().starts_with('/'), primary("Send")).clicked();
+            if clicked || (submit && !self.input.trim().is_empty()) {
+                self.send();
+            }
         }
     }
 
@@ -860,13 +890,36 @@ impl App {
 impl eframe::App for App {
     fn logic(&mut self, _ctx: &egui::Context, _frame: &mut eframe::Frame) {
         while let Ok(event) = self.events.try_recv() {
-            self.model.on_backend(&event);
+            if event["type"] == "tabs" {
+                self.apply_tabs(&event);
+            } else {
+                self.model.on_backend(&event);
+            }
         }
         self.model.flush();
     }
 
-    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+        self.give_window(frame);
         let was = self.model.chat.messages.len();
+        if self.backend.embeds() {
+            self.shell(ui);
+        } else {
+            self.classic(ui);
+        }
+        self.confirmation(ui);
+        self.location_prompt(ui);
+        self.history(ui);
+        self.sheet(ui);
+        if self.model.chat.messages.len() != was || self.model.is_running() || self.backend.embeds() {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+        }
+    }
+}
+
+impl App {
+    /// The chat alone, for a browser that has its own window.
+    fn classic(&mut self, ui: &mut Ui) {
         egui::Panel::top("top").frame(egui::Frame::new().fill(theme::BG).inner_margin(egui::Margin::symmetric(14, 10))).show(ui, |ui| {
             self.header(ui);
             ui.add_space(6.0);
@@ -886,13 +939,6 @@ impl eframe::App for App {
             let max = (output.content_size.y - output.inner_rect.height()).max(0.0);
             self.stick = output.state.clamped_offset().y >= max - 4.0;
         });
-        self.confirmation(ui);
-        self.location_prompt(ui);
-        self.history(ui);
-        self.sheet(ui);
-        if self.model.chat.messages.len() != was || self.model.is_running() {
-            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
-        }
     }
 }
 

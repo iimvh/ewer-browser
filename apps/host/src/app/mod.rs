@@ -1,5 +1,6 @@
 //! The application window: a chat with local agents that drive a browser the app controls.
 pub mod icon;
+mod icons;
 mod library;
 mod markdown;
 pub mod model;
@@ -21,8 +22,8 @@ pub fn run() -> Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_title("Ewer Browser")
             .with_icon(Arc::new(icon::data(256)))
-            .with_inner_size([520.0, 760.0])
-            .with_min_inner_size([360.0, 480.0]),
+            .with_inner_size(if backend.embeds() { [1280.0, 800.0] } else { [520.0, 760.0] })
+            .with_min_inner_size(if backend.embeds() { [900.0, 560.0] } else { [360.0, 480.0] }),
         ..Default::default()
     };
     let shared = Arc::clone(&backend);
