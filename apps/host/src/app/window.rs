@@ -10,12 +10,33 @@ use super::{
 };
 use sheet::{Kind, Sheet};
 use crate::backend::Backend;
+use crate::bridge::location::{self, Need};
 use eframe::egui::{self, Align, Color32, Key, Layout, Modifiers, RichText, Sense, Stroke, Ui};
 use serde_json::Value;
 use std::{
     collections::{HashMap, HashSet},
+    path::{Path, PathBuf},
     sync::{mpsc::Receiver, Arc},
 };
+
+/// The question asked before the browser may keep logins: where the profile lives.
+struct Prompt {
+    need: Need,
+    path: String,
+    error: Option<String>,
+    /// The folder dialog runs on its own thread so the window keeps drawing.
+    picking: Option<Receiver<Option<PathBuf>>>,
+}
+
+impl Prompt {
+    fn new(need: Need) -> Prompt {
+        let path = match &need {
+            Need::Choice => location::default(),
+            Need::Reach(path) => path.clone(),
+        };
+        Prompt { need, path: path.display().to_string(), error: None, picking: None }
+    }
+}
 
 const EXAMPLES: [&str; 3] = [
     "Open github.com/trending and summarize the top 5 repos",
@@ -47,6 +68,7 @@ pub struct App {
     slash_text: String,
     slash_scroll: bool,
     slash_hover: bool,
+    location: Option<Prompt>,
 }
 
 impl App {
@@ -91,6 +113,7 @@ impl App {
             slash_text: String::new(),
             slash_scroll: false,
             slash_hover: false,
+            location: location::need().map(Prompt::new),
         }
     }
 
@@ -741,6 +764,68 @@ impl App {
         }
     }
 
+    fn location_prompt(&mut self, ui: &mut Ui) {
+        let Some(prompt) = self.location.as_mut() else { return };
+        if let Some(picking) = &prompt.picking {
+            match picking.try_recv() {
+                Ok(chosen) => {
+                    prompt.picking = None;
+                    if let Some(path) = chosen {
+                        prompt.path = path.display().to_string();
+                        prompt.error = None;
+                    }
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => ui.ctx().request_repaint_after(std::time::Duration::from_millis(100)),
+                Err(_) => prompt.picking = None,
+            }
+        }
+        let (title, text) = match &prompt.need {
+            Need::Choice => (
+                "Where should Ewer keep your profile?",
+                "Your logins and site data are stored here, so you stay signed in. Files are encrypted for your Windows account where Windows allows it.".to_owned(),
+            ),
+            Need::Reach(path) => (
+                "Ewer cannot find your profile",
+                format!(
+                    "It was in {}. If that is on a drive that is not plugged in, connect it and press Continue. Choosing another folder starts without your logins.",
+                    path.display()
+                ),
+            ),
+        };
+        let mut chosen = false;
+        let mut pick = false;
+        egui::Modal::new(egui::Id::NULL.with("location")).show(ui.ctx(), |ui| {
+            ui.set_width(380.0);
+            ui.label(RichText::new(title).size(16.0).strong());
+            ui.add_space(6.0);
+            ui.label(RichText::new(text).color(theme::TEXT_2));
+            ui.add_space(10.0);
+            ui.add(egui::TextEdit::singleline(&mut prompt.path).desired_width(f32::INFINITY));
+            if let Some(error) = &prompt.error {
+                ui.add_space(4.0);
+                ui.label(RichText::new(error).color(theme::TEXT_2));
+            }
+            ui.add_space(12.0);
+            ui.horizontal(|ui| {
+                chosen = ui.add(primary("Continue")).clicked();
+                pick = ui.add_enabled(prompt.picking.is_none(), egui::Button::new("Choose…")).clicked();
+            });
+        });
+        if pick {
+            let (send, receive) = std::sync::mpsc::channel();
+            prompt.picking = Some(receive);
+            std::thread::spawn(move || {
+                let _ = send.send(crate::workspace::pick_folder().ok().flatten());
+            });
+        }
+        if chosen {
+            match location::choose(Path::new(prompt.path.trim())) {
+                Ok(()) => self.location = None,
+                Err(e) => prompt.error = Some(e),
+            }
+        }
+    }
+
     fn confirmation(&mut self, ui: &mut Ui) {
         let Some(confirm) = self.model.confirm.clone() else { return };
         let (title, text, action) = if confirm.remove {
@@ -802,6 +887,7 @@ impl eframe::App for App {
             self.stick = output.state.clamped_offset().y >= max - 4.0;
         });
         self.confirmation(ui);
+        self.location_prompt(ui);
         self.history(ui);
         self.sheet(ui);
         if self.model.chat.messages.len() != was || self.model.is_running() {
