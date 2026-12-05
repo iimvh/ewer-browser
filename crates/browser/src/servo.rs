@@ -241,6 +241,12 @@ impl ServoBackend {
         if let Some(parent) = parent {
             command.arg("--parent").arg(parent.to_string());
         }
+        // Servo is a console program. Started from a window program it would open a terminal.
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000);
+        }
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

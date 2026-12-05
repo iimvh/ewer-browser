@@ -73,6 +73,7 @@ pub struct App {
     location: Option<Prompt>,
     // The browser inside the window.
     chat_open: bool,
+    pickers_open: bool,
     tabs: Vec<TabView>,
     active_tab: Option<u64>,
     address: String,
@@ -128,6 +129,7 @@ impl App {
             slash_hover: false,
             location: location::need().map(Prompt::new),
             chat_open: true,
+            pickers_open: false,
             tabs: Vec::new(),
             active_tab: None,
             address: String::new(),
@@ -295,9 +297,9 @@ impl App {
                 }
                 Message::User { text } => {
                     ui.add_space(6.0);
-                    ui.with_layout(Layout::top_down(Align::Max), |ui| {
+                    ui.with_layout(Layout::top_down(Align::Min), |ui| {
                         egui::Frame::new().fill(theme::RAISED).stroke(theme::line()).corner_radius(14).inner_margin(10).show(ui, |ui| {
-                            ui.set_max_width(ui.available_width() * 0.88);
+                            ui.set_max_width(ui.available_width());
                             ui.add(egui::Label::new(RichText::new(text.as_str()).size(13.5)).selectable(true));
                         });
                     });
@@ -574,9 +576,19 @@ impl App {
             }
             ui.add_space(4.0);
             if ui.available_width() < 470.0 {
-                // A narrow chat: the pickers take a row of their own, and Send sits under them.
-                ui.horizontal_wrapped(|ui| self.toolbar(ui));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.send_or_stop(ui, submit));
+                // A narrow chat: one chip says what answers, and opens the three pickers.
+                let summary = self.summary();
+                ui.horizontal(|ui| {
+                    let arrow = if self.pickers_open { "\u{25B4}" } else { "\u{25BE}" };
+                    let chip = egui::Button::new(RichText::new(format!("{summary}  {arrow}")).size(12.0).color(theme::MID)).frame(false);
+                    if ui.add(chip).on_hover_text("Agent, model and effort").clicked() {
+                        self.pickers_open = !self.pickers_open;
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.send_or_stop(ui, submit));
+                });
+                if self.pickers_open {
+                    ui.horizontal_wrapped(|ui| self.toolbar(ui));
+                }
             } else {
                 ui.horizontal(|ui| {
                     self.toolbar(ui);
@@ -592,6 +604,15 @@ impl App {
         if let Some(item) = chosen.and_then(|i| items.get(i)) {
             self.apply(item);
         }
+    }
+
+    /// "Codex CLI · gpt-5.6-luna · low", what the next message goes to.
+    fn summary(&self) -> String {
+        let chat = &self.model.chat;
+        let agent = self.model.offered().iter().find(|a| a.name == chat.agent).map_or(chat.agent.clone(), |a| a.label.clone());
+        let mut parts = vec![agent, chat.model.clone()];
+        parts.extend(chat.effort.clone());
+        parts.join(" \u{00B7} ")
     }
 
     fn send_or_stop(&mut self, ui: &mut Ui, submit: bool) {
