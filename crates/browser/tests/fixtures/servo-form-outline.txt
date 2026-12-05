@@ -1,0 +1,17 @@
+banner
+  navigation "Site"
+    [e3] link "Home"
+main
+  heading "Sign up" h1
+  Read the [terms](e7) first.
+  form "Account"
+    Email
+    [e10] textbox "Email" required
+    [e12] checkbox "Newsletter" checked
+    Newsletter
+    [e13] combobox value="Pro"
+      [e14] option "Free"
+      [e15] option "Pro" selected
+    [e16] button "Create" disabled
+  [e17] clickable "Open tile"
+  image "Logo"

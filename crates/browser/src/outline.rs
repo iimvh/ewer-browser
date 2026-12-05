@@ -291,6 +291,23 @@ fn json_string(text: &str) -> String {
     serde_json::to_string(text).unwrap_or_default()
 }
 
+/// The nodes and layout that `servo_dom.js` reports for a page, for an engine without Chrome's
+/// accessibility and DOM snapshot commands. Element ids stand in for backend node ids.
+pub fn from_page(report: &Value) -> (Vec<Value>, Layout) {
+    fn keyed<T>(map: &Value, read: impl Fn(&Value) -> Option<T>) -> HashMap<i64, T> {
+        map.as_object()
+            .map(|m| m.iter().filter_map(|(k, v)| Some((k.parse().ok()?, read(v)?))).collect())
+            .unwrap_or_default()
+    }
+    let text = |v: &Value| v.as_str().map(str::to_owned);
+    let layout = Layout {
+        top: keyed(&report["top"], Value::as_f64),
+        pointers: keyed(&report["pointers"], text),
+        gestures: keyed(&report["gestures"], text),
+    };
+    (report["nodes"].as_array().cloned().unwrap_or_default(), layout)
+}
+
 /// Build the outline lines for the nodes of `Accessibility.getFullAXTree`.
 pub fn build(nodes: &[Value], layout: &Layout, registry: &mut Registry) -> Vec<Line> {
     let by_id: HashMap<&str, Node> =
@@ -331,6 +348,18 @@ mod tests {
         assert_eq!(text, ["heading \"Welcome\" h1", "Read the [docs](e14).", "[e20] button \"Save\" disabled"]);
         assert!(registry.nodes.contains("e14") && registry.nodes.contains("e20"));
         assert_eq!(registry.names["e20"], "Save");
+    }
+
+    #[test]
+    fn outlines_the_tree_a_servo_page_reports() {
+        // Written by tests/servo/verify-servo.mjs from the page /form there.
+        let report: Value = serde_json::from_str(include_str!("../tests/fixtures/servo-form-tree.json")).unwrap();
+        let (nodes, layout) = from_page(&report);
+        let mut registry = Registry::default();
+        let lines = build(&nodes, &layout, &mut registry);
+        let text = lines.iter().map(|l| format!("{}{}", "  ".repeat(l.depth), l.s)).collect::<Vec<_>>().join("\n");
+        println!("{text}");
+        assert_eq!(text, include_str!("../tests/fixtures/servo-form-outline.txt").trim_end());
     }
 
     #[test]

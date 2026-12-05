@@ -1,0 +1,523 @@
+{
+ "nodes": [
+  {
+   "nodeId": "0",
+   "role": {
+    "value": "RootWebArea"
+   },
+   "name": {
+    "value": "Form page"
+   },
+   "childIds": [
+    "1",
+    "4"
+   ]
+  },
+  {
+   "nodeId": "1",
+   "parentId": "0",
+   "backendDOMNodeId": 1,
+   "role": {
+    "value": "banner"
+   },
+   "name": {
+    "value": ""
+   },
+   "properties": [],
+   "childIds": [
+    "2"
+   ]
+  },
+  {
+   "nodeId": "2",
+   "parentId": "1",
+   "backendDOMNodeId": 2,
+   "role": {
+    "value": "navigation"
+   },
+   "name": {
+    "value": "Site"
+   },
+   "properties": [],
+   "childIds": [
+    "3"
+   ]
+  },
+  {
+   "nodeId": "3",
+   "parentId": "2",
+   "backendDOMNodeId": 3,
+   "role": {
+    "value": "link"
+   },
+   "name": {
+    "value": "Home"
+   },
+   "properties": [
+    {
+     "name": "focusable",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    }
+   ],
+   "childIds": [
+    "t1"
+   ]
+  },
+  {
+   "nodeId": "t1",
+   "parentId": "3",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Home"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "4",
+   "parentId": "0",
+   "backendDOMNodeId": 4,
+   "role": {
+    "value": "main"
+   },
+   "name": {
+    "value": ""
+   },
+   "properties": [],
+   "childIds": [
+    "5",
+    "6",
+    "8",
+    "17",
+    "18"
+   ]
+  },
+  {
+   "nodeId": "5",
+   "parentId": "4",
+   "backendDOMNodeId": 5,
+   "role": {
+    "value": "heading"
+   },
+   "name": {
+    "value": "Sign up"
+   },
+   "properties": [
+    {
+     "name": "level",
+     "value": {
+      "type": "integer",
+      "value": 1
+     }
+    }
+   ],
+   "childIds": [
+    "t2"
+   ]
+  },
+  {
+   "nodeId": "t2",
+   "parentId": "5",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Sign up"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "6",
+   "parentId": "4",
+   "backendDOMNodeId": 6,
+   "role": {
+    "value": "paragraph"
+   },
+   "name": {
+    "value": ""
+   },
+   "properties": [],
+   "childIds": [
+    "t3",
+    "7",
+    "t5"
+   ]
+  },
+  {
+   "nodeId": "t3",
+   "parentId": "6",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Read the"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "7",
+   "parentId": "6",
+   "backendDOMNodeId": 7,
+   "role": {
+    "value": "link"
+   },
+   "name": {
+    "value": "terms"
+   },
+   "properties": [
+    {
+     "name": "focusable",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    }
+   ],
+   "childIds": [
+    "t4"
+   ]
+  },
+  {
+   "nodeId": "t4",
+   "parentId": "7",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "terms"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "t5",
+   "parentId": "6",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "first."
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "8",
+   "parentId": "4",
+   "backendDOMNodeId": 8,
+   "role": {
+    "value": "form"
+   },
+   "name": {
+    "value": "Account"
+   },
+   "properties": [],
+   "childIds": [
+    "9",
+    "10",
+    "11",
+    "13",
+    "16"
+   ]
+  },
+  {
+   "nodeId": "9",
+   "parentId": "8",
+   "backendDOMNodeId": 9,
+   "role": {
+    "value": "LabelText"
+   },
+   "name": {
+    "value": "Email"
+   },
+   "properties": [],
+   "childIds": [
+    "t6"
+   ]
+  },
+  {
+   "nodeId": "t6",
+   "parentId": "9",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Email"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "10",
+   "parentId": "8",
+   "backendDOMNodeId": 10,
+   "role": {
+    "value": "textbox"
+   },
+   "name": {
+    "value": "Email"
+   },
+   "properties": [
+    {
+     "name": "focusable",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    },
+    {
+     "name": "required",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    }
+   ],
+   "childIds": []
+  },
+  {
+   "nodeId": "11",
+   "parentId": "8",
+   "backendDOMNodeId": 11,
+   "role": {
+    "value": "LabelText"
+   },
+   "name": {
+    "value": "Newsletter"
+   },
+   "properties": [],
+   "childIds": [
+    "12",
+    "t7"
+   ]
+  },
+  {
+   "nodeId": "12",
+   "parentId": "11",
+   "backendDOMNodeId": 12,
+   "role": {
+    "value": "checkbox"
+   },
+   "name": {
+    "value": "Newsletter"
+   },
+   "properties": [
+    {
+     "name": "focusable",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    },
+    {
+     "name": "checked",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    }
+   ],
+   "childIds": []
+  },
+  {
+   "nodeId": "t7",
+   "parentId": "11",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Newsletter"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "13",
+   "parentId": "8",
+   "backendDOMNodeId": 13,
+   "role": {
+    "value": "combobox"
+   },
+   "name": {
+    "value": ""
+   },
+   "properties": [
+    {
+     "name": "focusable",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    }
+   ],
+   "childIds": [
+    "14",
+    "15"
+   ],
+   "value": {
+    "type": "string",
+    "value": "Pro"
+   }
+  },
+  {
+   "nodeId": "14",
+   "parentId": "13",
+   "backendDOMNodeId": 14,
+   "role": {
+    "value": "option"
+   },
+   "name": {
+    "value": "Free"
+   },
+   "properties": [],
+   "childIds": [
+    "t8"
+   ]
+  },
+  {
+   "nodeId": "t8",
+   "parentId": "14",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Free"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "15",
+   "parentId": "13",
+   "backendDOMNodeId": 15,
+   "role": {
+    "value": "option"
+   },
+   "name": {
+    "value": "Pro"
+   },
+   "properties": [
+    {
+     "name": "selected",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    }
+   ],
+   "childIds": [
+    "t9"
+   ]
+  },
+  {
+   "nodeId": "t9",
+   "parentId": "15",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Pro"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "16",
+   "parentId": "8",
+   "backendDOMNodeId": 16,
+   "role": {
+    "value": "button"
+   },
+   "name": {
+    "value": "Create"
+   },
+   "properties": [
+    {
+     "name": "disabled",
+     "value": {
+      "type": "boolean",
+      "value": true
+     }
+    }
+   ],
+   "childIds": [
+    "t10"
+   ]
+  },
+  {
+   "nodeId": "t10",
+   "parentId": "16",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Create"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "17",
+   "parentId": "4",
+   "backendDOMNodeId": 17,
+   "role": {
+    "value": "generic"
+   },
+   "name": {
+    "value": ""
+   },
+   "properties": [],
+   "childIds": [
+    "t11"
+   ],
+   "ignored": true
+  },
+  {
+   "nodeId": "t11",
+   "parentId": "17",
+   "role": {
+    "value": "StaticText"
+   },
+   "name": {
+    "value": "Open tile"
+   },
+   "childIds": []
+  },
+  {
+   "nodeId": "18",
+   "parentId": "4",
+   "backendDOMNodeId": 18,
+   "role": {
+    "value": "image"
+   },
+   "name": {
+    "value": "Logo"
+   },
+   "properties": [],
+   "childIds": []
+  }
+ ],
+ "top": {
+  "1": 8,
+  "2": 8,
+  "3": 8,
+  "4": 47.85,
+  "5": 47.85,
+  "6": 106.08333333333333,
+  "7": 106.08333333333333,
+  "8": 140.5,
+  "9": 145.23333333333332,
+  "10": 140.5,
+  "11": 145.23333333333332,
+  "12": 145.83333333333334,
+  "13": 142.55,
+  "16": 142.55,
+  "17": 167.88333333333333,
+  "18": 187.88333333333333
+ },
+ "pointers": {
+  "3": "Home",
+  "7": "terms",
+  "17": "Open tile"
+ },
+ "gestures": {
+  "17": "click"
+ }
+}

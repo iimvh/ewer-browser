@@ -4,7 +4,7 @@
 // Build it first with apps/servo/build.cmd --release. No network: the page is served on 127.0.0.1.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {existsSync} from 'node:fs';
+import {existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {resolve} from 'node:path';
@@ -14,6 +14,7 @@ import {fileURLToPath} from 'node:url';
 const repo = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const exe = process.argv[2] ?? resolve(repo, 'apps/servo/target/release/ewer-servo' + (process.platform === 'win32' ? '.exe' : ''));
 assert.ok(existsSync(exe), `ewer-servo not found at ${exe}; build it with apps/servo/build.cmd --release`);
+const DOM_SCRIPT = readFileSync(resolve(repo, 'crates/browser/scripts/servo_dom.js'), 'utf8');
 
 const PAGES = {
   '/': `<!doctype html><title>Servo test</title>
@@ -25,6 +26,21 @@ const PAGES = {
     <a id="pop" href="/next" target="_blank" style="position:absolute;left:120px;top:200px">Popup</a>
     <script>window.clicks = 0;</script>`,
   '/next': `<!doctype html><title>Next page</title><p>Second</p>`,
+  '/form': `<!doctype html><title>Form page</title>
+    <header><nav aria-label="Site"><a href="/next">Home</a></nav></header>
+    <main>
+      <h1>Sign up</h1>
+      <p>Read the <a href="/next">terms</a> first.</p>
+      <form aria-label="Account">
+        <label for="mail">Email</label> <input id="mail" type="email" placeholder="you@example.com" required>
+        <label><input type="checkbox" id="news" checked> Newsletter</label>
+        <select id="plan"><option>Free</option><option selected>Pro</option></select>
+        <button type="submit" disabled>Create</button>
+      </form>
+      <div id="tile" style="cursor:pointer;width:50px;height:20px" onclick="1">Open tile</div>
+      <div style="display:none"><button>Hidden</button></div>
+      <img src="data:," alt="Logo">
+    </main>`,
 };
 const server = createServer((req, res) => {
   const page = PAGES[req.url];
@@ -188,6 +204,43 @@ try {
     child.stdin.write('{"id":4242,"type":"fly"}\n');
     const p = new Promise((resolve, reject) => pending.set(4242, {resolve, reject}));
     await assert.rejects(p, /Bad request/);
+  });
+
+  await step('the page describes itself as an accessibility tree', async () => {
+    await go(tab, '/form');
+    const tree = JSON.parse(await js(tab, `${DOM_SCRIPT}; __ewer.tree()`));
+    const byName = (role, name) => tree.nodes.find(n => n.role.value === role && n.name.value === name);
+    const props = n => Object.fromEntries((n.properties || []).map(p => [p.name, p.value.value]));
+    assert.equal(tree.nodes[0].role.value, 'RootWebArea');
+    assert.equal(tree.nodes[0].name.value, 'Form page');
+    assert.ok(byName('navigation', 'Site') && byName('main', '') && byName('banner', ''));
+    assert.equal(props(byName('heading', 'Sign up')).level, 1);
+    assert.ok(byName('link', 'terms') && byName('form', 'Account'));
+    const email = byName('textbox', 'Email');
+    assert.ok(email, 'labelled input');
+    assert.equal(props(email).required, true);
+    assert.equal(props(byName('checkbox', 'Newsletter')).checked, true);
+    assert.equal(byName('combobox', '').value.value, 'Pro');
+    assert.equal(props(byName('button', 'Create')).disabled, true);
+    assert.ok(!byName('button', 'Hidden'), 'display:none is left out');
+    assert.ok(byName('image', 'Logo'));
+    const tile = tree.nodes.find(n => n.role.value === 'generic' && n.childIds.some(c => tree.nodes.find(t => t.nodeId === c)?.name.value === 'Open tile'));
+    assert.equal(tree.pointers[tile.backendDOMNodeId], 'Open tile');
+    assert.equal(tree.gestures[tile.backendDOMNodeId], 'click');
+    assert.ok(tree.top[email.backendDOMNodeId] > 0);
+    // Ids are stable and lead back to the element.
+    const again = JSON.parse(await js(tab, `${DOM_SCRIPT}; __ewer.tree()`));
+    assert.equal(again.nodes.find(n => n.role.value === 'textbox' && n.name.value === 'Email').backendDOMNodeId, email.backendDOMNodeId);
+    assert.equal(await js(tab, `__ewer.call(${email.backendDOMNodeId}, function () { return this.id; })`), 'mail');
+    // The Rust outline test reads this tree. EWER_UPDATE_FIXTURES=1 rewrites it; otherwise it must still match.
+    const fixture = resolve(repo, 'crates/browser/tests/fixtures/servo-form-tree.json');
+    if (process.env.EWER_UPDATE_FIXTURES === '1') writeFileSync(fixture, JSON.stringify(tree, null, 1) + '\n');
+    else {
+      // Positions depend on fonts and scaling, so only which elements have one is compared.
+      const comparable = t => ({...t, top: Object.keys(t.top).sort()});
+      assert.deepEqual(comparable(tree), comparable(JSON.parse(readFileSync(fixture, 'utf8'))),
+        'tree differs from the fixture; rerun with EWER_UPDATE_FIXTURES=1 and check the outline test');
+    }
   });
 
   await step('shutdown exits', async () => {
