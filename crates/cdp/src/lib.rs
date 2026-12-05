@@ -245,18 +245,76 @@ pub fn find_chrome() -> Option<PathBuf> {
 }
 
 /// A Windows job that kills its processes when its last handle closes, which includes this
-/// program being killed. Elsewhere there is nothing to hold.
+/// program being killed. Elsewhere there is nothing to hold. The second handle is the port on
+/// which Windows reports each process that joins.
 #[cfg(windows)]
-pub struct Job(windows::Win32::Foundation::HANDLE);
+pub struct Job(windows::Win32::Foundation::HANDLE, windows::Win32::Foundation::HANDLE);
 #[cfg(windows)]
 unsafe impl Send for Job {}
 #[cfg(windows)]
 impl Drop for Job {
     fn drop(&mut self) {
+        // Closing the port ends the thread that waits on it.
         unsafe {
             let _ = windows::Win32::Foundation::CloseHandle(self.0);
+            let _ = windows::Win32::Foundation::CloseHandle(self.1);
         }
     }
+}
+
+/// Windows runs a process without a window in front slowly after a few seconds (EcoQoS), and so
+/// it ran Chrome's renderers: scripts took three times as long on a CPU with efficiency cores.
+/// Chrome here does the user's browsing, so each of its processes is asked to run at full speed
+/// as it joins the job. Chrome's own switches against backgrounding do not reach this.
+#[cfg(windows)]
+fn run_joining_processes_at_full_speed(port: windows::Win32::Foundation::HANDLE) {
+    use windows::Win32::{
+        Foundation::{CloseHandle, HANDLE},
+        System::{
+            Threading::{
+                OpenProcess, ProcessPowerThrottling, SetProcessInformation, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+                PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE, PROCESS_SET_INFORMATION,
+            },
+            IO::{GetQueuedCompletionStatus, OVERLAPPED},
+        },
+    };
+    /// winnt.h: a process joined the job.
+    const JOB_OBJECT_MSG_NEW_PROCESS: u32 = 6;
+    struct Port(HANDLE);
+    unsafe impl Send for Port {}
+    let port = Port(port);
+    std::thread::spawn(move || {
+        let port = port;
+        let state = PROCESS_POWER_THROTTLING_STATE {
+            Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+            ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+            StateMask: 0,
+        };
+        loop {
+            let (mut message, mut key, mut detail) = (0u32, 0usize, std::ptr::null_mut::<OVERLAPPED>());
+            // SAFETY: the port stays open until `Job` drops, and then this call fails and the loop ends.
+            if unsafe { GetQueuedCompletionStatus(port.0, &mut message, &mut key, &mut detail, u32::MAX) }.is_err() {
+                return;
+            }
+            if message != JOB_OBJECT_MSG_NEW_PROCESS {
+                continue;
+            }
+            // For this message the "overlapped" pointer carries the process id.
+            let pid = detail as usize as u32;
+            // SAFETY: a handle opened here and closed below, and a correctly sized structure.
+            unsafe {
+                if let Ok(process) = OpenProcess(PROCESS_SET_INFORMATION, false, pid) {
+                    let _ = SetProcessInformation(
+                        process,
+                        ProcessPowerThrottling,
+                        std::ptr::from_ref(&state).cast(),
+                        std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+                    );
+                    let _ = CloseHandle(process);
+                }
+            }
+        }
+    });
 }
 
 #[cfg(not(windows))]
@@ -266,14 +324,22 @@ pub struct Job;
 fn bind_lifetime(child: &Child) -> Option<Job> {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::{
-        Foundation::HANDLE,
-        System::JobObjects::{
-            AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
-            JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE},
+        System::{
+            JobObjects::{
+                AssignProcessToJobObject, CreateJobObjectW, JobObjectAssociateCompletionPortInformation,
+                JobObjectExtendedLimitInformation, SetInformationJobObject, JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
+                JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+            },
+            IO::CreateIoCompletionPort,
         },
     };
     unsafe {
         let job = CreateJobObjectW(None, None).ok()?;
+        let Ok(port) = CreateIoCompletionPort(INVALID_HANDLE_VALUE, None, 0, 1) else {
+            let _ = CloseHandle(job);
+            return None;
+        };
         let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
         info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
         let set = SetInformationJobObject(
@@ -282,11 +348,23 @@ fn bind_lifetime(child: &Child) -> Option<Job> {
             &info as *const _ as *const _,
             std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
         );
+        // Before the first process joins, so that it is reported too.
+        let reports = JOBOBJECT_ASSOCIATE_COMPLETION_PORT { CompletionKey: std::ptr::null_mut(), CompletionPort: port };
+        let reported = SetInformationJobObject(
+            job,
+            JobObjectAssociateCompletionPortInformation,
+            &reports as *const _ as *const _,
+            std::mem::size_of::<JOBOBJECT_ASSOCIATE_COMPLETION_PORT>() as u32,
+        );
+        if reported.is_ok() {
+            run_joining_processes_at_full_speed(port);
+        }
         let assigned = set.and_then(|()| AssignProcessToJobObject(job, HANDLE(child.as_raw_handle())));
         match assigned {
-            Ok(()) => Some(Job(job)),
+            Ok(()) => Some(Job(job, port)),
             Err(_) => {
-                let _ = windows::Win32::Foundation::CloseHandle(job);
+                let _ = CloseHandle(job);
+                let _ = CloseHandle(port);
                 None
             }
         }
