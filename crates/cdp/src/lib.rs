@@ -42,6 +42,8 @@ pub struct Browser {
     child: Mutex<Option<Child>>,
     /// Closing this ends Chrome and everything it started.
     job: Mutex<Option<Job>>,
+    /// Chrome has no window of ours, so nothing here can disturb a person.
+    headless: bool,
 }
 
 impl Browser {
@@ -71,7 +73,7 @@ impl Browser {
                 return Err(e);
             }
         };
-        let browser = Self::connect_to(port, &path)?;
+        let browser = Self::connect_to(port, &path, headless)?;
         *browser.child.lock().unwrap() = Some(child);
         *browser.job.lock().unwrap() = job;
         Ok(browser)
@@ -88,10 +90,10 @@ impl Browser {
                 let path = url.split_once(&format!(":{port}")).map(|(_, p)| p.to_owned()).ok_or("Unexpected DevTools address")?;
                 Ok((path, ()))
             })?;
-        Self::connect_to(port, &path)
+        Self::connect_to(port, &path, false)
     }
 
-    fn connect_to(port: u16, path: &str) -> Result<Arc<Browser>> {
+    fn connect_to(port: u16, path: &str, headless: bool) -> Result<Arc<Browser>> {
         let (mut reader, writer) = ws::connect(port, path)?;
         let pending: Pending = Arc::default();
         let listeners: Listeners = Arc::default();
@@ -102,6 +104,7 @@ impl Browser {
             listeners: Arc::clone(&listeners),
             child: Mutex::new(None),
             job: Mutex::new(None),
+            headless,
         });
         thread::spawn(move || {
             while let Ok(Some(text)) = reader.next() {
@@ -129,6 +132,11 @@ impl Browser {
             }
         });
         Ok(browser)
+    }
+
+    /// Whether this program started Chrome without a window.
+    pub fn headless(&self) -> bool {
+        self.headless
     }
 
     /// Events from every session, in arrival order. Drop the receiver to unsubscribe.

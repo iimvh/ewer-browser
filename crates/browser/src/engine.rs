@@ -221,7 +221,13 @@ impl Engine {
         if session.owned.lock().unwrap().tabs.len() >= MAX_TABS {
             return Err(format!("This agent already has {MAX_TABS} open tabs."));
         }
-        let created = self.cdp.call("", "Target.createTarget", json!({"url":"about:blank","background":true}), LIMIT)?;
+        // In a window of the person's own, the tab opens behind the one they are using. Headless
+        // Chrome draws only the front tab of a window and gives a hidden one no frames, so a
+        // screenshot of it stalls or fails. With no person to disturb, each tab gets its own window.
+        let placement = if self.cdp.headless() { json!({"newWindow":true}) } else { json!({"background":true}) };
+        let mut target = json!({"url":"about:blank"});
+        target.as_object_mut().unwrap().extend(placement.as_object().unwrap().clone());
+        let created = self.cdp.call("", "Target.createTarget", target, LIMIT)?;
         let target = created["targetId"].as_str().ok_or("Chrome did not create a tab")?.to_owned();
         let fail = |e: String| {
             let _ = self.cdp.call("", "Target.closeTarget", json!({"targetId":target}), Duration::from_secs(3));
