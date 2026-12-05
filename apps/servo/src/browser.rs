@@ -62,6 +62,9 @@ struct Hub {
     /// Webviews with a new frame, painted after the spin.
     dirty: RefCell<Vec<WebView>>,
     shown: Option<Rc<Shown>>,
+    /// A headless context made at start-up. The first one costs about 600 ms of graphics set-up,
+    /// which would otherwise land on the first tab an agent opens.
+    spare: RefCell<Option<Rc<dyn RenderingContext>>>,
 }
 
 fn no_tab(tab: TabId) -> String {
@@ -71,6 +74,9 @@ fn no_tab(tab: TabId) -> String {
 impl Hub {
     /// Where a new tab renders: the window, or a software context of its own.
     fn context(&self) -> Result<Rc<dyn RenderingContext>, String> {
+        if let Some(spare) = self.spare.borrow_mut().take() {
+            return Ok(spare);
+        }
         match &self.shown {
             Some(shown) => Ok(shown.context.clone()),
             None => Ok(Rc::new(
@@ -270,7 +276,11 @@ impl Browser {
             loads: RefCell::default(),
             dirty: RefCell::default(),
             shown,
+            spare: RefCell::default(),
         });
+        if hub.shown.is_none() {
+            *hub.spare.borrow_mut() = hub.context().ok();
+        }
         Ok(Browser { servo, hub, pointer: (0.0, 0.0), modifiers: Modifiers::empty(), exit: false })
     }
 
