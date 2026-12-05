@@ -62,7 +62,6 @@ h3{font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
 .button.primary:hover{background:#dfe9ff}
 .button.glass{background:var(--glass);border-color:var(--line);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .button.glass:hover{background:rgb(255 255 255/.14)}
-.button.off{background:transparent;border-color:var(--line);color:var(--mute)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
 
 /* Hero */
@@ -101,14 +100,13 @@ h3{font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
   display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gap);row-gap:32px}
 .panel-copy{grid-column:1/6}
 .panel-copy p:not(.eyebrow){color:var(--mute);margin-top:18px}
-.boxes{grid-column:6/13;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.boxes{grid-column:6/13;display:grid;grid-template-columns:1fr;gap:var(--gap)}
 .box{padding:28px;border-radius:24px;background:var(--glass);border:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .box>p{color:var(--mute);font-size:15px;margin-top:4px}
 .box .button{margin-top:24px}
 .box dl{margin-top:22px;font-size:13px;color:var(--mute);min-width:0;width:100%}
 .box dt{font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.1em;font-size:11px;margin-top:10px}
 .box dd{margin-top:2px;word-break:break-all}
-.more{grid-column:1/13;font-size:14px;color:var(--mute);word-break:break-word}
 
 /* Footer */
 footer{margin-top:var(--section);padding-bottom:48px}

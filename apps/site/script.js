@@ -1,7 +1,7 @@
 // Fills in the version, sizes and checksums of the current downloads from release.json.
 // Without it the page keeps its static text, and the download links work either way.
 const valid = release => /^\d+(\.\d+){1,3}$/.test(release?.version)
-  && ['windows', 'extension'].every(kind => {
+  && ['windows'].every(kind => {
     const file = release.files?.[kind];
     return /^[\w.-]+\.(zip|tar\.gz)$/.test(file?.name) && Number.isSafeInteger(file.size) && file.size > 0 && /^[0-9a-f]{64}$/.test(file.sha256);
   });

@@ -1,17 +1,10 @@
 {
-  "version": "0.2.0",
-  "minimumChromeVersion": "125",
-  "build": "ce754c13126c",
+  "version": "0.3.1",
   "files": {
     "windows": {
       "name": "ewer-browser-windows-x64.zip",
-      "size": 1243550,
-      "sha256": "5389a194e8b6b49e40e4eba5e249d3fbeafb8bd92313e21e09de3a111fdd2424"
-    },
-    "extension": {
-      "name": "ewer-browser-extension.zip",
-      "size": 209808,
-      "sha256": "c6ab9dcc3e62ee0bb7456c4bc0bdc24d5116aa3d1e7dd578e75650fe3aeb463e"
+      "size": 4487587,
+      "sha256": "859519cce0077341e209ef3080f596400feaa88a72b253a1786fa6932709c789"
     }
   }
 }
