@@ -107,7 +107,7 @@ fn drive(backend: &str) {
     assert!(ask(3, "list_tabs", json!({})).contains("Hello"));
     assert!(ask(4, "close_tab", json!({"tab":tab})).contains("Tab closed"));
     // The engine keeps its files in the profile folder inside the application's data folder.
-    let kept = data.join("EwerBrowser").join(if backend == "servo" { "servo" } else { "profile" });
+    let kept = data.join(if cfg!(windows) { "EwerBrowser" } else { "ewer-browser" }).join(if backend == "servo" { "servo" } else { "profile" });
     assert!(kept.is_dir(), "no profile folder at {}", kept.display());
     let _ = std::fs::remove_dir_all(&data);
 }
