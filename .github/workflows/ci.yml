@@ -1,5 +1,7 @@
 # Test and package Windows and Linux. A tag v<version> also drafts a GitHub release with the
-# files, their checksums and their build provenance. The workflow never publishes the draft.
+# files, their checksums and their build provenance, and puts the Windows release on the product
+# page. The workflow never publishes the draft. Only Windows is released for now: Linux still
+# builds and tests, but a tag does not wait for it.
 name: CI
 
 on:
@@ -115,7 +117,7 @@ jobs:
   release:
     name: Draft release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux]
+    needs: [windows]
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     permissions:
@@ -141,3 +143,48 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" "${assets[@]}" --draft --verify-tag --generate-notes --title "Ewer Browser $GITHUB_REF_NAME"
           fi
+
+  site:
+    name: Product page
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-windows
+          path: target/dist
+      - name: Put the release on the page
+        run: node tools/release/site-release.mjs
+      - name: Check the page
+        run: |
+          npx --yes playwright@1.64.0 install --with-deps chromium
+          node tools/verify/verify-site.mjs
+      # The page is deployed from a folder outside the repository, so Vercel never sees its
+      # history or its authors. Vercel is not connected to the repository.
+      - name: Deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ewer-browser"
+          cp -r apps/site/. "$RUNNER_TEMP/ewer-browser/"
+          cd "$RUNNER_TEMP/ewer-browser"
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: Check the live page
+        run: |
+          version=$(sed -n 's/^version = "\([0-9][0-9.]*\)".*//p' Cargo.toml | head -n 1)
+          for host in ewer-browser.vercel.app ctrl.io.vn; do
+            for attempt in 1 2 3 4 5 6; do
+              if curl -fsS "https://$host/release.json" | grep -q "\"version\": \"$version\""; then ok=1; break; fi
+              sleep 10
+            done
+            [ "${ok:-}" = 1 ] || { echo "::error::$host does not serve version $version."; exit 1; }
+            ok=
+          done
