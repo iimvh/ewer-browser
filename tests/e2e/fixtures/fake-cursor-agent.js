@@ -47,7 +47,7 @@ createInterface({input: process.stdin}).on('line', async line => {
       questions: [{id: 'c', prompt: 'Which colour?', options: [{id: 'red', label: 'Red'}, {id: 'blue', label: 'Blue'}]}]}});
   }
   const url = /http:\S+/.exec(text)[0], call = 'c' + (++next);
-  const rawInput = {providerIdentifier: 'ewer-browser', toolName: 'open_tab', args: {url}};
+  const rawInput = {providerIdentifier: 'zic', toolName: 'open_tab', args: {url}};
   update({sessionUpdate: 'tool_call', toolCallId: call, kind: 'other', status: 'pending', rawInput});
   update({sessionUpdate: 'tool_call_update', toolCallId: call, status: 'in_progress'});
   const result = (await rpc('tools/call', {name: 'open_tab', arguments: {url}})).result;

@@ -1,14 +1,14 @@
-# Ewer Browser
+# Zic
 
-Ewer is a desktop browser that AI agents can drive. An agent opens pages, reads them, clicks and types, and you watch each step in the window. Your logins and history stay in a profile on your computer.
+Zic is a desktop browser that AI agents can drive. An agent opens pages, reads them, clicks and types, and you watch each step in the window. Your logins and history stay in a profile on your computer.
 
-Ewer has its own browser engine, Servo, so it needs no Chrome. It also has a side panel where you chat with Claude Code, Codex or Cursor, and an MCP server that other agents use.
+Zic has its own browser engine, Servo, so it needs no Chrome. It also has a side panel where you chat with Claude Code, Codex or Cursor, and an MCP server that other agents use.
 
 ## What you need
 
 - Windows 10 or 11 on an x64 computer.
 - To use the chat panel, the Claude Code CLI, the Codex CLI or the Cursor CLI, signed in.
-- To drive Ewer from your own agent, an MCP client that supports stdio, such as Claude Code, Codex or Cursor.
+- To drive Zic from your own agent, an MCP client that supports stdio, such as Claude Code, Codex or Cursor.
 
 You do not need Rust, Node or Chrome.
 
@@ -17,8 +17,8 @@ You do not need Rust, Node or Chrome.
 1. Download `zic-windows-x64.zip` and the `SHA256SUMS.txt` next to it.
 2. Check the file. In PowerShell, run `Get-FileHash .\zic-windows-x64.zip` and compare the result with `SHA256SUMS.txt`.
 3. Extract the whole zip into a folder.
-4. Run `Install.cmd`. It copies Ewer to `%LOCALAPPDATA%\Programs\EwerBrowser` and adds a Start menu entry. It needs no administrator rights.
-5. Open **Ewer Browser** from the Start menu. On the first run, choose the folder for your profile. The default is `%LOCALAPPDATA%\EwerBrowser`.
+4. Run `Install.cmd`. It copies Zic to `%LOCALAPPDATA%\Programs\Zic` and adds a Start menu entry. It needs no administrator rights.
+5. Open **Zic** from the Start menu. On the first run, choose the folder for your profile. The default is `%LOCALAPPDATA%\Zic`.
 
 This release is not code signed yet, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**, if the checksum matched.
 
@@ -26,13 +26,13 @@ This release is not code signed yet, so Windows SmartScreen may warn you. Choose
 
 To update, extract the new release and run `Install.cmd` again. Your profile and chats stay.
 
-To uninstall, close Ewer and run `ewer-browser uninstall` from the install folder. Your profile and saved chats stay on disk. To delete them too, run `ewer-browser uninstall --purge`.
+To uninstall, close Zic and run `zic uninstall` from the install folder. Your profile and saved chats stay on disk. To delete them too, run `zic uninstall --purge`.
 
 ## Browse
 
 The window has a tab strip, an address bar and the page. Type an address or a search in the address bar. Searches go to DuckDuckGo.
 
-Logins, cookies and local storage are saved in your profile, so you stay signed in after a restart. The profile is local. Ewer has no cloud account and sends nothing to us.
+Logins, cookies and local storage are saved in your profile, so you stay signed in after a restart. The profile is local. Zic has no cloud account and sends nothing to us.
 
 ## Watch an agent work
 
@@ -64,14 +64,14 @@ Cursor works only in a folder, because it cannot be limited to the browser tools
 
 **MCP servers** lists the servers set up for the selected agent on this computer. **Skills** lists its skills. Every server is off until you turn it on. Read its **Details** first, because a server that is on can run without approval prompts while the agent reads web pages.
 
-## Use Ewer from your own agent
+## Use Zic from your own agent
 
-The installer writes `%LOCALAPPDATA%\EwerBrowser\mcp-config.json`. It points to `ewer-browser.exe mcp`. Give this file to your MCP client. Several clients can connect at the same time.
+The installer writes `%LOCALAPPDATA%\Zic\mcp-config.json`. It points to `zic.exe mcp`. Give this file to your MCP client. Several clients can connect at the same time.
 
 To test it with Claude Code, run this in PowerShell:
 
 ```powershell
-claude -p --model haiku --effort low --strict-mcp-config --mcp-config "$env:LOCALAPPDATA\EwerBrowser\mcp-config.json" "Use ewer-browser to open https://example.com, read the page title, then close that tab."
+claude -p --model haiku --effort low --strict-mcp-config --mcp-config "$env:LOCALAPPDATA\Zic\mcp-config.json" "Use zic to open https://example.com, read the page title, then close that tab."
 ```
 
 ### Tools
@@ -92,33 +92,33 @@ claude -p --model haiku --effort low --strict-mcp-config --mcp-config "$env:LOCA
 | `screenshot` | `tab` | JPEG of the visible area |
 | `close_tab` | `tab` | Closes the agent's tab |
 
-A snapshot is an outline of the page. A line for an element an agent can act on starts with its handle, for example `[e42] button "Save"`. After each action, Ewer waits for the page to settle and returns what changed, so the agent does not need a separate `snapshot`.
+A snapshot is an outline of the page. A line for an element an agent can act on starts with its handle, for example `[e42] button "Save"`. After each action, Zic waits for the page to settle and returns what changed, so the agent does not need a separate `snapshot`.
 
 `fill` and `select_option` check the field after they act, and a changed or rejected field returns an error. That check does not prove the site saved the value. Confirm the result before you report it done.
 
-Ewer trims a large page around the viewport to about 20,000 characters. Use `find` or `scroll` to see the rest.
+Zic trims a large page around the viewport to about 20,000 characters. Use `find` or `scroll` to see the rest.
 
-`upload_file` is off by default. To allow it, set `EWER_BROWSER_UPLOAD_ROOTS` in the MCP server's environment to the folders agents may upload from, separated by `;`.
+`upload_file` is off by default. To allow it, set `ZIC_UPLOAD_ROOTS` in the MCP server's environment to the folders agents may upload from, separated by `;`.
 
-When an agent's action opens a page dialog, Ewer closes an `alert` and answers Cancel to a `confirm` or `prompt`, then tells the agent. Only you can press OK.
+When an agent's action opens a page dialog, Zic closes an `alert` and answers Cancel to a `confirm` or `prompt`, then tells the agent. Only you can press OK.
 
-Ewer cannot act on elements inside cross-origin frames or outside the page.
+Zic cannot act on elements inside cross-origin frames or outside the page.
 
 ### Agent skill
 
-[`skills/ewer-browser`](skills/ewer-browser/SKILL.md) is an [Agent Skill](https://agentskills.io/specification) for agents that use these tools. It explains how to read results and how to confirm that an action took effect.
+[`skills/zic`](skills/zic/SKILL.md) is an [Agent Skill](https://agentskills.io/specification) for agents that use these tools. It explains how to read results and how to confirm that an action took effect.
 
 ## Known limits
 
 - Servo renders most sites, but not every one. Some icons or layouts may look wrong.
 - The release is Windows only. Linux is not published yet.
 - The release is not code signed.
-- Ewer has no custom title bar or status bar yet.
+- Zic has no custom title bar or status bar yet.
 
 ## Your data
 
-- The profile folder holds your cookies, saved logins, history and chats. It stays on your computer, and Ewer turns on Windows folder encryption for it.
-- Ewer connects to the internet only to load the pages you or an agent open, and to run the agent CLI you chose.
+- The profile folder holds your cookies, saved logins, history and chats. It stays on your computer, and Zic turns on Windows folder encryption for it.
+- Zic connects to the internet only to load the pages you or an agent open, and to run the agent CLI you chose.
 - The MCP server runs as your Windows account, and the agents you connect act with what you have signed in to. Connect only agents you trust.
 
 ## Development

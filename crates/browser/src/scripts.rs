@@ -29,7 +29,7 @@ script!(PAGE_WORK, "page_work.js");
 pub const READY: &str = "()=>document.readyState!=='loading'&&!!document.documentElement";
 /// Resolves once the window's scroll position held still for a frame; a hidden tab draws no
 /// frames, so a frame there is at most 50 ms.
-pub const SCROLL_REST: &str = "async()=>{const w=globalThis.__ewerWork,later=w?.later||setTimeout,draw=w?.draw||requestAnimationFrame;\
+pub const SCROLL_REST: &str = "async()=>{const w=globalThis.__zicWork,later=w?.later||setTimeout,draw=w?.draw||requestAnimationFrame;\
 const frame=()=>new Promise(r=>{draw(r);later(r,50);});let y=scrollY;\
 for(let i=0;i<40;i++){await frame();if(scrollY===y)return;y=scrollY;}}";
 pub const SCROLL_ORIGIN: &str = "()=>({x:Math.floor(innerWidth*.52),y:Math.floor(innerHeight*.54)})";

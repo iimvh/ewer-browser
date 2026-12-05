@@ -137,7 +137,7 @@ async function main(args) {
   // The release is one folder named after its version.
   const top = entries[0]?.name.split('/')[0] ?? '';
   const version = /^zic-windows-x64-(\d+\.\d+\.\d+)$/.exec(top)?.[1];
-  if (!version || !entries.some(e => e.name === top + '/ewer-browser.exe')) throw Error(windows + ' is not a complete release.');
+  if (!version || !entries.some(e => e.name === top + '/zic.exe')) throw Error(windows + ' is not a complete release.');
   const downloads = {windows: ['zic-windows-x64.zip', zip]};
   report(Object.values(downloads).flatMap(([name, bytes]) => scan(name, bytes)));
 

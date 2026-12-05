@@ -692,58 +692,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ewer-browser"
-version = "0.3.3"
-dependencies = [
- "eframe",
- "embed-resource",
- "ewer-browser-engine",
- "ewer-cdp",
- "ewer-kernel",
- "ewer-servo-protocol",
- "getrandom 0.2.17",
- "hmac",
- "png",
- "pulldown-cmark",
- "raw-window-handle",
- "serde",
- "serde_json",
- "sha2",
- "toml",
- "windows",
-]
-
-[[package]]
-name = "ewer-browser-engine"
-version = "0.3.3"
-dependencies = [
- "ewer-cdp",
- "ewer-servo-protocol",
- "serde_json",
-]
-
-[[package]]
-name = "ewer-cdp"
-version = "0.3.3"
-dependencies = [
- "getrandom 0.2.17",
- "serde_json",
- "windows",
-]
-
-[[package]]
-name = "ewer-kernel"
-version = "0.3.3"
-
-[[package]]
-name = "ewer-servo-protocol"
-version = "0.3.3"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "fax"
 version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3595,6 +3543,58 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "zic"
+version = "0.3.3"
+dependencies = [
+ "eframe",
+ "embed-resource",
+ "getrandom 0.2.17",
+ "hmac",
+ "png",
+ "pulldown-cmark",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "sha2",
+ "toml",
+ "windows",
+ "zic-cdp",
+ "zic-engine",
+ "zic-kernel",
+ "zic-servo-protocol",
+]
+
+[[package]]
+name = "zic-cdp"
+version = "0.3.3"
+dependencies = [
+ "getrandom 0.2.17",
+ "serde_json",
+ "windows",
+]
+
+[[package]]
+name = "zic-engine"
+version = "0.3.3"
+dependencies = [
+ "serde_json",
+ "zic-cdp",
+ "zic-servo-protocol",
+]
+
+[[package]]
+name = "zic-kernel"
+version = "0.3.3"
+
+[[package]]
+name = "zic-servo-protocol"
+version = "0.3.3"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

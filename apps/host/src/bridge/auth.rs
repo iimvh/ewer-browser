@@ -13,12 +13,18 @@ use std::{
 /// Where the installation keeps its token and the chat's files.
 pub fn data_dir() -> Option<PathBuf> {
     let folder = |name: &str| env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
-    if cfg!(windows) {
-        Some(folder("LOCALAPPDATA")?.join("EwerBrowser"))
+    let (dir, earlier) = if cfg!(windows) {
+        let base = folder("LOCALAPPDATA")?;
+        (base.join("Zic"), base.join("EwerBrowser"))
     } else {
         let data = folder("XDG_DATA_HOME").or_else(|| Some(folder("HOME")?.join(".local").join("share")))?;
-        Some(data.join("ewer-browser"))
+        (data.join("zic"), data.join("ewer-browser"))
+    };
+    // The product had another name. Move its folder once, so the profile and chats carry over.
+    if !dir.exists() && earlier.is_dir() {
+        let _ = fs::rename(&earlier, &dir);
     }
+    Some(dir)
 }
 
 /// Create a folder only this user can enter. Windows folders inherit the installer's access list.
@@ -48,7 +54,7 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// The token for the application that serves agents. The first run makes one, which the agent
 /// clients this user starts then read from the same file.
 pub fn token_or_create() -> Result<String> {
-    if env::var_os("EWER_BROWSER_TOKEN").is_none() {
+    if env::var_os("ZIC_TOKEN").is_none() {
         let dir = data_dir().ok_or(if cfg!(windows) { "LOCALAPPDATA unavailable" } else { "HOME unavailable" })?;
         let path = dir.join("agent.token");
         if !path.exists() {
@@ -60,21 +66,21 @@ pub fn token_or_create() -> Result<String> {
 }
 
 pub fn token() -> Result<String> {
-    let key = match env::var("EWER_BROWSER_TOKEN") {
+    let key = match env::var("ZIC_TOKEN") {
         Ok(key) => key,
         Err(env::VarError::NotPresent) => {
             let path = data_dir()
                 .ok_or(if cfg!(windows) { "LOCALAPPDATA unavailable" } else { "HOME unavailable" })?
                 .join("agent.token");
             fs::read_to_string(path).map_err(|e| {
-                format!("Cannot read Ewer Browser installation token. Run the installer. {e}")
+                format!("Cannot read Zic installation token. Run the installer. {e}")
             })?
         }
         Err(error) => return Err(error.into()),
     };
     let key = key.trim_start_matches('\u{feff}').trim();
     if !(32..=256).contains(&key.len()) {
-        return Err("Invalid Ewer Browser token length".into());
+        return Err("Invalid Zic token length".into());
     }
     Ok(key.to_owned())
 }
@@ -104,7 +110,7 @@ fn get_hex<'a>(message: &'a Value, key: &str) -> Result<&'a str> {
 fn authenticator(key: &str, role: &[u8], client: &str, host: &str) -> Hmac<Sha256> {
     let mut mac =
         Hmac::<Sha256>::new_from_slice(key.as_bytes()).expect("HMAC accepts any key length");
-    mac.update(b"ewer-browser/v1/");
+    mac.update(b"zic/v1/");
     mac.update(role);
     mac.update(client.as_bytes());
     mac.update(host.as_bytes());

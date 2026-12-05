@@ -9,7 +9,7 @@ use crate::bridge::Chrome;
 use crate::bridge::auth;
 use crate::mcp::tools;
 use library::{Library, Secrets};
-use ewer_kernel::{Component, Context, Scope};
+use zic_kernel::{Component, Context, Scope};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -27,7 +27,7 @@ use std::{
 };
 
 const INSTRUCTIONS: &str = "You are an assistant in the side panel of the user's Chrome browser. \
-Do what the user asks by using the ewer-browser tools; the user watches every action live in their browser. \
+Do what the user asks by using the zic tools; the user watches every action live in their browser. \
 Each message starts with a [Browser] block listing the tabs you control. Tab handles stay valid for the whole chat, \
 so keep working in the same tabs across messages instead of opening new ones. The tab marked as the user's current tab is the one \
 they are looking at: act in it when the request is about that page or can be done there (searching a site that is already open, \
@@ -198,7 +198,7 @@ fn emit(chrome: &Chrome, chat: &str, turn_id: Option<&str>, event: Value) {
 }
 
 pub(crate) fn workspace() -> PathBuf {
-    auth::data_dir().unwrap_or_else(|| env::temp_dir().join("EwerBrowser")).join("chat")
+    auth::data_dir().unwrap_or_else(|| env::temp_dir().join("Zic")).join("chat")
 }
 
 const TURN_CONFIG: &str = "mcp-turn-";
@@ -323,7 +323,7 @@ impl Chats {
     /// Show the agent's question in the panel and wait for the user. The text returned is the
     /// tool's result.
     pub fn ask(&self, chat: &str, turn_id: Option<&str>, arguments: &serde_json::Map<String, Value>) -> Result<String, String> {
-        const ENDED: &str = "This Ewer Browser turn has ended.";
+        const ENDED: &str = "This Zic turn has ended.";
         let run = self.runs.lock().unwrap().get(chat).cloned()
             .filter(|run| run.turn_id.as_deref() == turn_id).ok_or(ENDED)?;
         let over = || run.stopped.load(Ordering::SeqCst) || run.ended.load(Ordering::SeqCst);
@@ -538,10 +538,10 @@ impl Chats {
         let mut command = adapter.command(&program, &turn);
         // Claude Code gives up on a tool after this long; a question waits for a person.
         command.env("MCP_TOOL_TIMEOUT", (ASK_WAIT + Duration::from_secs(60)).as_millis().to_string());
-        command.env("EWER_BROWSER_CHAT", chat).env_remove("EWER_BROWSER_TURN")
+        command.env("ZIC_CHAT", chat).env_remove("ZIC_TURN")
             .current_dir(directory.unwrap_or_else(workspace)).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         if let Some(id) = turn_id {
-            command.env("EWER_BROWSER_TURN", id);
+            command.env("ZIC_TURN", id);
         }
         agents::detach(&mut command);
         let mut process = run.child.lock().unwrap();

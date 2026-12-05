@@ -27,7 +27,7 @@ async function verifyText(value,submit) {
         else for (const range of ranges) selection.addRange(range);
       }
       await observed;
-      await new Promise(resolve=>(globalThis.__ewerWork?.later||setTimeout)(resolve,0));
+      await new Promise(resolve=>(globalThis.__zicWork?.later||setTimeout)(resolve,0));
       if (!this.isConnected || this.innerHTML!==markup) throw Error('The editable field changed during verification. Take another snapshot.');
       if (submit && this.getRootNode().activeElement!==this) throw Error('The field lost focus. The form was not submitted.');
     } finally {

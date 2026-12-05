@@ -148,7 +148,7 @@ async function main() {
     for (let rep = 0; rep < repetitions; rep++) {
       const order = [...selected.slice(rep % selected.length), ...selected.slice(0, rep % selected.length)];
       for (const variant of order) {
-        const directory = await mkdtemp(join(tmpdir(), 'ewer-records-'));
+        const directory = await mkdtemp(join(tmpdir(), 'zic-records-'));
         const extension = join(directory, 'extension');
         await cp(builds.spike.extension, extension, {recursive: true});
         await writeFile(join(extension, 'background', 'collect.js'), frozen[variant].collect);

@@ -1,4 +1,4 @@
-//! Servo through the ewer-servo process: JSON lines on its stdin and stdout. Servo has no DOM or
+//! Servo through the zic-servo process: JSON lines on its stdin and stdout. Servo has no DOM or
 //! accessibility protocol, so element work runs as script in the page through `servo_dom.js`.
 
 use crate::{
@@ -9,7 +9,7 @@ use crate::{
     scripts,
     tab::{check, sleep, Res, Tab, COMMAND_LIMIT},
 };
-use ewer_servo_protocol as protocol;
+use zic_servo_protocol as protocol;
 use protocol::{Envelope, Event, Output, Request, TabId};
 use serde_json::{json, Value};
 use std::{
@@ -190,7 +190,7 @@ pub struct ServoBackend {
 }
 
 impl ServoBackend {
-    /// Start ewer-servo at `exe` and wait until it is ready. With a `profile` folder, logins and
+    /// Start zic-servo at `exe` and wait until it is ready. With a `profile` folder, logins and
     /// site data are kept there between runs; without one nothing is kept.
     pub fn launch(exe: &Path, headless: bool, profile: Option<&Path>) -> Res<Arc<ServoBackend>> {
         Self::start(exe, headless, profile, None)
@@ -202,7 +202,7 @@ impl ServoBackend {
         Self::start(exe, false, profile, Some(parent))
     }
 
-    /// Hear every event ewer-servo sends, and the opening and closing of tabs the tools make.
+    /// Hear every event zic-servo sends, and the opening and closing of tabs the tools make.
     pub fn watch(&self, watcher: impl Fn(&Event) + Send + Sync + 'static) {
         self.client.watchers.lock().unwrap().push(Arc::new(watcher));
     }
@@ -292,7 +292,7 @@ impl ServoBackend {
         Ok(Arc::new(ServoBackend { client }))
     }
 
-    /// The process id of ewer-servo.
+    /// The process id of zic-servo.
     pub fn pid(&self) -> u32 {
         self.client.child.lock().unwrap().id()
     }
@@ -408,7 +408,7 @@ pub struct ServoDriver {
 
 /// A token each document gets on first sight. A page restored from the back-forward cache keeps
 /// its own, and `pushState` keeps the current one, as Chrome counts documents.
-const DOCUMENT_TOKEN: &str = "globalThis.__ewerDocument || (globalThis.__ewerDocument = performance.timeOrigin + ':' + Math.random())";
+const DOCUMENT_TOKEN: &str = "globalThis.__zicDocument || (globalThis.__zicDocument = performance.timeOrigin + ':' + Math.random())";
 
 /// Wraps a call so that its result, a thrown error or a promise comes back as JSON text: Servo
 /// returns plain values only and does not wait for promises.
@@ -416,7 +416,7 @@ fn wrapped(call: &str) -> String {
     format!(
         "(() => {{ try {{ const r = {call}; \
          if (r && typeof r.then === 'function') {{ \
-           const s = globalThis.__ewerAsync || (globalThis.__ewerAsync = {{n: 0}}); const k = ++s.n; s[k] = null; \
+           const s = globalThis.__zicAsync || (globalThis.__zicAsync = {{n: 0}}); const k = ++s.n; s[k] = null; \
            r.then(v => {{ s[k] = {{v: v === undefined ? null : v}}; }}, e => {{ s[k] = {{e: String(e && e.message || e)}}; }}); \
            return JSON.stringify({{wait: k}}); }} \
          return JSON.stringify({{v: r === undefined ? null : r}}); \
@@ -470,7 +470,7 @@ impl ServoDriver {
         let deadline = Instant::now() + COMMAND_LIMIT;
         // Most promises the tools wait on settle within a few ms, so ask at once and back off.
         let mut pause = 1;
-        let poll = format!("(() => {{ const s = globalThis.__ewerAsync, r = s && s[{key}]; if (r) delete s[{key}]; return JSON.stringify(r === undefined ? {{e: 'The page was replaced.'}} : r); }})()");
+        let poll = format!("(() => {{ const s = globalThis.__zicAsync, r = s && s[{key}]; if (r) delete s[{key}]; return JSON.stringify(r === undefined ? {{e: 'The page was replaced.'}} : r); }})()");
         while Instant::now() < deadline {
             let reply = self.request(Request::Evaluate { tab: self.id, script: poll.clone() })?;
             let outcome: Value = serde_json::from_str(reply.as_str().unwrap_or("null")).unwrap_or(Value::Null);
@@ -486,7 +486,7 @@ impl ServoDriver {
         Err(BUSY.into())
     }
 
-    /// `call` run after `servo_dom.js` has made sure `__ewer` belongs to this document.
+    /// `call` run after `servo_dom.js` has made sure `__zic` belongs to this document.
     fn with_dom(&self, call: &str) -> Res<Value> {
         // The work counter goes in with the first read of the page, before any action on it.
         self.run(format!("{}\n{}\n{}", scripts::PAGE_WORK, scripts::SERVO_DOM, wrapped(call)))
@@ -495,7 +495,7 @@ impl ServoDriver {
     fn node_call(&self, node: &str, function: &str, args: &[Value]) -> Res<Value> {
         let node: i64 = node.parse().map_err(|_| "No such element.".to_owned())?;
         self.with_dom(&format!(
-            "(() => {{ const el = __ewer.node({node}); if (!el) throw Error('The element is no longer on the page.'); return ({function}).apply(el, [{}]); }})()",
+            "(() => {{ const el = __zic.node({node}); if (!el) throw Error('The element is no longer on the page.'); return ({function}).apply(el, [{}]); }})()",
             arguments(args)
         ))
     }
@@ -523,7 +523,7 @@ impl Driver for ServoDriver {
 
     fn wait_idle(&self, elapsed: Duration, limit: Duration) -> Res<bool> {
         let call = format!(
-            "(() => {{ {}\n return globalThis.__ewerWork.wait({},{}); }})()",
+            "(() => {{ {}\n return globalThis.__zicWork.wait({},{}); }})()",
             scripts::PAGE_WORK,
             elapsed.as_millis(),
             limit.as_millis()
@@ -532,7 +532,7 @@ impl Driver for ServoDriver {
     }
 
     fn resolve(&self, node: i64) -> Res<String> {
-        let found = self.with_dom(&format!("__ewer.node({node}) !== null"))?;
+        let found = self.with_dom(&format!("__zic.node({node}) !== null"))?;
         if found == true {
             Ok(node.to_string())
         } else {
@@ -587,7 +587,7 @@ impl Driver for ServoDriver {
     }
 
     fn page_model(&self) -> Res<(Vec<Value>, Layout)> {
-        let text = self.with_dom("__ewer.tree()")?;
+        let text = self.with_dom("__zic.tree()")?;
         let report: Value = serde_json::from_str(text.as_str().unwrap_or("")).map_err(|_| "Reading the page failed.".to_owned())?;
         Ok(outline::from_page(&report))
     }

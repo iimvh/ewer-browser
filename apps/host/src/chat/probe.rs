@@ -73,7 +73,7 @@ impl Slot<'_> {
     fn spawn(&self, command: &mut Command) -> Result<(ChildStdin, ChildStdout, ChildStderr), &'static str> {
         // Spawn under the lock, so a shutdown cannot miss a process that is just starting.
         let mut state = self.pool.state.lock().unwrap();
-        if state.stopped { return Err("Ewer Browser is shutting down."); }
+        if state.stopped { return Err("Zic is shutting down."); }
         let mut child = command.spawn().map_err(|_| "Cannot start the server.")?;
         let pipes = (child.stdin.take().unwrap(), child.stdout.take().unwrap(), child.stderr.take().unwrap());
         state.running.insert(self.id, Arc::new(Tree::new(child)));
@@ -269,7 +269,7 @@ fn list_tools(server: &Server, slot: &Slot<'_>) -> Result<Vec<String>, &'static 
         .and_then(|path| std::path::absolute(path).ok())
         .ok_or("The command was not found.")?;
     let mut command = Command::new(program);
-    command.args(server.args()).current_dir(directory).env_remove("EWER_BROWSER_TOKEN")
+    command.args(server.args()).current_dir(directory).env_remove("ZIC_TOKEN")
         .envs(server.environment("env"))
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     agents::detach(&mut command);
@@ -300,7 +300,7 @@ fn list_tools(server: &Server, slot: &Slot<'_>) -> Result<Vec<String>, &'static 
         let _ = requests.send(message);
     };
     write(json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",
-        "capabilities":{},"clientInfo":{"name":"ewer-browser","version":env!("CARGO_PKG_VERSION")}}}));
+        "capabilities":{},"clientInfo":{"name":"zic","version":env!("CARGO_PKG_VERSION")}}}));
     response(&lines, 1, deadline)?;
     write(json!({"jsonrpc":"2.0","method":"notifications/initialized"}));
     let mut tools = Vec::new();

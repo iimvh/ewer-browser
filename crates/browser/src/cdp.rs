@@ -8,7 +8,7 @@ use crate::{
     scripts,
     tab::{check, sleep, Res, Tab, COMMAND_LIMIT, TOO_LARGE},
 };
-use ewer_cdp::{Browser, Event};
+use zic_cdp::{Browser, Event};
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
@@ -256,7 +256,7 @@ impl CdpDriver {
         let tree = self.command("Page.getFrameTree", json!({}))?;
         let created = self.command(
             "Page.createIsolatedWorld",
-            json!({"frameId":tree["frameTree"]["frame"]["id"],"worldName":"Ewer Browser"}),
+            json!({"frameId":tree["frameTree"]["frame"]["id"],"worldName":"Zic"}),
         )?;
         let context = created["executionContextId"].as_i64().ok_or("Chrome returned no execution context")?;
         let mut frames = self.frames.lock().unwrap();
@@ -430,7 +430,7 @@ impl Driver for CdpDriver {
     // first, for a page that loaded before this tab was attached.
     fn wait_idle(&self, elapsed: Duration, limit: Duration) -> Res<bool> {
         let expression =
-            format!("{}\nglobalThis.__ewerWork.wait({},{})", scripts::PAGE_WORK, elapsed.as_millis(), limit.as_millis());
+            format!("{}\nglobalThis.__zicWork.wait({},{})", scripts::PAGE_WORK, elapsed.as_millis(), limit.as_millis());
         let reply =
             self.command("Runtime.evaluate", json!({"expression":expression,"returnByValue":true,"awaitPromise":true}))?;
         Ok(unpack(&reply)?["idle"] == true)

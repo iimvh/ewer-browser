@@ -2,7 +2,7 @@ export function observeCollection(lock) {
   const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
   const ignored = 'nav,header,footer,aside,script,style,noscript,select,svg';
   const visible = node => node.getClientRects().length > 0;
-  const memory = globalThis.__ewerCollection ??= {document: crypto.randomUUID(), ids: new WeakMap(), active: new Map(), next: 0};
+  const memory = globalThis.__zicCollection ??= {document: crypto.randomUUID(), ids: new WeakMap(), active: new Map(), next: 0};
   memory.active.clear();
   const handle = node => {
     if (!node) return null;
@@ -157,7 +157,7 @@ export function observeCollection(lock) {
 }
 
 export async function advanceCollection(observation, kind, milliseconds) {
-  const memory = globalThis.__ewerCollection;
+  const memory = globalThis.__zicCollection;
   const root = memory?.active.get(observation.root), region = memory?.active.get(observation.region);
   const target = memory?.active.get(kind === 'more' ? observation.more : observation.scroll);
   if (!root || !region || kind !== 'wait' && !target) return {status: 'lost', milliseconds: 0};

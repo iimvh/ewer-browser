@@ -1,5 +1,5 @@
 //! Runs against a real Chrome. Skipped when none is installed.
-use ewer_cdp::{find_chrome, Browser};
+use zic_cdp::{find_chrome, Browser};
 use serde_json::json;
 use std::time::Duration;
 
@@ -9,7 +9,7 @@ fn opens_a_page_and_reads_its_title() {
         eprintln!("skipped: no Chrome found");
         return;
     };
-    let profile = std::env::temp_dir().join(format!("ewer-cdp-test-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-cdp-test-{}", std::process::id()));
     let browser = Browser::launch(&chrome, &profile, true).expect("launch");
     let limit = Duration::from_secs(10);
     let target = browser

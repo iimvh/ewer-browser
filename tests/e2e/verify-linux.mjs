@@ -17,10 +17,10 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from '../../tools/lib/test-chromium.mjs';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
-const root = await mkdtemp(join(tmpdir(), 'ewer-linux-'));
+const root = await mkdtemp(join(tmpdir(), 'zic-linux-'));
 const home = join(root, 'home'), bin = join(root, 'bin'), release = join(root, 'release');
 const project = join(home, 'work', 'storefront'), profile = join(home, '.config', 'chromium');
-const app = join(home, '.local', 'share', 'ewer-browser', 'app');
+const app = join(home, '.local', 'share', 'zic', 'app');
 for (const folder of [bin, release, join(project, '.cursor'), profile]) await mkdir(folder, {recursive: true});
 
 // Stands in for Cursor CLI's Agent Client Protocol server, and uses the browser tools through the
@@ -30,7 +30,7 @@ await writeFile(join(project, '.cursor', 'mcp.json'), JSON.stringify({mcpServers
 
 // Only what a desktop session would pass; the stand-ins are on PATH only while installing.
 const base = {HOME: home, LANG: 'C.UTF-8'};
-await cp(join(repo, 'target', 'debug', 'ewer-browser'), join(release, 'ewer-browser'));
+await cp(join(repo, 'target', 'debug', 'zic'), join(release, 'zic'));
 await cp(join(repo, 'README.md'), join(release, 'README.md'));
 for (const file of ['deployment.sh', 'install.sh', 'uninstall.sh']) await cp(join(repo, 'packaging', 'linux', file), join(release, file));
 await cp(join(repo, 'apps', 'extension', 'src'), join(release, 'extension'), {recursive: true});
@@ -42,7 +42,7 @@ const origin = 'http://127.0.0.1:' + site.address().port;
 const port = String(20000 + process.pid % 20000);
 const browser = spawn(chromium, ['--headless=new', '--window-size=1280,800', '--no-first-run', '--no-default-browser-check',
   '--remote-debugging-port=0', '--user-data-dir=' + profile, '--load-extension=' + join(app, 'extension'), 'about:blank'],
-  {stdio: 'ignore', env: {...base, PATH: '/usr/bin:/bin', EWER_BROWSER_PORT: port}});
+  {stdio: 'ignore', env: {...base, PATH: '/usr/bin:/bin', ZIC_PORT: port}});
 const pass = text => console.log('PASS', text);
 let socket;
 try {
@@ -122,7 +122,7 @@ try {
   assert.equal(readFileSync(join(project, 'starts'), 'utf8'), 'x', 'Cursor started more than once');
   assert.equal(await ui('document.querySelectorAll("#log .assistant table td").length'), 4);
   assert.equal(await ui('document.querySelector("#log .assistant h4").textContent'), 'Opened');
-  pass('two workspace turns on one agent: ACP -> ewer-browser MCP -> host -> extension -> new tabs, replies as Markdown');
+  pass('two workspace turns on one agent: ACP -> zic MCP -> host -> extension -> new tabs, replies as Markdown');
 
   await send('ask me');
   await until(() => ui('document.querySelectorAll(".question.pending .question-option").length === 2'), 'no question card');

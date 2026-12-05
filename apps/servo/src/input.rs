@@ -1,6 +1,6 @@
 //! Turning protocol requests and window events into Servo input events.
 
-use ewer_servo_protocol as wire;
+use zic_servo_protocol as wire;
 use servo::{
     Code, CompositionEvent, CompositionState, ImeEvent, InputEvent, Key, KeyState, KeyboardEvent,
     Location, Modifiers, MouseButton, MouseButtonAction, MouseButtonEvent, MouseMoveEvent, NamedKey,

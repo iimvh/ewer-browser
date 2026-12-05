@@ -1,4 +1,4 @@
-//! `ewer-servo`: Servo in a window with tabs, driven by the Ewer host over stdio.
+//! `zic-servo`: Servo in a window with tabs, driven by the Zic host over stdio.
 //!
 //! The main thread owns the event loop and every Servo object. A reader thread parses requests
 //! from standard input and hands them to the main thread through the event loop proxy, which also
@@ -12,7 +12,7 @@ mod input;
 mod profile;
 
 use browser::Browser;
-use ewer_servo_protocol::{Envelope, Event, Output, Reply};
+use zic_servo_protocol::{Envelope, Event, Output, Reply};
 use serde_json::Value;
 use std::{
     io::{BufRead, Write},
@@ -114,7 +114,7 @@ fn run_at_full_speed() {
         SetProcessInformation(GetCurrentProcess(), PROCESS_POWER_THROTTLING, &state, std::mem::size_of::<PowerThrottling>() as u32)
     };
     if done == 0 {
-        eprintln!("ewer-servo: could not opt out of power throttling");
+        eprintln!("zic-servo: could not opt out of power throttling");
     }
 }
 
@@ -132,14 +132,14 @@ fn main() {
     let headless = args.iter().any(|a| a == "--headless");
     // Where logins and site data live; without it nothing is kept between runs.
     let profile = args.iter().position(|a| a == "--profile").and_then(|i| args.get(i + 1)).map(std::path::PathBuf::from);
-    // The window handle of a program that shows this window inside its own, for example Ewer.
+    // The window handle of a program that shows this window inside its own, for example Zic.
     let parent = args.iter().position(|a| a == "--parent").and_then(|i| args.get(i + 1)).and_then(|h| h.parse::<isize>().ok());
     let event_loop = EventLoop::<UserEvent>::with_user_event().build().expect("event loop");
     let proxy = event_loop.create_proxy();
     read_requests(proxy.clone());
     let mut app = App { proxy, headless, profile, parent, browser: None };
     if let Err(e) = event_loop.run_app(&mut app) {
-        eprintln!("ewer-servo: {e}");
+        eprintln!("zic-servo: {e}");
         std::process::exit(1);
     }
 }
@@ -164,7 +164,7 @@ fn read_requests(proxy: EventLoopProxy<UserEvent>) {
                             return;
                         }
                     },
-                    None => eprintln!("ewer-servo: ignored a line that is not a request: {e}"),
+                    None => eprintln!("zic-servo: ignored a line that is not a request: {e}"),
                 },
             }
         }
@@ -189,7 +189,7 @@ impl ApplicationHandler<UserEvent> for App {
                     emit(Output::Event(Event::Ready { version: env!("CARGO_PKG_VERSION").into() }));
                 },
                 Err(e) => {
-                    eprintln!("ewer-servo: {e}");
+                    eprintln!("zic-servo: {e}");
                     event_loop.exit();
                 },
             }

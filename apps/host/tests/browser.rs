@@ -32,15 +32,15 @@ fn serve() -> u16 {
     port
 }
 
-fn ewer_servo() -> Option<std::path::PathBuf> {
-    let name = if cfg!(windows) { "ewer-servo.exe" } else { "ewer-servo" };
+fn zic_servo() -> Option<std::path::PathBuf> {
+    let name = if cfg!(windows) { "zic-servo.exe" } else { "zic-servo" };
     let built = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../servo/target/release").join(name);
-    std::env::var_os("EWER_SERVO").map(Into::into).or(built.is_file().then_some(built))
+    std::env::var_os("ZIC_SERVO").map(Into::into).or(built.is_file().then_some(built))
 }
 
 #[test]
 fn an_mcp_client_opens_reads_and_clicks_in_chrome() {
-    if ewer_cdp::find_chrome().is_none() {
+    if zic_cdp::find_chrome().is_none() {
         eprintln!("skipped: no Chrome found");
         return;
     }
@@ -49,8 +49,8 @@ fn an_mcp_client_opens_reads_and_clicks_in_chrome() {
 
 #[test]
 fn an_mcp_client_opens_reads_and_clicks_in_servo_and_the_profile_is_kept() {
-    if ewer_servo().is_none() {
-        eprintln!("skipped: ewer-servo is not built");
+    if zic_servo().is_none() {
+        eprintln!("skipped: zic-servo is not built");
         return;
     }
     drive("servo");
@@ -59,20 +59,20 @@ fn an_mcp_client_opens_reads_and_clicks_in_servo_and_the_profile_is_kept() {
 fn drive(backend: &str) {
     let site = serve();
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let data = std::env::temp_dir().join(format!("ewer-app-test-{}", std::process::id()));
+    let data = std::env::temp_dir().join(format!("zic-app-test-{}", std::process::id()));
     let envs = |command: &mut Command| {
         command
-            .env("EWER_BROWSER_TOKEN", KEY)
-            .env("EWER_BROWSER_PORT", port.to_string())
-            .env("EWER_BROWSER_HEADLESS", "1")
-            .env("EWER_BROWSER_BACKEND", backend)
+            .env("ZIC_TOKEN", KEY)
+            .env("ZIC_PORT", port.to_string())
+            .env("ZIC_HEADLESS", "1")
+            .env("ZIC_BACKEND", backend)
             .env("LOCALAPPDATA", &data)
             .env("XDG_DATA_HOME", &data)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
     };
-    let mut app = Command::new(env!("CARGO_BIN_EXE_ewer-browser"));
+    let mut app = Command::new(env!("CARGO_BIN_EXE_zic"));
     app.arg("ui");
     envs(&mut app);
     let mut app = Process(app.spawn().unwrap());
@@ -80,7 +80,7 @@ fn drive(backend: &str) {
     let mut ready = [0u8; 4];
     app.0.stdout.as_mut().unwrap().read_exact(&mut ready).unwrap();
 
-    let mut client = Command::new(env!("CARGO_BIN_EXE_ewer-browser"));
+    let mut client = Command::new(env!("CARGO_BIN_EXE_zic"));
     client.arg("mcp");
     envs(&mut client);
     let mut client = Process(client.spawn().unwrap());
@@ -107,7 +107,7 @@ fn drive(backend: &str) {
     assert!(ask(3, "list_tabs", json!({})).contains("Hello"));
     assert!(ask(4, "close_tab", json!({"tab":tab})).contains("Tab closed"));
     // The engine keeps its files in the profile folder inside the application's data folder.
-    let kept = data.join(if cfg!(windows) { "EwerBrowser" } else { "ewer-browser" }).join(if backend == "servo" { "servo" } else { "profile" });
+    let kept = data.join(if cfg!(windows) { "Zic" } else { "zic" }).join(if backend == "servo" { "servo" } else { "profile" });
     assert!(kept.is_dir(), "no profile folder at {}", kept.display());
     let _ = std::fs::remove_dir_all(&data);
 }
@@ -130,19 +130,19 @@ fn write_frame(output: &mut impl Write, message: &Value) {
 /// What the window does with its tab strip and address bar: open, switch, go to an address, close.
 #[test]
 fn the_window_opens_switches_navigates_and_closes_tabs() {
-    if ewer_servo().is_none() {
-        eprintln!("skipped: ewer-servo is not built");
+    if zic_servo().is_none() {
+        eprintln!("skipped: zic-servo is not built");
         return;
     }
     let site = serve();
     let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-    let data = std::env::temp_dir().join(format!("ewer-tabs-ui-{}", std::process::id()));
-    let mut app = Command::new(env!("CARGO_BIN_EXE_ewer-browser"));
+    let data = std::env::temp_dir().join(format!("zic-tabs-ui-{}", std::process::id()));
+    let mut app = Command::new(env!("CARGO_BIN_EXE_zic"));
     app.arg("ui")
-        .env("EWER_BROWSER_TOKEN", KEY)
-        .env("EWER_BROWSER_PORT", port.to_string())
-        .env("EWER_BROWSER_HEADLESS", "1")
-        .env("EWER_BROWSER_BACKEND", "servo")
+        .env("ZIC_TOKEN", KEY)
+        .env("ZIC_PORT", port.to_string())
+        .env("ZIC_HEADLESS", "1")
+        .env("ZIC_BACKEND", "servo")
         .env("LOCALAPPDATA", &data)
         .env("XDG_DATA_HOME", &data)
         .stdin(Stdio::piped())

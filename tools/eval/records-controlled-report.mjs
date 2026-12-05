@@ -43,7 +43,7 @@ export async function verifyControlled(e,base=new URL('./',import.meta.url)){
     assert.deepEqual(keys,[...f.studySpec.keys].sort(),'Every factorial cell includes every preregistered case');
   }
   verifyRows(e.manifest,e.rows);
-  const temp=await mkdtemp(join(tmpdir(),'ewer-source-oracles-'));
+  const temp=await mkdtemp(join(tmpdir(),'zic-source-oracles-'));
   try{
     const folder=join(temp,'tools','eval');await mkdir(folder,{recursive:true});await mkdir(join(temp,'tools','lib'));
     await copyFile(new URL('../lib/test-chromium.mjs',base),join(temp,'tools','lib','test-chromium.mjs'));

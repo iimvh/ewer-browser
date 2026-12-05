@@ -1,6 +1,6 @@
 //! Several steps in one call: one report at the end, and a stop where the next step would be unsafe.
-use ewer_browser_engine::engine::Engine;
-use ewer_cdp::{find_chrome, Browser};
+use zic_engine::engine::Engine;
+use zic_cdp::{find_chrome, Browser};
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -57,7 +57,7 @@ fn a_batch_runs_its_steps_and_reads_the_page_once() {
         return;
     };
     let port = serve();
-    let profile = std::env::temp_dir().join(format!("ewer-batch-test-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-batch-test-{}", std::process::id()));
     let browser = Browser::launch(&chrome, &profile, true).expect("launch");
     let engine = Engine::new(browser.clone()).expect("engine");
     let url = json!({"url":format!("http://127.0.0.1:{port}/")});

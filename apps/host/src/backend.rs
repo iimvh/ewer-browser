@@ -7,7 +7,7 @@ use crate::{
     chat::{self, library},
     client, listen, workspace, VERSION,
 };
-use ewer_kernel::Kernel;
+use zic_kernel::Kernel;
 use serde_json::{json, Value};
 use std::{
     sync::{

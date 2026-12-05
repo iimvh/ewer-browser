@@ -1,12 +1,12 @@
 function drawPointer(x, y, options) {
   const {pulse = false, caption = ''} = options || {};
   // The unwrapped timer where page_work.js counts the page's timers, so these are not counted.
-  const later = globalThis.__ewerWork?.later || setTimeout;
-  let state = globalThis.__ewerCursor;
+  const later = globalThis.__zicWork?.later || setTimeout;
+  let state = globalThis.__zicCursor;
   if (!state?.host.isConnected) {
     const host = document.createElement('div');
     host.setAttribute('aria-hidden', 'true');
-    host.setAttribute('data-ewer-browser-cursor', '');
+    host.setAttribute('data-zic-cursor', '');
     const rules = {
       all: 'initial', position: 'fixed', inset: '0', display: 'block', visibility: 'visible', opacity: '1',
       overflow: 'visible', 'pointer-events': 'none', 'z-index': '2147483647', contain: 'strict',
@@ -51,7 +51,7 @@ function drawPointer(x, y, options) {
     cursor.append(ripple, svg, tag);
     shadow.append(style, cursor);
     document.documentElement.append(host);
-    state = globalThis.__ewerCursor = {host, cursor, svg, ripple, tag, text};
+    state = globalThis.__zicCursor = {host, cursor, svg, ripple, tag, text};
   }
   clearTimeout(state.timeout);
   state.host.style.setProperty('visibility', 'visible', 'important');

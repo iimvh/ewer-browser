@@ -150,7 +150,7 @@ impl Drop for Host {
 
 impl Host {
     fn start(name: &str) -> Self {
-        let root = env::temp_dir().join(format!("ewer-cursor-{name}-{}", std::process::id()));
+        let root = env::temp_dir().join(format!("zic-cursor-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let bin = root.join("bin");
         fs::create_dir_all(&bin).unwrap();
@@ -166,10 +166,10 @@ impl Host {
             None => bin.into_os_string(),
         };
         let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
-        let mut process = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
+        let mut process = Command::new(env!("CARGO_BIN_EXE_zic"))
             .arg("ui")
-            .env("EWER_BROWSER_TOKEN", TOKEN)
-            .env("EWER_BROWSER_PORT", port.to_string())
+            .env("ZIC_TOKEN", TOKEN)
+            .env("ZIC_PORT", port.to_string())
             .env("PATH", path)
             .env("HOME", &root)
             .env("USERPROFILE", &root)
@@ -304,8 +304,8 @@ fn turns_share_one_server_and_keep_their_session() {
     assert_eq!(host.read("sessions.txt").lines().count(), 1);
     assert_eq!(host.read("acp.txt").matches("session/set_config_option").count(), 2);
     let opened = host.read("sessions.txt");
-    assert!(opened.contains(r#"{"name":"EWER_BROWSER_CHAT","value":"c1"}"#), "{opened}");
-    assert!(opened.contains("EWER_BROWSER_LIVE") && !opened.contains("EWER_BROWSER_TURN"), "{opened}");
+    assert!(opened.contains(r#"{"name":"ZIC_CHAT","value":"c1"}"#), "{opened}");
+    assert!(opened.contains("ZIC_LIVE") && !opened.contains("ZIC_TURN"), "{opened}");
     assert_eq!(host.read("starts.txt").trim(), "--force --sandbox disabled acp");
 
     host.chat("t2", "go on", json!({"workspace":workspace,"session":session,"model":"gpt-9","effort":"low"}));
@@ -351,12 +351,12 @@ fn questions_wait_for_an_answer_that_fits() {
 fn browser_tools_work_only_while_a_turn_runs_and_stop_ends_everything() {
     let mut host = Host::start("stop");
     let workspace = host.workspace();
-    let mut browser = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
+    let mut browser = Command::new(env!("CARGO_BIN_EXE_zic"))
         .arg("mcp")
-        .env("EWER_BROWSER_TOKEN", TOKEN)
-        .env("EWER_BROWSER_PORT", host.port.to_string())
-        .env("EWER_BROWSER_CHAT", "c1")
-        .env("EWER_BROWSER_LIVE", "1")
+        .env("ZIC_TOKEN", TOKEN)
+        .env("ZIC_PORT", host.port.to_string())
+        .env("ZIC_CHAT", "c1")
+        .env("ZIC_LIVE", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -444,10 +444,10 @@ fn the_ask_tool_waits_for_the_panel_and_is_only_offered_to_chats() {
     let mut host = Host::start("ask");
     let workspace = host.workspace();
     let client = |chat: Option<&str>| {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_ewer-browser"));
-        command.arg("mcp").env("EWER_BROWSER_TOKEN", TOKEN).env("EWER_BROWSER_PORT", host.port.to_string())
-            .env_remove("EWER_BROWSER_CHAT").env_remove("EWER_BROWSER_LIVE").stdin(Stdio::piped()).stdout(Stdio::piped());
-        if let Some(chat) = chat { command.env("EWER_BROWSER_CHAT", chat).env("EWER_BROWSER_LIVE", "1"); }
+        let mut command = Command::new(env!("CARGO_BIN_EXE_zic"));
+        command.arg("mcp").env("ZIC_TOKEN", TOKEN).env("ZIC_PORT", host.port.to_string())
+            .env_remove("ZIC_CHAT").env_remove("ZIC_LIVE").stdin(Stdio::piped()).stdout(Stdio::piped());
+        if let Some(chat) = chat { command.env("ZIC_CHAT", chat).env("ZIC_LIVE", "1"); }
         let mut process = command.spawn().unwrap();
         let input = process.stdin.take().unwrap();
         let replies = std::io::BufReader::new(process.stdout.take().unwrap()).lines();

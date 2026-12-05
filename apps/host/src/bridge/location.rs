@@ -16,7 +16,7 @@ fn pointer() -> Option<PathBuf> {
 
 /// Where the profile goes unless the user chooses another place.
 pub fn default() -> PathBuf {
-    auth::data_dir().unwrap_or_else(|| env::temp_dir().join("EwerBrowser"))
+    auth::data_dir().unwrap_or_else(|| env::temp_dir().join("Zic"))
 }
 
 /// The folder the user chose, if they have.
@@ -77,9 +77,9 @@ pub fn check(dir: &Path) -> Result<(), String> {
     if dir.parent().is_none() {
         return Err("Choose a folder, not a whole drive.".into());
     }
-    fs::create_dir_all(dir).map_err(|e| format!("Ewer cannot create {}: {e}", dir.display()))?;
-    let probe = dir.join(".ewer-write-test");
-    fs::write(&probe, b"ok").map_err(|e| format!("Ewer cannot write in {}: {e}", dir.display()))?;
+    fs::create_dir_all(dir).map_err(|e| format!("Zic cannot create {}: {e}", dir.display()))?;
+    let probe = dir.join(".zic-write-test");
+    fs::write(&probe, b"ok").map_err(|e| format!("Zic cannot write in {}: {e}", dir.display()))?;
     let _ = fs::remove_file(probe);
     Ok(())
 }
@@ -87,7 +87,7 @@ pub fn check(dir: &Path) -> Result<(), String> {
 /// Use `dir` for the profile from now on.
 pub fn choose(dir: &Path) -> Result<(), String> {
     check(dir)?;
-    let pointer = pointer().ok_or("Ewer has no data folder to remember the choice in.")?;
+    let pointer = pointer().ok_or("Zic has no data folder to remember the choice in.")?;
     if let Some(parent) = pointer.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -102,7 +102,7 @@ mod tests {
     use super::*;
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = env::temp_dir().join(format!("ewer-location-{name}-{}", std::process::id()));
+        let dir = env::temp_dir().join(format!("zic-location-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

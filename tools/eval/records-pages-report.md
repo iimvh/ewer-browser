@@ -4,7 +4,7 @@ The goal is to challenge collector improvements under the runner's fixed LLM tok
 
 ## Provenance and freeze
 
-This suite is synthetic and independently authored for this run. It is not a statistical sample of websites. Its author read the original `tools/eval/fixtures.mjs` for category and server contract context. The author did not read candidate collectors, new variants, or the main worktree's current implementation, and did not execute a collector. The author worked only in the detached `/tmp/ewer-records-fixtures` worktree at base `f7e364408dbd20db58eda655f63e21019ffefa3c`.
+This suite is synthetic and independently authored for this run. It is not a statistical sample of websites. Its author read the original `tools/eval/fixtures.mjs` for category and server contract context. The author did not read candidate collectors, new variants, or the main worktree's current implementation, and did not execute a collector. The author worked only in the detached `/tmp/zic-records-fixtures` worktree at base `f7e364408dbd20db58eda655f63e21019ffefa3c`.
 
 All content arrays were fixed before browser validation. The initial fixture source was hashed before exposure to the candidate runner. Browser validation passed without changing that source. A runner contract clarification then added filtered oracle fields from the unchanged numeric arrays. It changed no page content or rendering. The amended source and schema validation passed before final handoff. No collector output informed either version. Preserve this file's source hash with evaluation results and do not tune the suite after collector output.
 

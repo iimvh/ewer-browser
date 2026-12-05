@@ -12,10 +12,10 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {once} from 'node:events';
 import {chromium} from '../../tools/lib/test-chromium.mjs';
 
-const home = join(process.env.LOCALAPPDATA, 'EwerBrowser');
+const home = join(process.env.LOCALAPPDATA, 'Zic');
 const workspaceUi = process.argv.includes('--workspace-ui');
-const ext = process.env.EWER_BROWSER_TEST_EXTENSION || join(home, 'app', 'extension');
-const profile = await mkdtemp(join(tmpdir(), 'ewer-chat-'));
+const ext = process.env.ZIC_TEST_EXTENSION || join(home, 'app', 'extension');
+const profile = await mkdtemp(join(tmpdir(), 'zic-chat-'));
 const artifacts = resolve('target','verification');
 await mkdir(artifacts, {recursive:true});
 const {key} = JSON.parse(await readFile(join(ext,'manifest.json'),'utf8'));
@@ -25,7 +25,7 @@ const listener = createServer().listen(0,'127.0.0.1');
 await once(listener,'listening');
 const port = listener.address().port;
 await new Promise(r => listener.close(r));
-const env = {...process.env, EWER_BROWSER_PORT:String(port), EWER_BROWSER_TOKEN:randomBytes(32).toString('hex')};
+const env = {...process.env, ZIC_PORT:String(port), ZIC_TOKEN:randomBytes(32).toString('hex')};
 const browser = spawn(chromium, ['--headless=new','--window-size=1280,800','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',
   '--user-data-dir='+profile, '--load-extension='+ext, '--lang=en-US', 'about:blank'], {env,stdio:'ignore'});
 let socket, cdp;
@@ -147,7 +147,7 @@ try {
   await evaluate(again,'chrome.tabs.query({url:"https://docs.rs/*"}).then(([t])=>{windowId=t.windowId})');
   await pick('#agent','codex');
   const models=await until(async()=>{const m=await evaluate(again,'[...document.querySelectorAll("#model option")].map(o=>o.value)'); return m.some(x=>x.startsWith('gpt')) && m;},'Codex models not listed');
-  const model=process.env.EWER_BROWSER_TEST_CODEX_MODEL||models.find(m=>/astra/.test(m))||models[0];
+  const model=process.env.ZIC_TEST_CODEX_MODEL||models.find(m=>/astra/.test(m))||models[0];
   assert(models.includes(model), 'The requested Codex model is unavailable: '+model);
   await pick('#model',model);
   await until(async()=>(await pick('#effort','low'))==='low','low thinking not offered for '+model);

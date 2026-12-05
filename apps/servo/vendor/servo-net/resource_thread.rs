@@ -249,7 +249,7 @@ fn create_http_states(
     (Arc::new(http_state), Arc::new(private_http_state))
 }
 
-/// Ewer patch. Servo writes cookies, saved logins and HSTS only when it shuts down cleanly, so a
+/// Zic patch. Servo writes cookies, saved logins and HSTS only when it shuts down cleanly, so a
 /// crash or a kill loses a whole session of logins. This also writes each of them within a few
 /// seconds of a change, through a temporary file so a kill never leaves half a file.
 fn keep_site_state_saved(dir: PathBuf, state: Arc<HttpState>) {

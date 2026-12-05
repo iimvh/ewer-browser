@@ -1,8 +1,8 @@
 use crate::bridge::wire::Result;
-use ewer_browser_engine::actions::{BATCH_TOOLS, MAX_BATCH};
+use zic_engine::actions::{BATCH_TOOLS, MAX_BATCH};
 use serde_json::{json, Map, Value};
 
-pub const INSTRUCTIONS: &str = "Ewer Browser opens and controls its tabs in the background. \
+pub const INSTRUCTIONS: &str = "Zic opens and controls its tabs in the background. \
 list_tabs marks your current task tab as active; this is separate from the user's selected Chrome tab. \
 Workflow: open_tab returns a tab handle plus a snapshot of the loaded page. Each line of a snapshot is one element; \
 interactive elements start with a uid in brackets, for example `[e42] button \"Save\"`. Pass that uid to click, hover, fill or select_option. \
@@ -94,7 +94,7 @@ const TOOLS: &[Tool] = &[
     },
     Tool {
         name: "upload_file",
-        description: "Attach a local file to a file picker. Pass the uid of the button or file input that opens the picker and the absolute path of the file; the native dialog never appears. Only files under the directories in EWER_BROWSER_UPLOAD_ROOTS can be attached. Reports what changed.",
+        description: "Attach a local file to a file picker. Pass the uid of the button or file input that opens the picker and the absolute path of the file; the native dialog never appears. Only files under the directories in ZIC_UPLOAD_ROOTS can be attached. Reports what changed.",
         required: &["tab", "uid", "path"],
         optional: &[],
     },

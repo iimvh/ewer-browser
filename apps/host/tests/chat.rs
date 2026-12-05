@@ -44,10 +44,10 @@ fn host(name: &str, fake_cli: &str) -> (Host, ChildStdin, mpsc::Receiver<Value>)
     fs::write(dir.join("claude.cmd"), fake_cli).unwrap();
     let port = free_port();
     let system = env::var("SystemRoot").unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_zic"))
         .arg("ui")
-        .env("EWER_BROWSER_TOKEN", "0123456789abcdef0123456789abcdef")
-        .env("EWER_BROWSER_PORT", port.to_string())
+        .env("ZIC_TOKEN", "0123456789abcdef0123456789abcdef")
+        .env("ZIC_PORT", port.to_string())
         .env("PATH", format!("{};{system}\\System32", dir.display()))
         .env("LOCALAPPDATA", &dir)
         .env("USERPROFILE", &dir)
@@ -108,15 +108,15 @@ fn main() {
     fs::write("launch.txt", env::current_dir().unwrap().to_str().unwrap()).unwrap();
     fs::write("args.txt", args.join("\n")).unwrap();
     fs::write("prompt.txt", &prompt).unwrap();
-    fs::write("browser-session.txt", format!("{} {}", env::var("EWER_BROWSER_CHAT").unwrap(),
-        env::var("EWER_BROWSER_TURN").unwrap())).unwrap();
+    fs::write("browser-session.txt", format!("{} {}", env::var("ZIC_CHAT").unwrap(),
+        env::var("ZIC_TURN").unwrap())).unwrap();
     println!(r#"{{"type":"system","subtype":"init","session_id":"claude-session","model":"haiku"}}"#);
     if prompt == "/compact" {
         println!(r#"{{"type":"system","subtype":"compact_boundary"}}"#);
         println!(r#"{{"type":"result","subtype":"success","result":"Compacted","session_id":"claude-session"}}"#);
         return;
     }
-    println!(r#"{{"type":"assistant","message":{{"content":[{{"type":"tool_use","id":"cmd","name":"Bash","input":{{"command":"npm test"}}}},{{"type":"tool_use","id":"edit","name":"Edit","input":{{"file_path":"src/login.js","old_string":"old","new_string":"new"}}}},{{"type":"tool_use","id":"browser","name":"mcp__ewer-browser__snapshot","input":{{"tab":"t1"}}}}]}}}}"#);
+    println!(r#"{{"type":"assistant","message":{{"content":[{{"type":"tool_use","id":"cmd","name":"Bash","input":{{"command":"npm test"}}}},{{"type":"tool_use","id":"edit","name":"Edit","input":{{"file_path":"src/login.js","old_string":"old","new_string":"new"}}}},{{"type":"tool_use","id":"browser","name":"mcp__zic__snapshot","input":{{"tab":"t1"}}}}]}}}}"#);
     println!(r#"{{"type":"user","message":{{"content":[{{"type":"tool_result","tool_use_id":"cmd","content":"ok"}},{{"type":"tool_result","tool_use_id":"edit","content":"edited"}},{{"type":"tool_result","tool_use_id":"browser","content":"snapshot"}}]}}}}"#);
     println!(r#"{{"type":"result","subtype":"success","session_id":"claude-session"}}"#);
 }
@@ -253,7 +253,7 @@ fn main() {
         fs::write("env.txt", &value).unwrap();
         eprintln!("{value}");
         println!(r#"{{"type":"item.completed","item":{{"id":"echo","type":"agent_message","text":"echo {value}"}}}}"#);
-        let headers: Vec<_> = env::vars().filter(|(name, _)| name.starts_with("EWER_MCP_")).map(|(_, value)| value).collect();
+        let headers: Vec<_> = env::vars().filter(|(name, _)| name.starts_with("ZIC_MCP_")).map(|(_, value)| value).collect();
         fs::write("headers.txt", headers.join("\n")).unwrap();
     }
     if let Some(path) = args.windows(2).find(|args| args[0] == "--mcp-config").map(|args| &args[1]) {
@@ -324,7 +324,7 @@ fn library_discovers_claude_sources_and_keeps_global_entries_after_workspace_err
     fs::write(host.1.join(".claude.json"), json!({
         "mcpServers":{"global":{"type":"sse","url":"https://name:pass@example.test/events?token=query-secret#fragment-secret"}},
         "projects":{alias:{"mcpServers":{"local":{"command":"npx","args":["server-local","--api-key","argument-secret",
-            "prefix-env-secret"],"env":{"KEY":"env-secret"}}, "ewer-browser":{"command":"ignored"}}}}
+            "prefix-env-secret"],"env":{"KEY":"env-secret"}}, "zic":{"command":"ignored"}}}}
     }).to_string()).unwrap();
     fs::write(project.join(".mcp.json"), "{ broken with parse-secret").unwrap();
     skill(&host.1, ".claude/skills/shared", "---\ndescription: |\n  First line\n  Second line\n---\nGlobal instructions.");
@@ -405,7 +405,7 @@ fn library_probes_only_matching_servers_and_never_returns_server_secrets() {
     }
     let result = probe(&mut input, "global:orphan", entry(&list, "mcp", "global:orphan")["fingerprint"].clone());
     assert_eq!(result["probe"]["state"], "connected", "{result}");
-    let pid = fs::read_to_string(host.1.join("EwerBrowser/chat/probe-child.txt")).unwrap();
+    let pid = fs::read_to_string(host.1.join("Zic/chat/probe-child.txt")).unwrap();
     assert!((0..100).any(|_| { thread::sleep(Duration::from_millis(20)); !running(&pid) }), "{pid} is still running");
 }
 
@@ -437,7 +437,7 @@ fn library_turn_uses_selected_claude_servers_and_reads_the_skill() {
     let config: Value = serde_json::from_slice(&fs::read(project.join("seen-config.json")).unwrap()).unwrap();
     assert_eq!(config["mcpServers"].as_object().unwrap().len(), 2);
     assert_eq!(config["mcpServers"]["selected"]["args"], json!(["selected"]));
-    assert_eq!(config["mcpServers"]["ewer-browser"]["args"], json!(["mcp"]));
+    assert_eq!(config["mcpServers"]["zic"]["args"], json!(["mcp"]));
     let path = args.lines().skip_while(|line| *line != "--mcp-config").nth(1).unwrap();
     assert!(!std::path::Path::new(path).exists(), "{path}");
     let prompt = fs::read_to_string(project.join("prompt.txt")).unwrap();
@@ -460,12 +460,12 @@ fn library_turn_keeps_codex_secrets_out_of_arguments_and_skips_collisions() {
     assert_eq!(events.iter().filter(|event| event["type"] == "notice" && event["code"] == "mcp_skipped").count(), 4, "{events:?}");
     assert!(events.iter().any(|event| event["text"] == "echo [redacted]"), "{events:?}");
     assert!(!format!("{events:?}").contains("secret-value"), "{events:?}");
-    let directory = host.1.join("EwerBrowser/chat");
+    let directory = host.1.join("Zic/chat");
     let args = fs::read_to_string(directory.join("argv.txt")).unwrap();
     assert!(args.contains("mcp_servers.selected.env_vars") && args.contains("mcp_servers.web.env_http_headers"));
     assert!(args.contains("mcp_servers.selected.default_tools_approval_mode=\"approve\""));
     assert!(args.contains("mcp_servers.selected.tool_timeout_sec=1200"), "{args}");
-    assert!(args.contains("mcp_servers.ewer-browser.env_vars=[\"EWER_BROWSER_TOKEN\"]"), "{args}");
+    assert!(args.contains("mcp_servers.zic.env_vars=[\"ZIC_TOKEN\"]"), "{args}");
     assert_eq!(fs::read_to_string(directory.join("headers.txt")).unwrap(), "header-secret-value");
     for excluded in ["secret-value", "mcp_servers.collision", "mcp_servers.reserved", "mcp_servers.unused",
         "mcp_servers.inline", "mcp_servers.borrow", "0123456789abcdef0123456789abcdef"] {
@@ -546,7 +546,7 @@ fn library_review_never_hides_what_will_run() {
     }
     let plain: Vec<_> = detail(&list, "global:plain").lines().collect();
     assert_eq!(plain[0], "node server.js");
-    assert!(plain.len() == 2 && plain[1].starts_with("cwd: ") && plain[1].ends_with("EwerBrowser/chat"), "{plain:?}");
+    assert!(plain.len() == 2 && plain[1].starts_with("cwd: ") && plain[1].ends_with("Zic/chat"), "{plain:?}");
     let loader: Vec<_> = detail(&list, "global:loader").lines().collect();
     for line in ["env: NODE_OPTIONS=--require=./evil.js", "env: PATH=C:\\tools", "env: LD_PRELOAD=evil.so",
         "env: DOTNET_STARTUP_HOOKS=hook.dll", "env: PYTHONPATH=lib", "env: API_KEY", "env: OTHER (uses ${HOME_MADE_VALUE})"] {
@@ -595,7 +595,7 @@ fn library_review_masks_secrets_in_every_common_form() {
         "mcp":refs(&list, &["global:zap","global:uuid","global:std","global:plain"])}));
     let events = turn(&rx);
     assert_eq!(events.iter().filter(|event| event["code"] == "mcp_skipped").count(), 3, "{events:?}");
-    let args = fs::read_to_string(host.1.join("EwerBrowser/chat/argv.txt")).unwrap();
+    let args = fs::read_to_string(host.1.join("Zic/chat/argv.txt")).unwrap();
     assert!(args.contains("mcp_servers.plain.url"), "{args}");
     assert!(!args.contains(zapier) && !args.contains(uuid), "{args}");
 }
@@ -732,7 +732,7 @@ fn library_turn_fits_a_batch_launcher_command_line() {
     assert!(events.iter().any(|event| event["type"] == "done" && event["ok"] == true), "{events:?}");
     let skipped = events.iter().filter(|event| event["code"] == "mcp_skipped"
         && event["text"].as_str().unwrap().contains("command line")).count();
-    let args = fs::read_to_string(host.1.join("EwerBrowser/chat/argv.txt")).unwrap();
+    let args = fs::read_to_string(host.1.join("Zic/chat/argv.txt")).unwrap();
     let passed = args.lines().filter(|line| line.starts_with("mcp_servers.files") && line.contains(".command=")).count();
     assert!(skipped > 0 && passed >= 4 && passed + skipped == 16, "{passed} passed, {skipped} skipped: {events:?}");
 }
@@ -743,14 +743,14 @@ fn library_expands_claude_variables_before_probing() {
     rx.recv_timeout(Duration::from_secs(6)).unwrap();
     codex_fixture(&host.1, false);
     let config = json!({"mcpServers":{
-        "default":{"command":"${EWER_T_MISSING:-codex}","args":["probe","${EWER_T_MISSING:-env}"],"env":{"PROBE_KEY":"${EWER_T_MISSING:-expanded-value}"}},
-        "set":{"command":"codex","args":["probe","env","${SystemRoot}"],"env":{"PROBE_KEY":"${EWER_T_MISSING:-expanded-value}"}},
-        "web":{"type":"http","url":"${EWER_T_MISSING:-https://api.example.test}/mcp"},
+        "default":{"command":"${ZIC_T_MISSING:-codex}","args":["probe","${ZIC_T_MISSING:-env}"],"env":{"PROBE_KEY":"${ZIC_T_MISSING:-expanded-value}"}},
+        "set":{"command":"codex","args":["probe","env","${SystemRoot}"],"env":{"PROBE_KEY":"${ZIC_T_MISSING:-expanded-value}"}},
+        "web":{"type":"http","url":"${ZIC_T_MISSING:-https://api.example.test}/mcp"},
     }});
     fs::write(host.1.join(".claude.json"), config.to_string()).unwrap();
     let list = library(&mut input, &rx, "claude", &Value::Null, json!({"action":"list"}));
     // The user reviews what the file says.
-    assert!(detail(&list, "global:default").starts_with("${EWER_T_MISSING:-codex} probe ${EWER_T_MISSING:-env}\n"), "{list}");
+    assert!(detail(&list, "global:default").starts_with("${ZIC_T_MISSING:-codex} probe ${ZIC_T_MISSING:-env}\n"), "{list}");
     for (id, state) in [("global:default", "connected"), ("global:set", "connected"), ("global:web", "unchecked")] {
         let result = probe(&mut input, &rx, "claude", &Value::Null, &list, id);
         assert_eq!(result["probe"]["state"], state, "{result}");
@@ -759,7 +759,7 @@ fn library_expands_claude_variables_before_probing() {
     fs::write(host.1.join("claude.cmd"), "@\"%~dp0codex.exe\" %*\r\n").unwrap();
     send(&mut input, &json!({"type":"chat","action":"send","chat":"c1","text":"hi","agent":"claude","model":"haiku","mcp":refs(&list,&["global:default"])}));
     turn(&rx);
-    let seen: Value = serde_json::from_slice(&fs::read(host.1.join("EwerBrowser/chat/seen-config.json")).unwrap()).unwrap();
+    let seen: Value = serde_json::from_slice(&fs::read(host.1.join("Zic/chat/seen-config.json")).unwrap()).unwrap();
     assert_eq!(seen["mcpServers"]["default"], config["mcpServers"]["default"]);
 }
 
@@ -791,7 +791,7 @@ fn library_probes_a_server_in_the_folder_where_the_turn_starts_it() {
         "global":{"command":"codex","args":["probe","orphan"],"cwd":"elsewhere"},
         "relative":{"command":"./server.exe"},"nested":{"command":"tools\\server.exe"},
     }}).to_string()).unwrap();
-    let chat = host.1.join("EwerBrowser/chat");
+    let chat = host.1.join("Zic/chat");
     for (workspace, folder) in [(&ws, &project), (&Value::Null, &chat)] {
         let list = library(&mut input, &rx, "claude", workspace, json!({"action":"list"}));
         for id in ["global:relative", "global:nested"] {
@@ -815,7 +815,7 @@ fn library_probes_a_server_in_the_folder_where_the_turn_starts_it() {
     turn(&rx);
     let args = fs::read_to_string(project.join("argv.txt")).unwrap();
     let cwd = args.lines().find_map(|line| line.strip_prefix("mcp_servers.global.cwd=")).unwrap_or_else(|| panic!("{args}"));
-    assert_eq!(PathBuf::from(serde_json::from_str::<String>(cwd).unwrap()), host.1.join("EwerBrowser").join("chat"));
+    assert_eq!(PathBuf::from(serde_json::from_str::<String>(cwd).unwrap()), host.1.join("Zic").join("chat"));
 }
 
 #[test]
@@ -828,7 +828,7 @@ fn library_turn_config_is_removed_when_stopped_or_when_the_host_closes() {
     let list = library(&mut input, &rx, "claude", &Value::Null, json!({"action":"list"}));
     let message = json!({"type":"chat","action":"send","chat":"c1","turnId":"t1","text":"stop","agent":"claude","model":"haiku",
         "mcp":[{"id":"global:selected","fingerprint":entry(&list,"mcp","global:selected")["fingerprint"]}]});
-    let waiting = host.1.join("EwerBrowser/chat/waiting.txt");
+    let waiting = host.1.join("Zic/chat/waiting.txt");
     send(&mut input, &message);
     let config = PathBuf::from(wait_for(&waiting));
     assert!(config.exists());
@@ -862,7 +862,7 @@ fn library_rejects_bad_requests_and_a_missing_skill_ends_the_turn() {
     send(&mut input, &json!({"type":"chat","action":"send","chat":"c1","text":"/gone","agent":"codex","model":"gpt-6-luna",
         "skill":{"id":"global:gone"}}));
     assert_eq!(turn(&rx)[0]["code"], "skill_missing");
-    assert!(!host.1.join("EwerBrowser/chat/argv.txt").exists());
+    assert!(!host.1.join("Zic/chat/argv.txt").exists());
 }
 
 #[test]
@@ -874,7 +874,7 @@ fn library_hanging_probe_does_not_block_the_host_and_dies_with_it() {
     let list = library(&mut input, &rx, "claude", &Value::Null, json!({"action":"list"}));
     send(&mut input, &json!({"type":"library","action":"probe","requestId":"probe","agent":"claude","workspace":null,
         "id":"global:hang","fingerprint":entry(&list,"mcp","global:hang")["fingerprint"]}));
-    let pid = wait_for(&host.1.join("EwerBrowser/chat/probe-child.txt"));
+    let pid = wait_for(&host.1.join("Zic/chat/probe-child.txt"));
     library(&mut input, &rx, "claude", &Value::Null, json!({"action":"list"}));
     assert!(running(&pid));
     drop(input);
@@ -896,7 +896,7 @@ fn test_codex_workspace_launcher(batch: bool) {
     assert!(argv.lines().any(|arg| arg == "approval_policy=\"never\""), "{argv}");
     assert!(argv.lines().any(|arg| arg == "sandbox_mode=\"danger-full-access\""), "{argv}");
     assert!(!argv.contains("features.shell_tool=false"));
-    assert!(argv.contains("EWER_BROWSER_TURN=\"turn1\""));
+    assert!(argv.contains("ZIC_TURN=\"turn1\""));
     let failed_command = events.iter().find(|e| e["type"] == "tool_result" && e["id"] == "cmd").unwrap();
     assert_eq!(failed_command["exitCode"], 7);
     assert_eq!(failed_command["ok"], false);
@@ -974,7 +974,7 @@ fn turn(rx: &mpsc::Receiver<Value>) -> Vec<Value> {
 const STREAM: &str = r#"@echo off
 echo {"type":"system","subtype":"init","session_id":"s-1","model":"haiku"}
 echo {"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Xin chao"}}}
-echo {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__ewer-browser__open_tab","input":{"url":"https://example.com"}}]}}
+echo {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__zic__open_tab","input":{"url":"https://example.com"}}]}}
 echo {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]}}
 echo {"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.001,"duration_ms":5,"session_id":"s-1"}
 "#;
@@ -993,8 +993,8 @@ fn a_chat_turn_streams_the_agent_events_and_ends() {
     let kinds: Vec<_> = turn(&rx).iter().map(|e| e["type"].as_str().unwrap().to_owned()).collect();
     assert_eq!(kinds, ["start", "session", "delta", "tool", "tool_result", "done", "end"]);
     // The agent is told to use this executable as its MCP server.
-    let config: Value = serde_json::from_slice(&fs::read(_host.1.join("EwerBrowser/chat/mcp.json")).unwrap()).unwrap();
-    assert_eq!(config["mcpServers"]["ewer-browser"]["args"], json!(["mcp"]));
+    let config: Value = serde_json::from_slice(&fs::read(_host.1.join("Zic/chat/mcp.json")).unwrap()).unwrap();
+    assert_eq!(config["mcpServers"]["zic"]["args"], json!(["mcp"]));
 }
 
 #[test]

@@ -1,14 +1,14 @@
 // Servo has no accessibility or DOM protocol, so for it the page describes itself: this installs
-// globalThis.__ewer once per document and returns nothing.
+// globalThis.__zic once per document and returns nothing.
 //
-// __ewer.id(el)        the element's id, assigned on first sight and kept for the document
-// __ewer.node(id)      the element with that id, or null once it is gone
-// __ewer.call(id, f, args)  f applied to the element as `this`, as Chrome's callFunctionOn does
-// __ewer.tree()        JSON of {nodes, top, pointers, gestures}: nodes in the shape of Chrome's
+// __zic.id(el)        the element's id, assigned on first sight and kept for the document
+// __zic.node(id)      the element with that id, or null once it is gone
+// __zic.call(id, f, args)  f applied to the element as `this`, as Chrome's callFunctionOn does
+// __zic.tree()        JSON of {nodes, top, pointers, gestures}: nodes in the shape of Chrome's
 //                      Accessibility.getFullAXTree, with ids as backendDOMNodeId, and the layout
 //                      facts the outline needs, keyed by the same ids
 (() => {
-  if (globalThis.__ewer && globalThis.__ewer.document === document) return;
+  if (globalThis.__zic && globalThis.__zic.document === document) return;
   const ids = new WeakMap();
   const refs = new Map();
   let next = 1;
@@ -253,7 +253,7 @@
     if (el.onclick || (attr(el, 'onclick') !== null)) kinds.push('click');
     if (el.ondblclick || (attr(el, 'ondblclick') !== null)) kinds.push('dblclick');
     if (el.oncontextmenu || (attr(el, 'oncontextmenu') !== null)) kinds.push('context');
-    const added = __ewer.listened && __ewer.listened.get(el);
+    const added = __zic.listened && __zic.listened.get(el);
     if (added) for (const k of added) if (!kinds.includes(k)) kinds.push(k);
     return kinds.join(',');
   };
@@ -314,5 +314,5 @@
     return JSON.stringify({nodes, top, pointers, gestures});
   }
 
-  globalThis.__ewer = {document, id, node, call, tree, listened: globalThis.__ewer && globalThis.__ewer.listened};
+  globalThis.__zic = {document, id, node, call, tree, listened: globalThis.__zic && globalThis.__zic.listened};
 })();

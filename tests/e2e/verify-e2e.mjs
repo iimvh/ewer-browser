@@ -28,12 +28,12 @@ const artifacts = resolve(repo, 'target', 'verification');
 
 execFileSync('cargo', ['+' + toolchain, 'build', '--offline', '--target', triple], {cwd: repo, stdio: 'inherit'});
 await mkdir(artifacts, {recursive: true});
-const root = await realpath(await mkdtemp(join(tmpdir(), 'ewer-e2e-')));
+const root = await realpath(await mkdtemp(join(tmpdir(), 'zic-e2e-')));
 const needle = basename(root);
 const at = (...parts) => join(root, ...parts);
 const extension = at('extension'), profile = at('profile'), records = at('records'), workspace = at('work space');
 const claudeHome = at('claude'), codexHome = at('codex'), home = at('home'), local = at('local');
-const turnDir = join(local, 'EwerBrowser', 'chat');
+const turnDir = join(local, 'Zic', 'chat');
 const node = process.execPath;
 
 // ---------------------------------------------------------------- fake CLIs and MCP server
@@ -51,7 +51,7 @@ let prompt = '';
 for await (const chunk of process.stdin.setEncoding('utf8')) prompt += chunk;
 const value = flag => { const i = args.indexOf(flag); return i < 0 ? null : args[i + 1]; };
 const record = {agent, args, cwd: process.cwd(), prompt, pids: [process.pid], servers: {},
-  chat: process.env.EWER_BROWSER_CHAT, turn: process.env.EWER_BROWSER_TURN};
+  chat: process.env.ZIC_CHAT, turn: process.env.ZIC_TURN};
 const file = join(root, 'records', 'turn-' + Date.now() + '-' + process.pid + '.json');
 const save = () => { writeFileSync(file + '.tmp', JSON.stringify(record, null, 1)); renameSync(file + '.tmp', file); };
 const emit = event => process.stdout.write(JSON.stringify(event) + '\n');
@@ -70,7 +70,7 @@ if (agent === 'claude') {
   }
 } else {
   record.session = args.includes('resume') ? args.at(-2) : null;
-  record.environment = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(EWER_MCP_|CX_|WSCX_)/.test(k)));
+  record.environment = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(ZIC_MCP_|CX_|WSCX_)/.test(k)));
   for (let i = 0; i < args.length; i++) {
     if (args[i] !== '-c') continue;
     const pair = args[++i], cut = pair.indexOf('='), key = pair.slice(0, cut), raw = pair.slice(cut + 1);
@@ -123,9 +123,9 @@ for (const [name, def] of Object.entries(definitions)) {
 let steps = 0;
 async function browser(name, input) {
   const id = 'step-' + (++steps);
-  if (agent === 'claude') emit({type: 'assistant', message: {content: [{type: 'tool_use', id, name: 'mcp__ewer-browser__' + name, input}]}});
+  if (agent === 'claude') emit({type: 'assistant', message: {content: [{type: 'tool_use', id, name: 'mcp__zic__' + name, input}]}});
   else emit({type: 'item.started', item: {id, type: 'mcp_tool_call', tool: name, arguments: input}});
-  const result = await clients['ewer-browser'].request('tools/call', {name, arguments: input});
+  const result = await clients['zic'].request('tools/call', {name, arguments: input});
   if (agent === 'claude') emit({type: 'user', message: {content: [{type: 'tool_result', tool_use_id: id, content: result.content, is_error: !!result.isError}]}});
   else emit({type: 'item.completed', item: {id, type: 'mcp_tool_call', tool: name, status: 'completed', result, error: null}});
   const text = result.content?.map(c => c.text ?? '').join('\n') ?? '';
@@ -230,7 +230,7 @@ fn main() {
 execFileSync('rustc', ['+' + toolchain, '--target', triple, at('fake', 'launcher.rs'), '-o', at('bin', 'claude.exe')],
   {env: {...process.env, E2E_NODE: node}, stdio: 'inherit'});
 await copyFile(at('bin', 'claude.exe'), at('bin', 'codex.exe'));
-await copyFile(join(repo, 'target', triple, 'debug', 'ewer-browser.exe'), at('app', 'ewer-browser.exe'));
+await copyFile(join(repo, 'target', triple, 'debug', 'zic.exe'), at('app', 'zic.exe'));
 
 const mcp = at('fake', 'mcp.mjs');
 const stdio = (name, mode = 'ok', more = {}) => ({command: node, args: [mcp, mode, name], ...more});
@@ -285,17 +285,17 @@ async function freePort() {
 const token = randomBytes(32).toString('hex');
 const hostEnv = {USERPROFILE: home, LOCALAPPDATA: local, APPDATA: at('roaming'), CLAUDE_CONFIG_DIR: claudeHome, CODEX_HOME: codexHome,
   PATH: at('bin') + ';' + process.env.SystemRoot + '\\System32;' + process.env.SystemRoot,
-  EWER_BROWSER_PORT: String(await freePort()), EWER_BROWSER_TOKEN: token};
+  ZIC_PORT: String(await freePort()), ZIC_TOKEN: token};
 await put(at('host.cmd'), ['@echo off', ...Object.entries(hostEnv).map(([k, v]) => 'set "' + k + '=' + v + '"'),
-  '"' + at('app', 'ewer-browser.exe') + '" %*', ''].join('\r\n'));
-await put(at(HOST + '.json'), {name: HOST, description: 'Ewer Browser end-to-end test host', type: 'stdio',
+  '"' + at('app', 'zic.exe') + '" %*', ''].join('\r\n'));
+await put(at(HOST + '.json'), {name: HOST, description: 'Zic end-to-end test host', type: 'stdio',
   path: at('host.cmd'), allowed_origins: [base]});
 
 // The identity the saved workspace needs comes from the host itself, as the folder picker's would.
 async function validateWorkspace() {
-  const env = {...process.env, ...hostEnv, EWER_BROWSER_PORT: String(await freePort())};
+  const env = {...process.env, ...hostEnv, ZIC_PORT: String(await freePort())};
   delete env.Path;
-  const child = spawn(at('app', 'ewer-browser.exe'), ['native'], {env, stdio: ['pipe', 'pipe', 'ignore']});
+  const child = spawn(at('app', 'zic.exe'), ['native'], {env, stdio: ['pipe', 'pipe', 'ignore']});
   let buffer = Buffer.alloc(0);
   const reply = new Promise((done, fail) => {
     setTimeout(() => fail(Error('no validate reply')), 10000).unref();
@@ -331,7 +331,7 @@ function processes() {
     .map(line => { const [pid, name, command] = line.split('\t'); return {pid: +pid, name, command}; });
 }
 const spawned = () => processes().filter(p => p.name !== 'chrome.exe');
-const isHost = p => p.command?.includes('host.cmd') || /ewer-browser\.exe/i.test(p.name) && !/ mcp$/.test(p.command.trim())
+const isHost = p => p.command?.includes('host.cmd') || /zic\.exe/i.test(p.name) && !/ mcp$/.test(p.command.trim())
   || p.name === 'conhost.exe';
 const reg = (...args) => {
   try { return execFileSync('reg.exe', args, {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}); } catch { return null; }
@@ -546,7 +546,7 @@ try {
   const directory = await validateWorkspace();
   const existing = reg('query', registryKey);
   // A key left by a killed run of this script points into a temp folder; anything else is not ours.
-  assert(existing === null || existing.includes('\\ewer-e2e-'), registryKey + ' already exists and is not from this script');
+  assert(existing === null || existing.includes('\\zic-e2e-'), registryKey + ' already exists and is not from this script');
   if (existing !== null) reg('delete', registryKey, '/f');
   parentExisted = reg('query', registryParent) !== null;
   registryBefore = reg('query', registryParent, '/s');
@@ -561,7 +561,7 @@ try {
   await once(server, 'listening');
   const page = 'http://127.0.0.1:' + server.address().port + '/shop';
 
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(EWER_|CLAUDE|CODEX|OPENAI|ANTHROPIC)/i.test(k)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ZIC_|CLAUDE|CODEX|OPENAI|ANTHROPIC)/i.test(k)));
   browser = spawn(chromium, ['--headless=new', '--window-size=1280,800', '--no-first-run', '--no-default-browser-check',
     '--remote-debugging-port=0', '--user-data-dir=' + profile, '--load-extension=' + extension, '--lang=en-US',
     '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-pings',
@@ -589,11 +589,11 @@ try {
   const popupText = () => evaluate(popup.session, 'document.body.innerText');
   assert.match(await popupText(), /Not connected[\s\S]*Connect this profile/i);
   await screenshot('01-popup-offline', popup.session);
-  assert.equal(processes().filter(p => /ewer-browser/i.test(p.name)).length, 0);
+  assert.equal(processes().filter(p => /zic/i.test(p.name)).length, 0);
   await click(popup.session, '#toggle');
   await until(async () => await evaluate(popup.session, 'document.querySelector("#status").textContent==="Connected"'),
     async () => 'popup did not connect: ' + await popupText());
-  assert.equal(processes().filter(p => p.name === 'ewer-browser.exe').length, 1, 'exactly one host runs');
+  assert.equal(processes().filter(p => p.name === 'zic.exe').length, 1, 'exactly one host runs');
   await screenshot('02-popup-connected', popup.session);
   pass('popup connects the profile to the real native host');
 
@@ -614,10 +614,10 @@ try {
 
   // -------------------------------------------------------------- a browser turn
   const browse = await ask('e2e:browse click Greet');
-  assert.deepEqual(servers(browse), ['ewer-browser']);
+  assert.deepEqual(servers(browse), ['zic']);
   assert(browse.args.includes('--strict-mcp-config'));
   assert.equal(flag(browse, '--tools'), '');
-  assert(flag(browse, '--allowedTools').split(',').every(t => t.startsWith('mcp__ewer-browser__')));
+  assert(flag(browse, '--allowedTools').split(',').every(t => t.startsWith('mcp__zic__')));
   assert.match(browse.prompt, /\[Browser\][\s\S]*current tab[\s\S]*\[User\]\ne2e:browse/);
   assert(browse.browser?.every(step => !step.error), JSON.stringify(browse.browser));
   assert.equal(await evaluate(userTab, 'document.title'), 'Greeted', 'the browser tool did not act on the user page');
@@ -626,7 +626,7 @@ try {
   assert.match(await textOf('.steps-list'), /Read page[\s\S]*Click[\s\S]*Greet/);
   await screenshot('04-panel-turn');
   assert.deepEqual(spawned().filter(p => !isHost(p)), [], 'processes left after a turn');
-  pass('browser turn: CLI -> ewer-browser MCP -> host -> extension -> page, rendered in the panel');
+  pass('browser turn: CLI -> zic MCP -> host -> extension -> page, rendered in the panel');
 
   // -------------------------------------------------------------- MCP servers
   await openSheet('mcp');
@@ -645,7 +645,7 @@ try {
   assert.match(await textOf(card('global:fixture') + ' .server-tools'), /fixture_search\s+fixture_read\s+\[redacted\]/);
   assert.equal(mcpRuns('fixture').length, 1);
   assert.equal(mcpRuns('fixture')[0].env.FIXTURE_TOKEN, 'e2esecret-environment-value');
-  assert.equal(mcpRuns('fixture')[0].env.EWER_BROWSER_TOKEN, undefined, 'the probe got the bridge token');
+  assert.equal(mcpRuns('fixture')[0].env.ZIC_TOKEN, undefined, 'the probe got the bridge token');
   await screenshot('05-mcp-connected');
   await toggle('global:broken');
   await reaches('global:broken', 'failed');
@@ -669,7 +669,7 @@ try {
   pass('MCP sheet lists fixtures, toggle probes and shows 3 tools; failed, retry and HTTP states');
 
   const withServer = await ask('use the fixture');
-  assert.deepEqual(servers(withServer), ['ewer-browser', 'fixture']);
+  assert.deepEqual(servers(withServer), ['zic', 'fixture']);
   assert.equal(withServer.config.mcpServers.fixture.env.FIXTURE_TOKEN, 'e2esecret-environment-value');
   assert(flag(withServer, '--allowedTools').split(',').includes('mcp__fixture'));
   assert.equal(withServer.servers.fixture.tools?.length, 3, JSON.stringify(withServer.servers));
@@ -677,14 +677,14 @@ try {
   assert(!existsSync(withServer.configPath), 'the per-turn config still exists');
   assert.equal(withServer.session, browse.session ?? 'claude-session-' + browse.pids[0], 'the second turn did not resume');
   await secretsAbsent('turn with a server');
-  pass('the CLI received exactly the enabled server (plus ewer-browser), config removed afterwards, session resumed');
+  pass('the CLI received exactly the enabled server (plus zic), config removed afterwards, session resumed');
 
   // The definition changes on disk, as after a git pull, and the user sends without rescanning.
   claudeConfig.mcpServers.fixture.args.push('--changed');
   await put(join(claudeHome, '.claude.json'), claudeConfig);
   const probes = mcpRuns('fixture').length;
   const stale = await ask('after the edit');
-  assert.deepEqual(servers(stale), ['ewer-browser'], 'a changed definition ran');
+  assert.deepEqual(servers(stale), ['zic'], 'a changed definition ran');
   assert(!flag(stale, '--allowedTools').includes('mcp__fixture'));
   assert.equal(mcpRuns('fixture').length, probes, 'a changed definition was started');
   assert.match(await textOf('#log'), /MCP server "fixture" changed since you turned it on\. Review it in MCP servers\./);
@@ -703,12 +703,12 @@ try {
   await screenshot('08-mcp-changed');
   await closeSheet();
   const after = await ask('after rescanning');
-  assert.deepEqual(servers(after), ['ewer-browser']);
+  assert.deepEqual(servers(after), ['zic']);
   await openSheet('mcp', 'global');
   await toggle('global:fixture');
   await reaches('global:fixture', 'connected');
   await closeSheet();
-  assert.deepEqual(servers(await ask('after reviewing')), ['ewer-browser', 'fixture']);
+  assert.deepEqual(servers(await ask('after reviewing')), ['zic', 'fixture']);
   pass('edited definition: not passed before or after rescan, shows Changed, runs again only after re-enabling');
 
   // -------------------------------------------------------------- skills
@@ -771,13 +771,13 @@ try {
   const codex = await ask('/e2e-shared with codex');
   assert.equal(codex.agent, 'codex');
   assert.match(codex.prompt, /\[Skill: e2e-shared\][\s\S]*BODY-OF-e2e-shared[\s\S]*\[User\]\nwith codex$/);
-  assert.deepEqual(servers(codex), ['cx', 'cxhttp', 'ewer-browser']);
+  assert.deepEqual(servers(codex), ['cx', 'cxhttp', 'zic']);
   assert(!codex.args.join(' ').includes('e2esecret'), 'a secret is on the Codex command line: ' + codex.args.join(' '));
   assert(codex.args.includes('--ignore-user-config'));
   assert.equal(codex.environment.CX_TOKEN, 'e2esecret-codex-env');
   assert(Object.values(codex.environment).includes('e2esecret-codex-header'), 'header value was not forwarded');
   assert.equal(codex.servers.cx.tools?.length, 2, JSON.stringify(codex.servers));
-  assert.equal(codex.servers['ewer-browser'].tools?.length > 5, true, JSON.stringify(codex.servers));
+  assert.equal(codex.servers['zic'].tools?.length > 5, true, JSON.stringify(codex.servers));
   assert.equal(mcpRuns('cx').at(-1).env.CX_TOKEN, 'e2esecret-codex-env');
   assert.match(await textOf('#log'), /MCP server "cxargs" was skipped\. Its command or URL contains a secret/);
   await cdp('Page.navigate', {url: page}, userTab);
@@ -840,7 +840,7 @@ try {
   await until(async () => /Stopped\./.test(await textOf('#log')), 'no Stopped notice');
   await until(() => spawned().every(isHost), () => 'processes survived Stop: ' + spawned().filter(p => !isHost(p)).map(p => p.command).join(' | '), 10000);
   assert.deepEqual(turnConfigs(), [], 'per-turn config left after Stop');
-  assert.deepEqual(servers(await ask('after stop')), ['ewer-browser', 'fixture']);
+  assert.deepEqual(servers(await ask('after stop')), ['zic', 'fixture']);
   pass('Stop ends the CLI, its MCP servers and children, removes the config; the next turn works');
 
   // -------------------------------------------------------------- workspace
@@ -877,7 +877,7 @@ try {
   const coding = readRecord(wsFile);
   assert.equal(coding.cwd.toLowerCase(), workspace.toLowerCase());
   assert.equal(flag(coding, '--permission-mode'), 'bypassPermissions');
-  assert.deepEqual(servers(coding), ['ewer-browser', 'fixture', 'ws-tools']);
+  assert.deepEqual(servers(coding), ['zic', 'fixture', 'ws-tools']);
   assert.match(coding.prompt, /\[Skill: e2e-ws\][\s\S]*BODY-OF-e2e-ws[\s\S]*\[User\]\ne2e:write the file$/);
   assert.equal(coding.session, null, 'the workspace chat resumed a browser session');
   assert.equal(await readFile(join(workspace, 'e2e-output.txt'), 'utf8'), 'written by the fake agent');
@@ -889,7 +889,7 @@ try {
   await put(join(workspace, '.mcp.json'), wsConfig);
   const runsBefore = mcpRuns('ws-tools').length;
   const pulled = await ask('after git pull');
-  assert.deepEqual(servers(pulled), ['ewer-browser', 'fixture'], 'a pulled workspace definition ran');
+  assert.deepEqual(servers(pulled), ['zic', 'fixture'], 'a pulled workspace definition ran');
   assert.equal(mcpRuns('ws-tools').length, runsBefore);
   assert.match(await textOf('#log'), /"ws-tools" changed since you turned it on/);
   await openSheet('mcp', 'workspace');
@@ -918,7 +918,7 @@ try {
   assert.deepEqual(turnConfigs(), [], 'per-turn config left after Disconnect');
   await cdp('Target.closeTarget', {targetId: popup.targetId});
   await until(() => ui('!document.body.classList.contains("online") && !document.querySelector("#offline").hidden'), 'panel did not go offline');
-  assert.match(await textOf('#log'), /The turn stopped because Ewer Browser disconnected\./);
+  assert.match(await textOf('#log'), /The turn stopped because Zic disconnected\./);
   await screenshot('16-offline');
   pass('Disconnect during a hanging probe and turn leaves no host, probe, CLI or MCP process and no config');
 
@@ -931,7 +931,7 @@ try {
   await toggle('global:hanger');
   await reaches('global:hanger', 'off');
   await closeSheet();
-  assert.deepEqual(servers(await ask('after reconnecting')), ['ewer-browser', 'fixture']);
+  assert.deepEqual(servers(await ask('after reconnecting')), ['zic', 'fixture']);
   pass('panel Connect reconnects; enabled servers and the workspace chat survive');
 
   // -------------------------------------------------------------- an agent repeating a secret

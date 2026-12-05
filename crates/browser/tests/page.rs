@@ -1,6 +1,6 @@
 //! The browser tools against a real Chrome and a small local web server.
-use ewer_browser_engine::engine::Engine;
-use ewer_cdp::{find_chrome, Browser};
+use zic_engine::engine::Engine;
+use zic_cdp::{find_chrome, Browser};
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -46,7 +46,7 @@ fn reads_fills_clicks_and_reports_changes() {
         return;
     };
     let port = serve();
-    let profile = std::env::temp_dir().join(format!("ewer-engine-test-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-engine-test-{}", std::process::id()));
     let browser = Browser::launch(&chrome, &profile, true).expect("launch");
     let engine = Engine::new(browser.clone()).expect("engine");
 

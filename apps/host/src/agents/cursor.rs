@@ -105,7 +105,7 @@ fn command_in(program: &Path, directory: &Path) -> Command {
     let _ = auth::private_dir(&crate::chat::workspace());
     let mut command = Command::new(program);
     command.current_dir(directory).env("NO_OPEN_BROWSER", "1").env("NO_COLOR", "1")
-        .env_remove("EWER_BROWSER_TOKEN");
+        .env_remove("ZIC_TOKEN");
     super::detach(&mut command);
     command
 }
@@ -178,7 +178,7 @@ fn server_command(program: &Path, folder: &Path) -> Command {
 fn connect(program: &Path, folder: &Path) -> Result<Arc<Connection>, Failure> {
     acp::connect(folder, || server_command(program, folder), |connection| {
         connection.call("initialize", json!({"protocolVersion":1,
-            "clientInfo":{"name":"ewer-browser","version":env!("CARGO_PKG_VERSION")},
+            "clientInfo":{"name":"zic","version":env!("CARGO_PKG_VERSION")},
             "clientCapabilities":{"fs":{"readTextFile":false,"writeTextFile":false},"terminal":false,
                 // Models are chosen by name, with their settings apart.
                 "_meta":{"parameterizedModelPicker":true}}}), START_WAIT).map(drop)
@@ -188,9 +188,9 @@ fn connect(program: &Path, folder: &Path) -> Result<Arc<Connection>, Failure> {
 /// The browser tools, for one chat's session. The server outlives turns, so it asks the host
 /// which turn each call belongs to.
 fn browser_server(chat: &str, program: &Path) -> Value {
-    let mut variables = vec![("EWER_BROWSER_CHAT".to_owned(), chat.to_owned()), ("EWER_BROWSER_LIVE".to_owned(), "1".to_owned())];
+    let mut variables = vec![("ZIC_CHAT".to_owned(), chat.to_owned()), ("ZIC_LIVE".to_owned(), "1".to_owned())];
     // Where the installation token is on either system, or the token itself.
-    for name in ["EWER_BROWSER_PORT", "EWER_BROWSER_TOKEN", "LOCALAPPDATA", "XDG_DATA_HOME", "SYSTEMROOT"] {
+    for name in ["ZIC_PORT", "ZIC_TOKEN", "LOCALAPPDATA", "XDG_DATA_HOME", "SYSTEMROOT"] {
         if let Ok(value) = env::var(name) {
             variables.push((name.to_owned(), value));
         }
@@ -384,7 +384,7 @@ pub fn turn(target: &Target, instructions: &str, context: &str, text: &str, pars
                 continue;
             }
             _ => {
-                connection.refuse(&message["id"], "Ewer Browser does not support this request.")?;
+                connection.refuse(&message["id"], "Zic does not support this request.")?;
                 continue;
             }
         };
@@ -665,7 +665,7 @@ mod tests {
             chunk("Let me look."),
             json!({"sessionUpdate":"tool_call","toolCallId":"s","kind":"execute","status":"pending","rawInput":{"command":"ls"}}),
             json!({"sessionUpdate":"tool_call","toolCallId":"m","kind":"other","status":"pending",
-                "rawInput":{"providerIdentifier":"ewer-browser","toolName":"list_tabs","args":{}}}),
+                "rawInput":{"providerIdentifier":"zic","toolName":"list_tabs","args":{}}}),
             json!({"sessionUpdate":"tool_call_update","toolCallId":"s","status":"in_progress"}),
             json!({"sessionUpdate":"tool_call_update","toolCallId":"m","status":"completed","rawOutput":{"success":true}}),
             json!({"sessionUpdate":"tool_call_update","toolCallId":"s","status":"completed",

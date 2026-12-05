@@ -256,7 +256,7 @@ pub fn connect(folder: &Path, command: impl FnOnce() -> Command,
         *lock(&open.used) = Instant::now();
         return Ok(open);
     }
-    if pool(|pool| pool.stopped) { return Err("Ewer Browser is shutting down.".into()); }
+    if pool(|pool| pool.stopped) { return Err("Zic is shutting down.".into()); }
     let connection = Connection::start(command())?;
     // Registered before initializing, so that a shutdown or a Stop can close it.
     pool(|pool| pool.open.insert(folder.to_owned(), Arc::clone(&connection)));
@@ -266,7 +266,7 @@ pub fn connect(folder: &Path, command: impl FnOnce() -> Command,
     }
     if pool(|pool| pool.stopped) {
         discard(&connection);
-        return Err("Ewer Browser is shutting down.".into());
+        return Err("Zic is shutting down.".into());
     }
     if !pool(|pool| std::mem::replace(&mut pool.reaping, true)) {
         thread::spawn(reap);

@@ -76,7 +76,7 @@ const md = [
   '- Promotion thresholds were fixed before scoring. The lower 95% success bound must reach 0.95, the upper unintended-change bound must be at most 0.01, and a monetary budget must be approved. This suite cannot establish those thresholds.',
   '- Issue #7 remains open where coverage, uncertainty, monetary cost, or independent attribution are incomplete. This baseline authorizes no production change.', '',
   '## Reproduce', '',
-  'Use Node 24, Cargo, Chromium, and the signed-in Codex CLI. The browser path can be configured with EWER_BROWSER_TEST_CHROMIUM before freezing. New measurements require a fresh session.', '',
+  'Use Node 24, Cargo, Chromium, and the signed-in Codex CLI. The browser path can be configured with ZIC_TEST_CHROMIUM before freezing. New measurements require a fresh session.', '',
   '```sh',
   'cargo build --release --locked',
   'node --test tools/eval/actions-*.test.mjs',

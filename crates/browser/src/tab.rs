@@ -228,7 +228,7 @@ impl Tab {
                 let busy = state.inflight.values().any(|flight| flight.busy(since));
                 (busy, state.pending.is_some(), state.committed != document)
             };
-            if std::env::var_os("EWER_TRACE_SETTLE").is_some() {
+            if std::env::var_os("ZIC_TRACE_SETTLE").is_some() {
                 eprintln!("settle +{}ms idle={idle} busy={busy} pending={pending} replaced={replaced}", since.elapsed().as_millis());
             }
             if pending || replaced {

@@ -1,6 +1,6 @@
-// Checks the ewer-servo process over its stdio protocol, headless, against a local test page.
+// Checks the zic-servo process over its stdio protocol, headless, against a local test page.
 //
-// Usage: node tests/servo/verify-servo.mjs [path to ewer-servo]
+// Usage: node tests/servo/verify-servo.mjs [path to zic-servo]
 // Build it first with apps/servo/build.cmd --release. No network: the page is served on 127.0.0.1.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
@@ -12,8 +12,8 @@ import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 
 const repo = resolve(fileURLToPath(new URL('../../', import.meta.url)));
-const exe = process.argv[2] ?? resolve(repo, 'apps/servo/target/release/ewer-servo' + (process.platform === 'win32' ? '.exe' : ''));
-assert.ok(existsSync(exe), `ewer-servo not found at ${exe}; build it with apps/servo/build.cmd --release`);
+const exe = process.argv[2] ?? resolve(repo, 'apps/servo/target/release/zic-servo' + (process.platform === 'win32' ? '.exe' : ''));
+assert.ok(existsSync(exe), `zic-servo not found at ${exe}; build it with apps/servo/build.cmd --release`);
 const DOM_SCRIPT = readFileSync(resolve(repo, 'crates/browser/scripts/servo_dom.js'), 'utf8');
 
 const PAGES = {
@@ -213,7 +213,7 @@ try {
 
   await step('the page describes itself as an accessibility tree', async () => {
     await go(tab, '/form');
-    const tree = JSON.parse(await js(tab, `${DOM_SCRIPT}; __ewer.tree()`));
+    const tree = JSON.parse(await js(tab, `${DOM_SCRIPT}; __zic.tree()`));
     const byName = (role, name) => tree.nodes.find(n => n.role.value === role && n.name.value === name);
     const props = n => Object.fromEntries((n.properties || []).map(p => [p.name, p.value.value]));
     assert.equal(tree.nodes[0].role.value, 'RootWebArea');
@@ -234,17 +234,17 @@ try {
     assert.equal(tree.gestures[tile.backendDOMNodeId], 'click');
     assert.ok(tree.top[email.backendDOMNodeId] > 0);
     // Ids are stable and lead back to the element.
-    const again = JSON.parse(await js(tab, `${DOM_SCRIPT}; __ewer.tree()`));
+    const again = JSON.parse(await js(tab, `${DOM_SCRIPT}; __zic.tree()`));
     assert.equal(again.nodes.find(n => n.role.value === 'textbox' && n.name.value === 'Email').backendDOMNodeId, email.backendDOMNodeId);
-    assert.equal(await js(tab, `__ewer.call(${email.backendDOMNodeId}, function () { return this.id; })`), 'mail');
-    // The Rust outline test reads this tree. EWER_UPDATE_FIXTURES=1 rewrites it; otherwise it must still match.
+    assert.equal(await js(tab, `__zic.call(${email.backendDOMNodeId}, function () { return this.id; })`), 'mail');
+    // The Rust outline test reads this tree. ZIC_UPDATE_FIXTURES=1 rewrites it; otherwise it must still match.
     const fixture = resolve(repo, 'crates/browser/tests/fixtures/servo-form-tree.json');
-    if (process.env.EWER_UPDATE_FIXTURES === '1') writeFileSync(fixture, JSON.stringify(tree, null, 1) + '\n');
+    if (process.env.ZIC_UPDATE_FIXTURES === '1') writeFileSync(fixture, JSON.stringify(tree, null, 1) + '\n');
     else {
       // Positions depend on fonts and scaling, so only which elements have one is compared.
       const comparable = t => ({...t, top: Object.keys(t.top).sort()});
       assert.deepEqual(comparable(tree), comparable(JSON.parse(readFileSync(fixture, 'utf8'))),
-        'tree differs from the fixture; rerun with EWER_UPDATE_FIXTURES=1 and check the outline test');
+        'tree differs from the fixture; rerun with ZIC_UPDATE_FIXTURES=1 and check the outline test');
     }
   });
 

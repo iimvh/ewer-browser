@@ -41,12 +41,12 @@ jobs:
         shell: powershell
         env:
           CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
-          EWER_SIGN_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          ZIC_SIGN_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
           if ($env:CERTIFICATE_BASE64) {
             $pfx = Join-Path $env:RUNNER_TEMP 'signing.pfx'
             [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CERTIFICATE_BASE64))
-            $env:EWER_SIGN_PFX = $pfx
+            $env:ZIC_SIGN_PFX = $pfx
           }
           .\packaging\windows\package.ps1
       - name: Remove the certificate
@@ -69,6 +69,8 @@ jobs:
 
   linux:
     name: Linux
+    # Off for now: the release is Windows only. Remove this line to build Linux again.
+    if: false
     # The oldest glibc the release supports.
     runs-on: ubuntu-22.04
     timeout-minutes: 40
@@ -94,14 +96,14 @@ jobs:
           mkdir check && tar -xzf "$archive" -C check
           export HOME="$PWD/home" XDG_DATA_HOME="$PWD/home/data"
           mkdir -p "$HOME"
-          binary=$(ls check/*/ewer-browser)
+          binary=$(ls check/*/zic)
           "$binary" install
-          test -x "$XDG_DATA_HOME/ewer-browser/app/ewer-browser"
-          test -f "$XDG_DATA_HOME/applications/ewer-browser.desktop"
-          grep -q '"mcp"' "$XDG_DATA_HOME/ewer-browser/mcp-config.json"
-          "$XDG_DATA_HOME/ewer-browser/app/ewer-browser" uninstall
-          test ! -e "$XDG_DATA_HOME/ewer-browser/app"
-          test ! -e "$XDG_DATA_HOME/applications/ewer-browser.desktop"
+          test -x "$XDG_DATA_HOME/zic/app/zic"
+          test -f "$XDG_DATA_HOME/applications/zic.desktop"
+          grep -q '"mcp"' "$XDG_DATA_HOME/zic/mcp-config.json"
+          "$XDG_DATA_HOME/zic/app/zic" uninstall
+          test ! -e "$XDG_DATA_HOME/zic/app"
+          test ! -e "$XDG_DATA_HOME/applications/zic.desktop"
       - name: Prove where the release came from
         # GitHub offers attestations only for public repositories.
         if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.private

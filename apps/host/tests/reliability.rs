@@ -31,8 +31,8 @@ fn host_at(dir: &Path, exe: &Path, port: u16) -> (Child, ChildStdin, mpsc::Recei
     let system = env::var("SystemRoot").unwrap();
     let mut child = Command::new(exe)
         .arg("ui")
-        .env("EWER_BROWSER_TOKEN", KEY)
-        .env("EWER_BROWSER_PORT", port.to_string())
+        .env("ZIC_TOKEN", KEY)
+        .env("ZIC_PORT", port.to_string())
         .env("PATH", format!("{};{system}\\System32", dir.display()))
         .env("LOCALAPPDATA", dir)
         .env("CODEX_HOME", dir)
@@ -59,11 +59,11 @@ fn host_at(dir: &Path, exe: &Path, port: u16) -> (Child, ChildStdin, mpsc::Recei
 }
 
 fn host(name: &str) -> (Host, ChildStdin, mpsc::Receiver<Value>, u16) {
-    let dir = env::temp_dir().join(format!("ewer-reliability-{name}-{}", std::process::id()));
+    let dir = env::temp_dir().join(format!("zic-reliability-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     let port = free_port();
-    let (child, stdin, rx) = host_at(&dir, Path::new(env!("CARGO_BIN_EXE_ewer-browser")), port);
+    let (child, stdin, rx) = host_at(&dir, Path::new(env!("CARGO_BIN_EXE_zic")), port);
     let ready = rx.recv_timeout(Duration::from_secs(6)).unwrap();
     assert_eq!(ready["type"], "ready");
     (Host(child, dir), stdin, rx, port)
@@ -133,8 +133,8 @@ fn main() {
     send(&mut stdin, &json!({"type":"chat","action":"agents","chat":"c1"}));
     let agents = rx.recv_timeout(Duration::from_secs(5));
     println!("agents reply after the large turn: {}", if agents.is_ok() { "received" } else { "NONE (bridge dead)" });
-    let mut mcp = Command::new(env!("CARGO_BIN_EXE_ewer-browser")).arg("mcp").env("EWER_BROWSER_TOKEN", KEY)
-        .env("EWER_BROWSER_PORT", port.to_string()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
+    let mut mcp = Command::new(env!("CARGO_BIN_EXE_zic")).arg("mcp").env("ZIC_TOKEN", KEY)
+        .env("ZIC_PORT", port.to_string()).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
         .spawn().unwrap();
     writeln!(mcp.stdin.take().unwrap(), r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{{"name":"list_tabs","arguments":{{}}}}}}"#).unwrap();
     let mut reply = String::new();
@@ -223,10 +223,10 @@ fn long_message_gets_a_truthful_error() {
 #[test]
 fn port_in_use_reports_a_reason() {
     let (first, _stdin, _rx, port) = host("port1");
-    let mut second = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
+    let mut second = Command::new(env!("CARGO_BIN_EXE_zic"))
         .arg("ui")
-        .env("EWER_BROWSER_TOKEN", KEY)
-        .env("EWER_BROWSER_PORT", port.to_string())
+        .env("ZIC_TOKEN", KEY)
+        .env("ZIC_PORT", port.to_string())
         .env("LOCALAPPDATA", &first.1)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -237,7 +237,7 @@ fn port_in_use_reports_a_reason() {
     let reason = String::from_utf8_lossy(&err);
     assert_eq!(code, Some(1), "{reason}");
     assert!(out.is_empty(), "nothing is sent to the interface before the port is bound");
-    assert!(reason.contains(&format!("Cannot bind 127.0.0.1:{port}")) && reason.contains("Another Ewer Browser"), "{reason}");
+    assert!(reason.contains(&format!("Cannot bind 127.0.0.1:{port}")) && reason.contains("Another Zic"), "{reason}");
 }
 
 trait WaitOut {
@@ -267,8 +267,8 @@ impl WaitOut for Child {
 #[test]
 fn unauthenticated_sockets_cannot_lock_out_agents() {
     let (_host, _stdin, _rx, port) = host("slots");
-    let control = Command::new(env!("CARGO_BIN_EXE_ewer-browser")).arg("mcp").env("EWER_BROWSER_TOKEN", KEY)
-        .env("EWER_BROWSER_PORT", port.to_string()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+    let control = Command::new(env!("CARGO_BIN_EXE_zic")).arg("mcp").env("ZIC_TOKEN", KEY)
+        .env("ZIC_PORT", port.to_string()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
         .status().unwrap();
     println!("control mcp client before the sockets: exit={:?}", control.code());
     let mut hogs: Vec<TcpStream> = (0..64).map(|_| TcpStream::connect(("127.0.0.1", port)).unwrap()).collect();
@@ -282,10 +282,10 @@ fn unauthenticated_sockets_cannot_lock_out_agents() {
     });
     // Past the 5 s handshake timeout, with room for a slow machine to close 64 sockets.
     thread::sleep(Duration::from_secs(8));
-    let out = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
+    let out = Command::new(env!("CARGO_BIN_EXE_zic"))
         .arg("mcp")
-        .env("EWER_BROWSER_TOKEN", KEY)
-        .env("EWER_BROWSER_PORT", port.to_string())
+        .env("ZIC_TOKEN", KEY)
+        .env("ZIC_PORT", port.to_string())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -316,10 +316,10 @@ fn main() {
     let _ = rx;
     let system = env::var("SystemRoot").unwrap();
     let port = free_port();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_ewer-browser"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_zic"))
         .arg("ui")
-        .env("EWER_BROWSER_TOKEN", KEY)
-        .env("EWER_BROWSER_PORT", port.to_string())
+        .env("ZIC_TOKEN", KEY)
+        .env("ZIC_PORT", port.to_string())
         .env("PATH", format!("{};{};{system}\\System32", sh.display(), host.1.display()))
         .env("LOCALAPPDATA", &host.1)
         .stdin(Stdio::piped())
@@ -350,15 +350,15 @@ fn main() {
 // Vietnamese user name with spaces in LOCALAPPDATA and the host path, npm .cmd shims.
 #[test]
 fn vietnamese_spaced_paths_reach_cmd_shims_intact() {
-    let root = env::temp_dir().join(format!("ewer-reliability-vi-{}", std::process::id())).join("Nguyễn Văn A (Hà Nội) & 100%");
+    let root = env::temp_dir().join(format!("zic-reliability-vi-{}", std::process::id())).join("Nguyễn Văn A (Hà Nội) & 100%");
     let _ = fs::remove_dir_all(root.parent().unwrap());
     fs::create_dir_all(&root).unwrap();
-    let exe = root.join("Ewer Browser").join("ewer-browser.exe");
+    let exe = root.join("Zic").join("zic.exe");
     fs::create_dir_all(exe.parent().unwrap()).unwrap();
-    fs::copy(env!("CARGO_BIN_EXE_ewer-browser"), &exe).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_zic"), &exe).unwrap();
     let npm = root.join("npm");
     fs::create_dir_all(&npm).unwrap();
-    let ascii = env::temp_dir().join(format!("ewer-reliability-vi-build-{}", std::process::id()));
+    let ascii = env::temp_dir().join(format!("zic-reliability-vi-build-{}", std::process::id()));
     fs::create_dir_all(&ascii).unwrap();
     compile(&ascii, "fixture", r###"
 use std::{env, fs, io::Read};
@@ -388,11 +388,11 @@ fn main() {
     let _ = child.kill();
     let _ = child.wait();
     let codex_argv = fs::read_to_string(npm.join("argv.json")).unwrap_or_default();
-    let codex_expected = format!("{:?}", format!("mcp_servers.ewer-browser.command={}", json!(exe.to_string_lossy())));
+    let codex_expected = format!("{:?}", format!("mcp_servers.zic.command={}", json!(exe.to_string_lossy())));
     println!("codex ended={codex_ended} events={:?} command arg intact: {}", codex_events.iter().map(|e| e["type"].clone()).collect::<Vec<_>>(), codex_argv.contains(&codex_expected));
     assert!(codex_argv.contains(&codex_expected), "{codex_argv}");
     println!("ended={ended} events={:?}", events.iter().map(|e| e["type"].clone()).collect::<Vec<_>>());
-    let config = npm.join("EwerBrowser").join("chat").join("mcp.json");
+    let config = npm.join("Zic").join("chat").join("mcp.json");
     let expected = format!("{:?}", config.to_string_lossy());
     println!("mcp-config arg present intact: {}\nclaude argv: {argv}", argv.contains(&expected));
     let _ = fs::remove_dir_all(root.parent().unwrap());

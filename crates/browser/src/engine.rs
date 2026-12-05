@@ -7,7 +7,7 @@ use crate::{
     page::http_url,
     tab::{sleep, Res, Tab},
 };
-use ewer_cdp::Browser;
+use zic_cdp::Browser;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,

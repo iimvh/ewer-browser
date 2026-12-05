@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Ewer Browser",
+  "name": "Zic",
   "version": "0.3.3",
   "minimum_chrome_version": "125",
   "description": "Connect local agents to their own visible tab groups in this Chrome profile.",
@@ -16,7 +16,7 @@
   ],
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "Ewer Browser"
+    "default_title": "Zic"
   },
   "background": {
     "service_worker": "background/worker.js",

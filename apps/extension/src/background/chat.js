@@ -31,7 +31,7 @@ const cliErrors = new Set(['codex_missing', 'codex_not_ready', 'codex_incompatib
   'claude_missing', 'claude_not_ready', 'claude_incompatible',
   'cursor_missing', 'cursor_not_ready', 'cursor_incompatible']);
 const issue = (code, message) => ({code, message});
-const disconnected = () => issue('disconnected', 'Disconnected from Ewer Browser.');
+const disconnected = () => issue('disconnected', 'Disconnected from Zic.');
 const changed = () => issue('identity_changed', 'The folder has changed. Select the workspace again.');
 const missingWorkspace = () => issue('not_found', 'The selected workspace is unavailable.');
 const selected = () => workspaces.find(w => w.id === chat.workspaceId &&
@@ -227,7 +227,7 @@ export function chatStatus(connected, capabilities = {}, detail = '') {
       }
     }
     workspaceIssue = issue('disconnected', detail || disconnected().message);
-    if (activeTurn) finishTurn({role: 'error', text: 'The turn stopped because Ewer Browser disconnected.'});
+    if (activeTurn) finishTurn({role: 'error', text: 'The turn stopped because Zic disconnected.'});
   }
   if (connected && workspaceIssue?.code === 'disconnected') workspaceIssue = null;
   return load().then(ready => {

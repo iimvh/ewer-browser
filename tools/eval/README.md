@@ -71,7 +71,7 @@ These are direct collector calls. They do not run Codex. Report generation also 
 
 ## Run with Codex
 
-Use Node 24, Python 3, Rust, Chromium and a signed-in Codex CLI. Chromium defaults to the Playwright location in `tools/lib/test-chromium.mjs`; set `EWER_BROWSER_TEST_CHROMIUM` for another binary.
+Use Node 24, Python 3, Rust, Chromium and a signed-in Codex CLI. Chromium defaults to the Playwright location in `tools/lib/test-chromium.mjs`; set `ZIC_TEST_CHROMIUM` for another binary.
 
 ```sh
 cargo build --release --locked
@@ -127,10 +127,10 @@ cargo +stable-x86_64-pc-windows-gnu build --release --locked --target x86_64-pc-
 node tools/eval/direct.mjs
 
 # A second checkout without collect, as the base build
-git worktree add ..\ewer-base refactor/monorepo-layout
-cargo +stable-x86_64-pc-windows-gnu build --release --locked --target x86_64-pc-windows-gnu --manifest-path ..\ewer-base\Cargo.toml
+git worktree add ..\zic-base refactor/monorepo-layout
+cargo +stable-x86_64-pc-windows-gnu build --release --locked --target x86_64-pc-windows-gnu --manifest-path ..\zic-base\Cargo.toml
 
-$env:EWER_EVAL_BASE = '..\ewer-base'
+$env:ZIC_EVAL_BASE = '..\zic-base'
 node tools/eval/run.mjs 1 5
 python -I tools/eval/grade.py
 ```

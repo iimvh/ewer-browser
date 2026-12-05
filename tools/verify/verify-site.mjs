@@ -80,7 +80,7 @@ async function check() {
   const release = await checkFiles();
   await rm(out, {recursive: true, force: true});
   await mkdir(out, {recursive: true});
-  const profile = await mkdtemp(join(tmpdir(), 'ewer-site-'));
+  const profile = await mkdtemp(join(tmpdir(), 'zic-site-'));
   const downloads = join(profile, 'downloads');
   const browser = spawn(chromium, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
     '--user-data-dir=' + profile, '--lang=en-US', 'about:blank'], {stdio: 'ignore'});

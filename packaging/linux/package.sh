@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the Linux release archive and its SHA-256 file in target/dist. The archive holds the
-# program, which installs itself with `./ewer-browser install`.
+# program, which installs itself with `./zic install`.
 set -euo pipefail
 source_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root_dir=$(cd "$source_dir/../.." && pwd)
@@ -15,7 +15,7 @@ target_dir=${CARGO_TARGET_DIR:-$root_dir/target}
 flags=()
 if [ -n "${CARGO_ENCODED_RUSTFLAGS:-}" ]; then IFS=$'\x1f' read -r -a flags <<< "$CARGO_ENCODED_RUSTFLAGS"
 elif [ -n "${RUSTFLAGS:-}" ]; then read -r -a flags <<< "$RUSTFLAGS"; fi
-for remap in "$HOME=home" "$cargo_home=cargo" "$rustup_home=rustup" "$root_dir=ewer-browser" "$target_dir=target"; do
+for remap in "$HOME=home" "$cargo_home=cargo" "$rustup_home=rustup" "$root_dir=zic" "$target_dir=target"; do
     flags+=("--remap-path-prefix=$remap")
 done
 # Cargo separates encoded flags with U+001F, which allows spaces in the paths.
@@ -29,10 +29,10 @@ rm -rf -- "$stage"
 name="zic-linux-x64-$version"
 payload="$stage/$name"
 mkdir -p "$payload"
-cp -- "$target_dir/release/ewer-browser" README.md "$payload/"
+cp -- "$target_dir/release/zic" README.md "$payload/"
 for license in LICENSE LICENSE.txt; do [ -f "$license" ] && cp -- "$license" "$payload/"; done
 chmod 644 "$payload"/*
-chmod 755 "$payload/ewer-browser"
+chmod 755 "$payload/zic"
 (cd "$payload" && find . -type f ! -name SHA256SUMS.txt | sed 's|^\./||' | LC_ALL=C sort | tr '\n' '\0' | xargs -0 sha256sum > SHA256SUMS.txt)
 archive="$dist/$name.tar.gz"
 # Fixed order, owners and times, so the same files give the same archive.

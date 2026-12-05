@@ -29,13 +29,13 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 /// Longer than the host's 45 s Chrome deadline.
 const REPLY_WAIT: Duration = Duration::from_secs(55);
 fn address() -> Result<SocketAddrV4> {
-    let port = match env::var("EWER_BROWSER_PORT") {
+    let port = match env::var("ZIC_PORT") {
         Ok(port) => port.parse::<u16>()?,
         Err(env::VarError::NotPresent) => 47831,
         Err(e) => return Err(e.into()),
     };
     if port == 0 {
-        return Err("Invalid Ewer Browser port".into());
+        return Err("Invalid Zic port".into());
     }
     Ok(SocketAddrV4::new(Ipv4Addr::LOCALHOST, port))
 }
@@ -60,7 +60,7 @@ fn dispatch(request: Value, chrome: &Chrome, session: &str, turn_id: Option<&str
                 .as_str()
                 .filter(|v| supported.contains(v))
                 .unwrap_or("2025-11-25");
-            json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"ewer-browser","version":VERSION},"instructions":tools::INSTRUCTIONS})
+            json!({"protocolVersion":version,"capabilities":{"tools":{}},"serverInfo":{"name":"zic","version":VERSION},"instructions":tools::INSTRUCTIONS})
         }
         "ping" => json!({}),
         // Chat sessions are named for their chat.
@@ -118,7 +118,7 @@ fn client(mut stream: TcpStream, key: &str, chrome: &Chrome, chats: &chat::Chats
     let result = (|| -> Result<()> {
         let mut first = true;
         while let Some(request) = read_line(&mut input, MAX_REQUEST)? {
-            if std::mem::take(&mut first) && request["method"] == "ewer/chat" {
+            if std::mem::take(&mut first) && request["method"] == "zic/chat" {
                 let id = request["params"]["chat"].as_str().filter(|s| {
                     !s.is_empty() && s.len() <= 64 && s.bytes().all(|b| b.is_ascii_alphanumeric())
                 });
@@ -140,7 +140,7 @@ fn client(mut stream: TcpStream, key: &str, chrome: &Chrome, chats: &chat::Chats
                     Some(running) => turn_id = running,
                     None => {
                         if let Some(request_id) = request.get("id") {
-                            let ended = tool_error("This Ewer Browser turn has ended.");
+                            let ended = tool_error("This Zic turn has ended.");
                             write_line(&mut stream, &json!({"jsonrpc":"2.0","id":request_id,"result":ended}))?;
                         }
                         continue;
@@ -190,7 +190,7 @@ fn listen() -> Result<(String, TcpListener)> {
     let key = auth::token_or_create()?;
     let addr = address()?;
     let listener = TcpListener::bind(addr).map_err(|e| {
-        format!("Cannot bind {addr}. Another Ewer Browser may already be running. {e}")
+        format!("Cannot bind {addr}. Another Zic may already be running. {e}")
     })?;
     Ok((key, listener))
 }
@@ -226,21 +226,21 @@ fn mcp() -> Result<()> {
     let addr = address()?;
     let key = auth::token()?;
     let mut stream = TcpStream::connect_timeout(&addr.into(), TIMEOUT).map_err(|e| {
-        format!("Start the Ewer Browser application first. {e}")
+        format!("Start the Zic application first. {e}")
     })?;
     stream.set_read_timeout(Some(TIMEOUT))?;
     stream.set_write_timeout(Some(Duration::from_secs(10)))?;
     let mut input = BufReader::new(stream.try_clone()?);
     auth::connect(&mut input, &mut stream, &key)?;
-    if let Ok(chat) = env::var("EWER_BROWSER_CHAT") {
+    if let Ok(chat) = env::var("ZIC_CHAT") {
         let mut params = json!({"chat":chat});
-        if let Ok(turn) = env::var("EWER_BROWSER_TURN") {
+        if let Ok(turn) = env::var("ZIC_TURN") {
             params["turnId"] = json!(turn);
         }
-        if env::var_os("EWER_BROWSER_LIVE").is_some() {
+        if env::var_os("ZIC_LIVE").is_some() {
             params["live"] = json!(true);
         }
-        write_line(&mut stream, &json!({"jsonrpc":"2.0","method":"ewer/chat","params":params}))?;
+        write_line(&mut stream, &json!({"jsonrpc":"2.0","method":"zic/chat","params":params}))?;
     }
     // Set on the cloned handle that reads.
     input.get_ref().set_read_timeout(Some(REPLY_WAIT))?;
@@ -279,8 +279,8 @@ fn mcp() -> Result<()> {
 /// The agent's own process decides which files it may hand to a web page. Chrome starts the
 /// host, so only this client sees the agent's environment. Without roots, uploads are off.
 fn upload_path(raw: &Value) -> Result<String> {
-    let roots = env::var_os("EWER_BROWSER_UPLOAD_ROOTS")
-        .ok_or("upload_file is off. Set EWER_BROWSER_UPLOAD_ROOTS in this MCP server's environment to the directories agents may upload from.")?;
+    let roots = env::var_os("ZIC_UPLOAD_ROOTS")
+        .ok_or("upload_file is off. Set ZIC_UPLOAD_ROOTS in this MCP server's environment to the directories agents may upload from.")?;
     let raw = raw.as_str().ok_or("Invalid path")?;
     let file = std::fs::canonicalize(raw).map_err(|_| format!("No file at {raw}"))?;
     if !file.is_file() {
@@ -290,7 +290,7 @@ fn upload_path(raw: &Value) -> Result<String> {
         .filter_map(|root| std::fs::canonicalize(root).ok())
         .any(|root| file.starts_with(&root));
     if !allowed {
-        return Err(format!("{raw} is outside EWER_BROWSER_UPLOAD_ROOTS").into());
+        return Err(format!("{raw} is outside ZIC_UPLOAD_ROOTS").into());
     }
     // Chrome expects an ordinary path, not the verbatim form canonicalize returns on Windows.
     let text = file.to_string_lossy();
@@ -310,7 +310,7 @@ fn main() {
     let result = match args.first().map(String::as_str) {
         Some("mcp") if args.len() == 1 => mcp(),
         Some("--version") if args.len() == 1 => {
-            println!("Ewer Browser {VERSION}");
+            println!("Zic {VERSION}");
             Ok(())
         }
         Some("ui") if args.len() == 1 => ui_bus(),
@@ -318,7 +318,7 @@ fn main() {
         Some("uninstall") if args.len() == 1 => install::uninstall(false).map(|text| console::say(&text)),
         Some("uninstall") if args.len() == 2 && args[1] == "--purge" => install::uninstall(true).map(|text| console::say(&text)),
         None => app::run(),
-        _ => Err("Usage: ewer-browser [mcp | ui | install | uninstall [--purge] | --version]".into()),
+        _ => Err("Usage: zic [mcp | ui | install | uninstall [--purge] | --version]".into()),
     };
     if let Err(e) = result {
         if window {

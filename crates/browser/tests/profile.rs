@@ -1,6 +1,6 @@
-//! A login survives a restart: with a profile folder, ewer-servo keeps a page's cookies and local
-//! storage; without one it starts empty. Skipped when ewer-servo has not been built.
-use ewer_browser_engine::{driver::Backend, engine::Engine, servo::ServoBackend};
+//! A login survives a restart: with a profile folder, zic-servo keeps a page's cookies and local
+//! storage; without one it starts empty. Skipped when zic-servo has not been built.
+use zic_engine::{driver::Backend, engine::Engine, servo::ServoBackend};
 use serde_json::json;
 use std::{
     io::{Read, Write},
@@ -34,10 +34,10 @@ fn serve() -> u16 {
 }
 
 fn servo_exe() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("EWER_SERVO") {
+    if let Some(path) = std::env::var_os("ZIC_SERVO") {
         return Some(PathBuf::from(path));
     }
-    let name = if cfg!(windows) { "ewer-servo.exe" } else { "ewer-servo" };
+    let name = if cfg!(windows) { "zic-servo.exe" } else { "zic-servo" };
     let built = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/servo/target/release").join(name);
     built.exists().then_some(built)
 }
@@ -53,7 +53,7 @@ fn launch_when_free(exe: &Path, profile: Option<&Path>) -> Arc<ServoBackend> {
     ServoBackend::launch(exe, true, profile).expect("launch")
 }
 
-/// Open `path` in a fresh ewer-servo run, return what the page shows, and shut down cleanly.
+/// Open `path` in a fresh zic-servo run, return what the page shows, and shut down cleanly.
 fn visit(exe: &Path, profile: Option<&Path>, port: u16, path: &str) -> String {
     let backend = launch_when_free(exe, profile);
     let engine = Engine::with(Arc::clone(&backend) as _).expect("engine");
@@ -68,11 +68,11 @@ fn visit(exe: &Path, profile: Option<&Path>, port: u16, path: &str) -> String {
 #[test]
 fn a_login_survives_a_restart() {
     let Some(exe) = servo_exe() else {
-        eprintln!("skipped: ewer-servo is not built");
+        eprintln!("skipped: zic-servo is not built");
         return;
     };
     let port = serve();
-    let profile = std::env::temp_dir().join(format!("ewer-profile-test-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-profile-test-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&profile);
 
     visit(&exe, Some(&profile), port, "/login");
@@ -90,11 +90,11 @@ fn a_login_survives_a_restart() {
 #[test]
 fn a_login_survives_a_kill() {
     let Some(exe) = servo_exe() else {
-        eprintln!("skipped: ewer-servo is not built");
+        eprintln!("skipped: zic-servo is not built");
         return;
     };
     let port = serve();
-    let profile = std::env::temp_dir().join(format!("ewer-profile-kill-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-profile-kill-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&profile);
 
     let backend = ServoBackend::launch(&exe, true, Some(&profile)).expect("launch");
@@ -122,10 +122,10 @@ fn a_login_survives_a_kill() {
 #[test]
 fn one_process_holds_a_profile() {
     let Some(exe) = servo_exe() else {
-        eprintln!("skipped: ewer-servo is not built");
+        eprintln!("skipped: zic-servo is not built");
         return;
     };
-    let profile = std::env::temp_dir().join(format!("ewer-profile-lock-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-profile-lock-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&profile);
     let first = ServoBackend::launch(&exe, true, Some(&profile)).expect("the first one starts");
     let second = ServoBackend::launch(&exe, true, Some(&profile));
@@ -144,11 +144,11 @@ fn one_process_holds_a_profile() {
 fn the_profile_is_encrypted_where_windows_allows() {
     use std::os::windows::fs::MetadataExt;
     let Some(exe) = servo_exe() else {
-        eprintln!("skipped: ewer-servo is not built");
+        eprintln!("skipped: zic-servo is not built");
         return;
     };
     let port = serve();
-    let profile = std::env::temp_dir().join(format!("ewer-profile-enc-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-profile-enc-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&profile);
     visit(&exe, Some(&profile), port, "/login");
     let encrypted = |p: &Path| std::fs::metadata(p).map(|m| m.file_attributes() & 0x4000 != 0).unwrap_or(false);

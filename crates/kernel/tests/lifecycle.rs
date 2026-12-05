@@ -1,4 +1,4 @@
-use ewer_kernel::{Component, Context, Kernel, Scope};
+use zic_kernel::{Component, Context, Kernel, Scope};
 use std::sync::{Arc, Mutex};
 
 type Log = Arc<Mutex<Vec<&'static str>>>;

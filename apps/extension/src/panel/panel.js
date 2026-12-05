@@ -365,7 +365,7 @@ function renderWorkspace(state) {
   $('#lost-detail').textContent = reason;
   $('#lost-detail').hidden = !reason;
   $('#lost-pick').disabled = $('#lost-browser').disabled = !canPick;
-  const offlineDetail = workspaceIssue?.code === 'disconnected' && workspaceIssue.message !== 'Disconnected from Ewer Browser.'
+  const offlineDetail = workspaceIssue?.code === 'disconnected' && workspaceIssue.message !== 'Disconnected from Zic.'
     ? workspaceIssue.message : '';
   $('#offline-detail').textContent = offlineDetail;
   $('#offline-detail').hidden = !offlineDetail;
@@ -381,7 +381,7 @@ function renderWorkspace(state) {
   const issue = workspaceIssue?.message && !(!connected && workspaceIssue.code === 'disconnected') &&
     workspaceIssue.message !== workspaceError?.message ? cliIncompatible + workspaceIssue.message : null;
   const problems = [lost ? null : workspaceError?.message, issue,
-    !connected ? null : !workspaceSupported ? 'Update Ewer Browser to use workspaces.' : cliIssue].filter(Boolean);
+    !connected ? null : !workspaceSupported ? 'Update Zic to use workspaces.' : cliIssue].filter(Boolean);
   // The open dialog already says that this panel is asking.
   const waiting = workspacePending === 'confirm' && confirmation ? null : pending[workspacePending];
   const notes = [...problems, waiting].filter(Boolean);

@@ -7,7 +7,7 @@ Run commands from the repository root. [Architecture](architecture.md) describes
 - Rust, stable. On Windows use the `stable-x86_64-pc-windows-gnu` toolchain. If it is not your
   default, set `$env:RUSTUP_TOOLCHAIN = 'stable-x86_64-pc-windows-gnu'` first.
 - Node 24, for tests and scripts. There is nothing to `npm install`.
-- Chromium from `npx playwright@1.64.0 install chromium`, or `EWER_BROWSER_TEST_CHROMIUM`.
+- Chromium from `npx playwright@1.64.0 install chromium`, or `ZIC_TEST_CHROMIUM`.
 
 To try the extension from source, load `apps/extension/src` with **Load unpacked**. To install
 the host from source, run `packaging\windows\install.ps1` or `bash packaging/linux/install.sh`.
@@ -38,8 +38,8 @@ the host from source, run `packaging\windows\install.ps1` or `bash packaging/lin
 - `npm run test:browser` runs the extension in headless Chromium against local pages.
 - `npm run verify:linux` (Linux) installs into a temporary home and runs headless Chromium, the installed extension and host, and a fake Cursor CLI that uses the browser tools.
 - `npm run verify:e2e` (Windows) runs headless Chromium, a copy of the extension, the built host and fake Claude and Codex CLIs together. It registers a temporary native host name under `HKCU\Software\Chromium` and removes it afterwards.
-- `node tests/e2e/verify-chat.mjs --workspace-ui` tests the panel in Chromium with fixture data. Set `EWER_BROWSER_TEST_EXTENSION` to the `apps/extension/src` folder first.
-- `npm run verify:chat` runs the browser flow against the installed host and calls Claude and Codex. Set `EWER_BROWSER_TEST_CODEX_MODEL` to choose the Codex model.
+- `node tests/e2e/verify-chat.mjs --workspace-ui` tests the panel in Chromium with fixture data. Set `ZIC_TEST_EXTENSION` to the `apps/extension/src` folder first.
+- `npm run verify:chat` runs the browser flow against the installed host and calls Claude and Codex. Set `ZIC_TEST_CODEX_MODEL` to choose the Codex model.
 
 ## Windows acceptance tests
 
@@ -58,9 +58,9 @@ Install the native host and the extension from the same version. Run `codex logi
 
 On Linux, `npm run package:linux` builds the release and writes the `.tar.gz` and its SHA-256 file to `target/dist`. `cargo test --locked` runs the Rust tests, and `packaging/linux/tests/installer.test.sh` runs the installer under temporary home folders. Several older host tests in `apps/host/tests/chat.rs` and `apps/host/tests/reliability.rs` run only on Windows.
 
-On Windows, run `npm run package:windows` to build the Rust release with the GNU Windows x64 toolchain. It writes the ZIP and its SHA-256 file to `target\dist`. Run `cargo +stable-x86_64-pc-windows-gnu test --locked --target x86_64-pc-windows-gnu` to run the Rust tests. `packaging\windows\tests\installer.test.ps1` runs the installer and uninstaller under a temporary profile. It writes the native host registry key, so run it only on an account without Ewer Browser installed.
+On Windows, run `npm run package:windows` to build the Rust release with the GNU Windows x64 toolchain. It writes the ZIP and its SHA-256 file to `target\dist`. Run `cargo +stable-x86_64-pc-windows-gnu test --locked --target x86_64-pc-windows-gnu` to run the Rust tests. `packaging\windows\tests\installer.test.ps1` runs the installer and uninstaller under a temporary profile. It writes the native host registry key, so run it only on an account without Zic installed.
 
-After you install a fresh build, run `npm run verify:product` from the repository. The check uses a temporary Chromium profile, GitHub and docs.rs. Set `EWER_BROWSER_TEST_CHROMIUM` if Chromium is not in the default Playwright location. Add `-- --haiku` to also run the Claude CLI. Only the scripts and tests need Node. See Chrome's documentation on [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) and [the debugger permission](https://developer.chrome.com/docs/extensions/reference/api/debugger).
+After you install a fresh build, run `npm run verify:product` from the repository. The check uses a temporary Chromium profile, GitHub and docs.rs. Set `ZIC_TEST_CHROMIUM` if Chromium is not in the default Playwright location. Add `-- --haiku` to also run the Claude CLI. Only the scripts and tests need Node. See Chrome's documentation on [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) and [the debugger permission](https://developer.chrome.com/docs/extensions/reference/api/debugger).
 
 ## Release through GitHub
 

@@ -45,7 +45,7 @@ export async function executeProofDOM(action,limit){
 }
 
 export async function startProofBrowser(){
-  const profile=await mkdtemp(join(tmpdir(),'ewer-proof-'));
+  const profile=await mkdtemp(join(tmpdir(),'zic-proof-'));
   const browser=spawn(chromium,['--headless=new','--window-size=1280,900','--no-first-run','--disable-background-timer-throttling',
     '--disable-renderer-backgrounding','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
   let socket;

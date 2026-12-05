@@ -3,7 +3,7 @@ const chat = document.querySelector('#chat');
 const descriptions = {
   Connected: 'Agents can open and control pages in their own tab group.',
   Offline: 'Connect so agents can use new tabs in this Chrome profile.',
-  Connecting: 'Starting Ewer Browser on this computer…'
+  Connecting: 'Starting Zic on this computer…'
 };
 let status;
 let pending = false;
@@ -55,7 +55,7 @@ const chatError = text => {
 };
 chat.addEventListener('click', () => {
   if (!chrome.sidePanel?.open) {
-    chatError("Chrome hasn't loaded the side panel permission. Open chrome://extensions and click Reload on Ewer Browser.");
+    chatError("Chrome hasn't loaded the side panel permission. Open chrome://extensions and click Reload on Zic.");
     return;
   }
   chrome.sidePanel.open({windowId}).then(() => window.close(), e => chatError(e.message));

@@ -1,4 +1,4 @@
-// Opens a page of the local site through the Ewer MCP server and runs tool calls from the command line.
+// Opens a page of the local site through the Zic MCP server and runs tool calls from the command line.
 // Usage: node tools/compare/probe.mjs <page> ['{"tool":"click","arguments":{...}}' ...]   ({tab} in arguments is the open tab)
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
@@ -9,11 +9,11 @@ import {fileURLToPath} from 'node:url';
 import {start} from './site.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const exe = resolve(process.env.EWER_EXE ?? join(here, '../../target/debug/ewer-browser.exe'));
+const exe = resolve(process.env.ZIC_EXE ?? join(here, '../../target/debug/zic.exe'));
 const port = await new Promise(done => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => done(p)); }); });
 const data = mkdtempSync(join(tmpdir(), 'probe-'));
-const env = {...process.env, EWER_BROWSER_TOKEN: '0123456789abcdef0123456789abcdef', EWER_BROWSER_PORT: String(port), EWER_BROWSER_HEADLESS: '1', LOCALAPPDATA: data, XDG_DATA_HOME: data};
-const app = spawn(exe, ['ui'], {env, stdio: ['pipe', 'pipe', env.EWER_TRACE_SETTLE ? 'inherit' : 'ignore']});
+const env = {...process.env, ZIC_TOKEN: '0123456789abcdef0123456789abcdef', ZIC_PORT: String(port), ZIC_HEADLESS: '1', LOCALAPPDATA: data, XDG_DATA_HOME: data};
+const app = spawn(exe, ['ui'], {env, stdio: ['pipe', 'pipe', env.ZIC_TRACE_SETTLE ? 'inherit' : 'ignore']});
 app.stdout.resume();
 await new Promise(r => setTimeout(r, 2500));
 const mcp = spawn(exe, ['mcp'], {env, stdio: ['pipe', 'pipe', 'inherit']});

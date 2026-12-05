@@ -1,21 +1,21 @@
 # Architecture
 
-Ewer Browser is one Rust program and one Chrome extension. The product page is a static site.
+Zic is one Rust program and one Chrome extension. The product page is a static site.
 
 ## How a request travels
 
 ```
-MCP client ── stdio ──> ewer-browser mcp ── 127.0.0.1:47831 ──> ewer-browser (native host)
+MCP client ── stdio ──> zic mcp ── 127.0.0.1:47831 ──> zic (native host)
                                                                       │ Native Messaging
                                                                       v
                                               extension service worker ── chrome.debugger ──> tab
 ```
 
 - Chrome starts the native host when you click **Connect this profile**.
-- `ewer-browser mcp` is a thin client. It authenticates to the host with a key owned by your user,
+- `zic mcp` is a thin client. It authenticates to the host with a key owned by your user,
   then forwards JSON-RPC messages.
 - The side panel talks to the service worker. For a chat turn the host starts the agent CLI,
-  which runs `ewer-browser mcp` and so drives the same browser. Events stream back to the panel.
+  which runs `zic mcp` and so drives the same browser. Events stream back to the panel.
 
 ## Where code lives
 
@@ -53,4 +53,4 @@ Changing one of these breaks existing installations:
 
 - the extension key in `apps/extension/src/manifest.json`, which fixes the extension ID;
 - the native host name `dev.hackid.ewer_browser`;
-- the install folders `%LOCALAPPDATA%\EwerBrowser` and `~/.local/share/ewer-browser`.
+- the install folders `%LOCALAPPDATA%\Zic` and `~/.local/share/zic`.

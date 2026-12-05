@@ -1,7 +1,7 @@
 //! An action returns when the page is quiet. A request whose answer arrived but whose body the page
 //! never reads, such as a fire-and-forget `fetch`, is not a reason to keep waiting.
-use ewer_browser_engine::engine::Engine;
-use ewer_cdp::{find_chrome, Browser};
+use zic_engine::engine::Engine;
+use zic_cdp::{find_chrome, Browser};
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -46,7 +46,7 @@ fn a_fetch_whose_body_is_never_read_does_not_hold_the_action() {
         return;
     };
     let port = serve();
-    let profile = std::env::temp_dir().join(format!("ewer-settle-test-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-settle-test-{}", std::process::id()));
     let browser = Browser::launch(&chrome, &profile, true).expect("launch");
     let engine = Engine::new(browser.clone()).expect("engine");
     let opened = engine.call("s1", "open_tab", &json!({"url":format!("http://127.0.0.1:{port}/")}));

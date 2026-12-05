@@ -1,4 +1,4 @@
-//! `ewer-browser install` and `uninstall`. The program copies itself into the user's folders,
+//! `zic install` and `uninstall`. The program copies itself into the user's folders,
 //! adds a launcher and writes the MCP configuration that agents read. Nothing needs
 //! administrator rights, and nothing outside the user's own folders is touched.
 
@@ -9,19 +9,19 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const NAME: &str = "Ewer Browser";
+const NAME: &str = "Zic";
 #[cfg(windows)]
-const PROGRAM: &str = "ewer-browser.exe";
+const PROGRAM: &str = "zic.exe";
 #[cfg(not(windows))]
-const PROGRAM: &str = "ewer-browser";
+const PROGRAM: &str = "zic";
 
-/// Where the program is installed. `EWER_BROWSER_INSTALL_DIR` replaces it for tests.
+/// Where the program is installed. `ZIC_INSTALL_DIR` replaces it for tests.
 fn install_dir() -> Result<PathBuf> {
-    if let Some(dir) = env::var_os("EWER_BROWSER_INSTALL_DIR").map(PathBuf::from).filter(|p| p.is_absolute()) {
+    if let Some(dir) = env::var_os("ZIC_INSTALL_DIR").map(PathBuf::from).filter(|p| p.is_absolute()) {
         return Ok(dir);
     }
     #[cfg(windows)]
-    let dir = env::var_os("LOCALAPPDATA").map(|base| PathBuf::from(base).join("Programs").join("EwerBrowser"));
+    let dir = env::var_os("LOCALAPPDATA").map(|base| PathBuf::from(base).join("Programs").join("Zic"));
     #[cfg(not(windows))]
     let dir = auth::data_dir().map(|base| base.join("app"));
     dir.filter(|p| p.is_absolute()).ok_or_else(|| "The user's program folder is unknown.".into())
@@ -33,7 +33,7 @@ fn data_dir() -> Result<PathBuf> {
 
 /// The file agents are told to use. It points at the installed program.
 pub fn mcp_config(program: &Path) -> String {
-    let config = json!({"mcpServers": {"ewer-browser": {"command": program.display().to_string(), "args": ["mcp"]}}});
+    let config = json!({"mcpServers": {"zic": {"command": program.display().to_string(), "args": ["mcp"]}}});
     serde_json::to_string_pretty(&config).unwrap_or_default() + "\n"
 }
 
@@ -42,7 +42,7 @@ pub fn mcp_config(program: &Path) -> String {
 pub fn desktop_entry(program: &Path, icon: &Path) -> String {
     let quote = |path: &Path| format!("{:?}", path.display().to_string());
     format!(
-        "[Desktop Entry]\nType=Application\nName={NAME}\nComment=Chat with local agents that drive a browser\nExec={}\nIcon={}\nTerminal=false\nCategories=Network;Utility;\nStartupWMClass=ewer-browser\n",
+        "[Desktop Entry]\nType=Application\nName={NAME}\nComment=Chat with local agents that drive a browser\nExec={}\nIcon={}\nTerminal=false\nCategories=Network;Utility;\nStartupWMClass=zic\n",
         quote(program),
         icon.display()
     )
@@ -131,7 +131,7 @@ mod platform {
         },
     };
 
-    const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\EwerBrowser";
+    const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Zic";
 
     fn wide(text: &str) -> Vec<u16> {
         text.encode_utf16().chain(Some(0)).collect()
@@ -239,11 +239,11 @@ mod platform {
     }
 
     fn entry() -> Result<PathBuf> {
-        Ok(data_home()?.join("applications").join("ewer-browser.desktop"))
+        Ok(data_home()?.join("applications").join("zic.desktop"))
     }
 
     fn icon() -> Result<PathBuf> {
-        Ok(data_home()?.join("icons").join("hicolor").join("256x256").join("apps").join("ewer-browser.png"))
+        Ok(data_home()?.join("icons").join("hicolor").join("256x256").join("apps").join("zic.png"))
     }
 
     pub fn add(program: &Path) -> Result<()> {
@@ -284,22 +284,22 @@ mod tests {
 
     #[test]
     fn agents_get_the_installed_program_with_the_mcp_argument() {
-        let text = mcp_config(Path::new(r"C:\Users\a b\ewer-browser.exe"));
+        let text = mcp_config(Path::new(r"C:\Users\a b\zic.exe"));
         let value: serde_json::Value = serde_json::from_str(&text).unwrap();
-        assert_eq!(value["mcpServers"]["ewer-browser"]["args"][0], "mcp");
-        assert_eq!(value["mcpServers"]["ewer-browser"]["command"], r"C:\Users\a b\ewer-browser.exe");
+        assert_eq!(value["mcpServers"]["zic"]["args"][0], "mcp");
+        assert_eq!(value["mcpServers"]["zic"]["command"], r"C:\Users\a b\zic.exe");
     }
 
     #[test]
     fn the_launcher_quotes_a_program_path_with_spaces() {
-        let text = desktop_entry(Path::new("/home/a b/ewer-browser"), Path::new("/home/a b/icon.png"));
-        assert!(text.contains("Exec=\"/home/a b/ewer-browser\"\n"));
+        let text = desktop_entry(Path::new("/home/a b/zic"), Path::new("/home/a b/icon.png"));
+        assert!(text.contains("Exec=\"/home/a b/zic\"\n"));
         assert!(text.starts_with("[Desktop Entry]\n") && text.contains("Terminal=false"));
     }
 
     #[test]
     fn a_copy_replaces_an_installed_one_and_refuses_to_copy_onto_itself() {
-        let root = env::temp_dir().join(format!("ewer-place-{}", std::process::id()));
+        let root = env::temp_dir().join(format!("zic-place-{}", std::process::id()));
         let target = root.join("bin").join(PROGRAM);
         place(&target).unwrap();
         assert!(target.is_file());

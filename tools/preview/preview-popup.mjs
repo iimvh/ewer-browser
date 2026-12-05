@@ -10,7 +10,7 @@ import {chromium} from '../lib/test-chromium.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const out = join(root, 'target', 'verification');
-const profile = await mkdtemp(join(tmpdir(), 'ewer-popup-'));
+const profile = await mkdtemp(join(tmpdir(), 'zic-popup-'));
 const browser = spawn(chromium, ['--headless=new', '--no-first-run', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], {stdio: 'ignore'});
 let socket;
 try {

@@ -1,4 +1,4 @@
-//! The profile folder where logins and site data live: only one ewer-servo may use it at a time,
+//! The profile folder where logins and site data live: only one zic-servo may use it at a time,
 //! and on Windows its files are encrypted for the signed-in user.
 use std::{
     fs::{self, File},
@@ -12,11 +12,11 @@ pub struct Profile {
 
 pub fn open(dir: &Path) -> Result<Profile, String> {
     fs::create_dir_all(dir).map_err(|e| format!("Could not use the profile folder {}: {e}", dir.display()))?;
-    let lock = lock(&dir.join("ewer.lock")).map_err(|e| {
-        format!("The profile folder {} is in use by another Ewer window, or cannot be locked: {e}", dir.display())
+    let lock = lock(&dir.join("zic.lock")).map_err(|e| {
+        format!("The profile folder {} is in use by another Zic window, or cannot be locked: {e}", dir.display())
     })?;
     if let Err(e) = encrypt(dir) {
-        eprintln!("ewer-servo: the profile folder is not encrypted: {e}");
+        eprintln!("zic-servo: the profile folder is not encrypted: {e}");
     }
     Ok(Profile { _lock: lock })
 }

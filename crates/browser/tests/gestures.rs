@@ -1,6 +1,6 @@
 //! Elements the accessibility tree does not know are clickable: listeners on plain elements.
-use ewer_browser_engine::engine::Engine;
-use ewer_cdp::{find_chrome, Browser};
+use zic_engine::engine::Engine;
+use zic_cdp::{find_chrome, Browser};
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -48,7 +48,7 @@ fn listeners_make_plain_elements_addressable_and_double_click_works() {
         return;
     };
     let port = serve();
-    let profile = std::env::temp_dir().join(format!("ewer-gesture-test-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-gesture-test-{}", std::process::id()));
     let browser = Browser::launch(&chrome, &profile, true).expect("launch");
     let engine = Engine::new(browser.clone()).expect("engine");
     let opened = text(&engine.call("s1", "open_tab", &json!({"url":format!("http://127.0.0.1:{port}/")})));

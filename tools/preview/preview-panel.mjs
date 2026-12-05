@@ -171,7 +171,7 @@ const planCard = {role: 'question', id: 'q2', kind: 'plan', title: 'Move login t
   plan: '1. Add the table\n2. Switch the handler\n\n```sql\ncreate table sessions (id text primary key);\n```'};
 const asking = (...cards) => inCursor({chat: {running: true, messages: [{role: 'user', text: 'Change the login'}, ...cards]}});
 
-const profile = await mkdtemp(join(tmpdir(), 'ewer-panel-'));
+const profile = await mkdtemp(join(tmpdir(), 'zic-panel-'));
 const browser = spawn(chromium, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0',
   '--user-data-dir=' + profile, '--lang=en-US', 'about:blank'], {stdio: 'ignore'});
 let socket;
@@ -220,8 +220,8 @@ try {
   };
   const sent = action => evaluate('sent.filter(m => m.action === ' + JSON.stringify(action) + ')');
   const focused = () => evaluate('document.activeElement.id || document.activeElement.dataset.focus || document.activeElement.tagName');
-  // The product page uses sharper images: EWER_BROWSER_PREVIEW_SCALE=2.
-  const deviceScaleFactor = Number(process.env.EWER_BROWSER_PREVIEW_SCALE) || 1;
+  // The product page uses sharper images: ZIC_PREVIEW_SCALE=2.
+  const deviceScaleFactor = Number(process.env.ZIC_PREVIEW_SCALE) || 1;
   const size = width => page('Emulation.setDeviceMetricsOverride', {width, height: 720, deviceScaleFactor, mobile: false});
 
   async function open() {

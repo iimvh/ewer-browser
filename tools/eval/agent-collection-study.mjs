@@ -52,7 +52,7 @@ const bridgeImport="import {requestDecision} from './agent-collection-analysis.m
 assert.equal(bridgeSource.split(bridgeImport).length,2);
 bridgeSource=bridgeSource.replace(bridgeImport,requestDecision.toString());
 async function boundary(variant,prefix,modelCatalog){
-  const directory=await mkdtemp(join(tmpdir(),'ewer-agent-collection-'));
+  const directory=await mkdtemp(join(tmpdir(),'zic-agent-collection-'));
   const cwd=join(directory,'model');await mkdir(cwd);
   let state;
   try{

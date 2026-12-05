@@ -128,7 +128,7 @@ pub trait Adapter: Sync {
     fn workspace_only(&self) -> bool { false }
 }
 
-pub const SERVER: &str = "ewer-browser";
+pub const SERVER: &str = "zic";
 /// The longest agent prose in one event. Even when every byte needs a six-byte JSON escape,
 /// it fits in one Chrome message.
 pub(crate) const REPLY_LIMIT: usize = 128 * 1024;
@@ -288,8 +288,8 @@ struct Codex;
 
 const RESERVED: [&str; 10] = ["PATH", "PATHEXT", "SYSTEMROOT", "COMSPEC", "HOME", "USERPROFILE", "APPDATA",
     "LOCALAPPDATA", "TEMP", "TMP"];
-/// `EWER_MCP_` names carry the header values below.
-const RESERVED_PREFIXES: [&str; 4] = ["CODEX_", "OPENAI_", "EWER_BROWSER_", "EWER_MCP_"];
+/// `ZIC_MCP_` names carry the header values below.
+const RESERVED_PREFIXES: [&str; 4] = ["CODEX_", "OPENAI_", "ZIC_", "ZIC_MCP_"];
 
 /// A credential of Codex or the browser bridge, which a server may neither set nor borrow.
 fn private_variable(name: &str) -> bool {
@@ -391,7 +391,7 @@ fn codex_server(server: &Server, index: usize, claimed: &Claims) -> Result<(Serv
             // As in Codex, a header taken from the environment overrides a fixed one.
             if headers.iter().any(|(known, _)| known.eq_ignore_ascii_case(header)) { continue; }
             // "SECRET" in the name keeps it out of the environment of Codex's shell commands.
-            let name = format!("EWER_MCP_SECRET_{index}_{position}");
+            let name = format!("ZIC_MCP_SECRET_{index}_{position}");
             result.env.push((name.clone(), value.to_owned()));
             headers.push((header.to_owned(), name));
         }
@@ -469,12 +469,12 @@ impl Adapter for Codex {
     }
     fn command(&self, program: &Path, turn: &Turn) -> Command {
         // Codex passes MCP servers only a few environment variables, so hand over the host's.
-        let mut vars = vec![format!("EWER_BROWSER_CHAT={}", toml(turn.chat))];
+        let mut vars = vec![format!("ZIC_CHAT={}", toml(turn.chat))];
         if let Some(id) = turn.turn_id {
-            vars.push(format!("EWER_BROWSER_TURN={}", toml(id)));
+            vars.push(format!("ZIC_TURN={}", toml(id)));
         }
         // XDG_DATA_HOME moves the folder that holds the installation token on Linux.
-        for name in ["EWER_BROWSER_PORT", "XDG_DATA_HOME"] {
+        for name in ["ZIC_PORT", "XDG_DATA_HOME"] {
             if let Ok(value) = env::var(name) {
                 vars.push(format!("{name}={}", toml(value)));
             }
@@ -492,8 +492,8 @@ impl Adapter for Codex {
             (format!("{server}.tool_timeout_sec"), (crate::chat::ASK_WAIT.as_secs() + 60).to_string()),
         ];
         // The token is a secret: Codex forwards it from its own environment.
-        if env::var_os("EWER_BROWSER_TOKEN").is_some() {
-            settings.push((format!("{server}.env_vars"), toml(vec!["EWER_BROWSER_TOKEN"])));
+        if env::var_os("ZIC_TOKEN").is_some() {
+            settings.push((format!("{server}.env_vars"), toml(vec!["ZIC_TOKEN"])));
         }
         settings.extend(turn.servers.settings.iter().cloned());
         if turn.workspace.is_some() {
@@ -785,7 +785,7 @@ mod tests {
             r#"{"type":"system","subtype":"init","session_id":"s1","model":"claude-haiku"}"#,
             r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}}"#,
             r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Hi"}]}}"#,
-            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__ewer-browser__click","input":{"tab":"x","uid":"e1"}}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__zic__click","input":{"tab":"x","uid":"e1"}}]}}"#,
             r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":[{"type":"text","text":"click e1 done."}]}]}}"#,
             r#"{"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.01,"duration_ms":900,"session_id":"s1"}"#,
             "not json",
@@ -815,7 +815,7 @@ mod tests {
             r#"{"type":"thread.started","thread_id":"t-1"}"#,
             r#"{"type":"item.completed","item":{"id":"item_0","type":"error","message":"config warning"}}"#,
             r#"{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"Listing tabs."}}"#,
-            r#"{"type":"item.started","item":{"id":"item_2","type":"mcp_tool_call","server":"ewer-browser","tool":"list_tabs","arguments":{},"status":"in_progress"}}"#,
+            r#"{"type":"item.started","item":{"id":"item_2","type":"mcp_tool_call","server":"zic","tool":"list_tabs","arguments":{},"status":"in_progress"}}"#,
             r#"{"type":"item.completed","item":{"id":"item_2","type":"mcp_tool_call","tool":"list_tabs","result":{"content":[{"type":"text","text":"{\"tabs\":[]}"}]},"error":null,"status":"completed"}}"#,
             r#"{"type":"item.completed","item":{"id":"item_3","type":"mcp_tool_call","tool":"click","result":null,"error":{"message":"no such uid"},"status":"failed"}}"#,
             r#"{"type":"turn.completed","usage":{"input_tokens":10}}"#,
@@ -839,7 +839,7 @@ mod tests {
             chat: "c1",
             model: "gpt-x",
             effort: Some("high"),
-            mcp_program: Path::new(r"C:\bk\ewer-browser.exe"),
+            mcp_program: Path::new(r"C:\bk\zic.exe"),
             session: Some("t-1"),
             mcp_config: Path::new("unused"),
             instructions: "Be \"brief\".",
@@ -854,8 +854,8 @@ mod tests {
         assert_eq!(&args[args.len() - 2..], ["t-1", "-"]);
         assert!(args.contains(&r#"model_reasoning_effort="high""#.to_owned()));
         assert!(args.contains(&r#"developer_instructions="Be \"brief\".""#.to_owned()));
-        assert!(args.contains(&r#"mcp_servers.ewer-browser.command="C:\\bk\\ewer-browser.exe""#.to_owned()));
-        assert!(args.iter().any(|a| a.starts_with(r#"mcp_servers.ewer-browser.env={EWER_BROWSER_CHAT="c1""#)));
+        assert!(args.contains(&r#"mcp_servers.zic.command="C:\\bk\\zic.exe""#.to_owned()));
+        assert!(args.iter().any(|a| a.starts_with(r#"mcp_servers.zic.env={ZIC_CHAT="c1""#)));
     }
 
     #[test]

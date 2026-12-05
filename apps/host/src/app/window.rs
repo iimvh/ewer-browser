@@ -94,10 +94,10 @@ impl App {
     }
 
     /// Debug builds only: open on a given screen so it can be photographed without clicking.
-    /// `EWER_BROWSER_PREVIEW` is `slash`, `skills` or `mcp`.
+    /// `ZIC_PREVIEW` is `slash`, `skills` or `mcp`.
     #[cfg(debug_assertions)]
     fn previewed(mut self) -> App {
-        match std::env::var("EWER_BROWSER_PREVIEW").as_deref() {
+        match std::env::var("ZIC_PREVIEW").as_deref() {
             Ok("slash") => self.input = "/".into(),
             Ok("skills") => self.open_sheet(Kind::Skills),
             Ok("mcp") => self.open_sheet(Kind::Mcp),
@@ -157,12 +157,11 @@ impl App {
 
     fn header(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(egui::vec2(32.0, 32.0), Sense::hover());
-            ui.painter().rect_filled(rect, 9, Color32::from_rgb(235, 235, 240));
-            ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, ">_", egui::FontId::monospace(15.0), theme::INK);
+            let logo = logo(ui.ctx());
+            ui.image((logo.id(), egui::vec2(32.0, 32.0)));
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                ui.label(RichText::new("Ewer Chat").size(15.0).strong());
+                ui.label(RichText::new("Zic Chat").size(15.0).strong());
                 let (colour, text) = self.status();
                 ui.horizontal(|ui| {
                     let (dot, _) = ui.allocate_exact_size(egui::vec2(8.0, 8.0), Sense::hover());
@@ -833,11 +832,11 @@ impl App {
         }
         let (title, text) = match &prompt.need {
             Need::Choice => (
-                "Where should Ewer keep your profile?",
+                "Where should Zic keep your profile?",
                 "Your logins and site data are stored here, so you stay signed in. Files are encrypted for your Windows account where Windows allows it.".to_owned(),
             ),
             Need::Reach(path) => (
-                "Ewer cannot find your profile",
+                "Zic cannot find your profile",
                 format!(
                     "It was in {}. If that is on a drive that is not plugged in, connect it and press Continue. Choosing another folder starts without your logins.",
                     path.display()
@@ -1146,4 +1145,17 @@ mod tests {
         assert_eq!(clip("abcdef", 4), "abc…");
         assert_eq!(clip("abc", 4), "abc");
     }
+}
+
+/// The Zic mark as a texture, made once and kept in the context.
+fn logo(ctx: &egui::Context) -> egui::TextureHandle {
+    let id = egui::Id::NULL.with("zic-logo");
+    if let Some(texture) = ctx.data(|data| data.get_temp::<egui::TextureHandle>(id)) {
+        return texture;
+    }
+    let icon = super::icon::data(128);
+    let image = egui::ColorImage::from_rgba_unmultiplied([128, 128], &icon.rgba);
+    let texture = ctx.load_texture("zic-logo", image, egui::TextureOptions::LINEAR);
+    ctx.data_mut(|data| data.insert_temp(id, texture.clone()));
+    texture
 }

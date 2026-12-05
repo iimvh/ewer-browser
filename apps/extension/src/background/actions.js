@@ -163,7 +163,7 @@ async function world(tabId,state) {
   if (state.world) return state.world;
   const documentVersion=state.committed;
   const {frameTree:{frame}} = await command(tabId,'Page.getFrameTree');
-  const {executionContextId} = await command(tabId,'Page.createIsolatedWorld',{frameId:frame.id,worldName:'Ewer Browser'});
+  const {executionContextId} = await command(tabId,'Page.createIsolatedWorld',{frameId:frame.id,worldName:'Zic'});
   if (state.committed===documentVersion) state.world=executionContextId;
   return executionContextId;
 }
@@ -208,7 +208,7 @@ async function settle(tabId,state,since) {
     if (state.pending) { await wait(50); continue; }
     if (state.committed!==seen) { seen=state.committed; quietStop=Date.now()+2500; }
     let page;
-    try { page=await evaluate(tabId,state,()=>({ready:document.readyState!=='loading',age:globalThis.__ewerMutations?performance.now()-globalThis.__ewerMutations.last:-1})); }
+    try { page=await evaluate(tabId,state,()=>({ready:document.readyState!=='loading',age:globalThis.__zicMutations?performance.now()-globalThis.__zicMutations.last:-1})); }
     catch { await wait(60); continue; }
     if (page.age<0) await evaluate(tabId,state,mutationAge).catch(()=>{});
     const busy=[...state.inflight.values()].some(started=>started>=since && Date.now()-started<5000);
@@ -300,17 +300,17 @@ function outline(nodes,state) {
 
 async function pageInfo(tabId,state) {
   return evaluate(tabId,state,()=>{
-    if (!globalThis.__ewerMutations) {
-      const watch=globalThis.__ewerMutations={last:performance.now()};
+    if (!globalThis.__zicMutations) {
+      const watch=globalThis.__zicMutations={last:performance.now()};
       new MutationObserver(records=>{
-        const ours=n=>n.matches?.('[data-ewer-browser-cursor], [data-ewer-browser-control]');
+        const ours=n=>n.matches?.('[data-zic-cursor], [data-zic-control]');
         if (records.some(r=>!(ours(r.target) || r.type==='childList' && [...r.addedNodes,...r.removedNodes].every(ours)))) watch.last=performance.now();
       }).observe(document,{subtree:true,childList:true,attributes:true,characterData:true});
     }
     // The document observer does not see inside shadow roots, so watch the open ones too,
     // including any attached since the last look.
-    const shadows=globalThis.__ewerShadows||={seen:new WeakSet(),
-      observer:new MutationObserver(()=>{ globalThis.__ewerMutations.last=performance.now(); })};
+    const shadows=globalThis.__zicShadows||={seen:new WeakSet(),
+      observer:new MutationObserver(()=>{ globalThis.__zicMutations.last=performance.now(); })};
     const visit=root=>{
       for (const element of root.querySelectorAll('*')) {
         const shadow=element.shadowRoot;
@@ -318,14 +318,14 @@ async function pageInfo(tabId,state) {
         if (!shadows.seen.has(shadow)) {
           shadows.seen.add(shadow);
           shadows.observer.observe(shadow,{subtree:true,childList:true,attributes:true,characterData:true});
-          globalThis.__ewerMutations.last=performance.now();
+          globalThis.__zicMutations.last=performance.now();
         }
         visit(shadow);
       }
     };
     visit(document);
     return {url:location.href,title:document.title,y:Math.round(scrollY),vh:innerHeight,
-      height:Math.round(document.documentElement.scrollHeight),stamp:globalThis.__ewerMutations.last};
+      height:Math.round(document.documentElement.scrollHeight),stamp:globalThis.__zicMutations.last};
   });
 }
 function render(lines,keep) {

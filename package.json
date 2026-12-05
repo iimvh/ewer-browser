@@ -1,7 +1,7 @@
 {
-  "name": "ewer-browser",
+  "name": "zic",
   "private": true,
-  "description": "Commands for testing, checking and packaging Ewer Browser. The repository has no npm dependencies.",
+  "description": "Commands for testing, checking and packaging Zic. The repository has no npm dependencies.",
   "scripts": {
     "test": "npm run test:rust && npm run test:extension && npm run test:browser",
     "test:rust": "cargo test --locked",

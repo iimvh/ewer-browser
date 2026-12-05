@@ -39,7 +39,7 @@ enum Act {
 }
 
 const SKILLS_FOOT: &str = "Insert adds the command to your message. Edit skills in their folders, then rescan.";
-const MCP_FOOT: &str = "Ewer Browser tools are always on. Switches apply to your next message. Turned-on servers can be used while the agent reads web pages. Edit servers in their config file, then rescan.";
+const MCP_FOOT: &str = "Zic tools are always on. Switches apply to your next message. Turned-on servers can be used while the agent reads web pages. Edit servers in their config file, then rescan.";
 const CURSOR_FOOT: &str = "Switches change Cursor’s own setting for this folder, also in its terminal. Servers that are on run without asking, even while the agent reads web pages. Servers from Cursor plugins are not listed here.";
 
 /// A switch: filled white when on.

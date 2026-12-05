@@ -1,5 +1,5 @@
 export async function advanceTemplate(observation,kind,milliseconds){
-  const memory=globalThis.__ewerCollection;
+  const memory=globalThis.__zicCollection;
   const root=memory?.active.get(observation.root),region=memory?.active.get(observation.region);
   const target=memory?.active.get(kind==='more'?observation.more:observation.scroll);
   if(!root||!region||kind!=='wait'&&!target)return {status:'lost',milliseconds:0,unconfirmedMilliseconds:0};

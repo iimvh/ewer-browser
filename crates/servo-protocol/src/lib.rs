@@ -1,4 +1,4 @@
-//! Messages between the Ewer host and `ewer-servo`, the process that runs the Servo engine.
+//! Messages between the Zic host and `zic-servo`, the process that runs the Servo engine.
 //!
 //! The host writes one [`Envelope`] per line to the process's standard input. The process writes
 //! one [`Output`] per line to its standard output: a [`Reply`] for each request, in any order, and
@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-/// A tab, numbered by `ewer-servo` from 1 and never reused within one process.
+/// A tab, numbered by `zic-servo` from 1 and never reused within one process.
 pub type TabId = u32;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

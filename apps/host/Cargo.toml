@@ -1,14 +1,14 @@
 [package]
-name = "ewer-browser"
+name = "zic"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-ewer-kernel = { path = "../../crates/kernel" }
-ewer-cdp = { path = "../../crates/cdp" }
-ewer-browser-engine = { path = "../../crates/browser" }
-ewer-servo-protocol = { path = "../../crates/servo-protocol" }
+zic-kernel = { path = "../../crates/kernel" }
+zic-cdp = { path = "../../crates/cdp" }
+zic-engine = { path = "../../crates/browser" }
+zic-servo-protocol = { path = "../../crates/servo-protocol" }
 raw-window-handle = "=0.6.2"
 eframe = { version = "=0.38.0", default-features = false, features = ["glow", "default_fonts", "clipboard", "links", "x11", "wayland"] }
 getrandom = "=0.2.17"

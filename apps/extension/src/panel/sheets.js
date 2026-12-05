@@ -45,7 +45,7 @@ const sheets = (() => {
   const footers = {
     history: 'Opening a chat restores its agent, model and workspace.',
     skills: 'Insert adds the command to your message. Edit skills in their folders, then rescan.',
-    mcp: 'Ewer Browser tools are always on. Switches apply to your next message. Turned-on servers can be used while the agent reads web pages. Edit servers in their config file, then rescan.'
+    mcp: 'Zic tools are always on. Switches apply to your next message. Turned-on servers can be used while the agent reads web pages. Edit servers in their config file, then rescan.'
   };
   const cursorFooter = 'Switches change Cursor’s own setting for this folder, also in its terminal. Servers that are on run without asking, even while the agent reads web pages. Servers from Cursor plugins are not listed here.';
   const taken = () => state?.chat.agent === 'cursor' ? cursorCommands : builtInCommands;
@@ -360,7 +360,7 @@ const sheets = (() => {
       found.skills, found.mcp], needle, busy, canPick, [...openTools], [...openDetails], state?.chat.workspaceId], () => {
       if (!connected) return [stateView('plug', 'Not connected', 'Connect to read skills and MCP servers on this computer.',
         button('primary', 'Connect', 'connect', () => api.send({action: 'connect'}), 'power'))];
-      if (!supported) return [stateView('alert', 'Update needed', 'Update Ewer Browser to see local skills and MCP servers.')];
+      if (!supported) return [stateView('alert', 'Update needed', 'Update Zic to see local skills and MCP servers.')];
       if (!found || found.status === 'loading') {
         const loading = el('div', 'sheet-loading');
         loading.setAttribute('role', 'status');

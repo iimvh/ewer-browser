@@ -223,9 +223,9 @@ fn http_get(port: u16, path: &str) -> Result<String> {
     body.split_once("\r\n\r\n").map(|(_, b)| b.to_owned()).ok_or_else(|| "Malformed DevTools reply".into())
 }
 
-/// Find an installed Chrome. `EWER_BROWSER_CHROME` overrides the search.
+/// Find an installed Chrome. `ZIC_CHROME` overrides the search.
 pub fn find_chrome() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("EWER_BROWSER_CHROME") {
+    if let Some(path) = std::env::var_os("ZIC_CHROME") {
         return Some(PathBuf::from(path));
     }
     let mut candidates: Vec<PathBuf> = Vec::new();

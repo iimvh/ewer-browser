@@ -1,6 +1,6 @@
 [package]
-name = "ewer-servo"
-description = "The Servo browser process of Ewer Browser: a window with tabs that the host drives over stdio."
+name = "zic-servo"
+description = "The Servo browser process of Zic: a window with tabs that the host drives over stdio."
 version = "0.3.3"
 edition = "2021"
 publish = false
@@ -11,7 +11,7 @@ license = "MPL-2.0"
 [workspace]
 
 [dependencies]
-ewer-servo-protocol = { path = "../../crates/servo-protocol" }
+zic-servo-protocol = { path = "../../crates/servo-protocol" }
 servo = "=0.8.0"
 winit = "=0.30.13"
 euclid = "=0.22.14"

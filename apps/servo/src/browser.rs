@@ -2,7 +2,7 @@
 
 use crate::{emit, input, UserEvent};
 use base64::Engine as _;
-use ewer_servo_protocol::{DialogKind, Envelope, Event, Output, Reply, Request, TabId};
+use zic_servo_protocol::{DialogKind, Envelope, Event, Output, Reply, Request, TabId};
 use serde_json::{json, Map, Value};
 use servo::{
     CreateNewWebViewRequest, DevicePoint, EmbedderControl, InputEvent, InputEventId, InputEventResult, JSValue,
@@ -182,7 +182,7 @@ impl Hub {
     fn set_title(&self, title: Option<String>) {
         if let Some(shown) = &self.shown {
             let title = title.filter(|t| !t.is_empty());
-            shown.window.set_title(&title.map_or("Ewer Browser".to_owned(), |t| format!("{t} - Ewer Browser")));
+            shown.window.set_title(&title.map_or("Zic".to_owned(), |t| format!("{t} - Zic")));
         }
     }
 
@@ -325,7 +325,7 @@ impl Browser {
             None
         } else {
             let mut attributes =
-                Window::default_attributes().with_title("Ewer Browser").with_inner_size(LogicalSize::new(1280.0, 800.0));
+                Window::default_attributes().with_title("Zic").with_inner_size(LogicalSize::new(1280.0, 800.0));
             if let Some(parent) = parent {
                 // Inside another program's window: no frame, and hidden until it is told where to go.
                 use winit::raw_window_handle::{RawWindowHandle, Win32WindowHandle};

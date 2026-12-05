@@ -1227,7 +1227,7 @@ mod tests {
     fn model() -> (Model, Rc<RefCell<Vec<Value>>>) {
         let sent = Rc::new(RefCell::new(Vec::new()));
         let log = Rc::clone(&sent);
-        let dir = std::env::temp_dir().join(format!("ewer-model-{}-{}", std::process::id(), new_id()));
+        let dir = std::env::temp_dir().join(format!("zic-model-{}-{}", std::process::id(), new_id()));
         let mut m = Model::new(Store::new(dir), Box::new(move |v| log.borrow_mut().push(v)));
         m.on_backend(&json!({"type":"ready","capabilities":{"workspace":1,"workspaceAgents":["claude","codex","cursor"]}}));
         let agents = json!([

@@ -6,7 +6,7 @@
 // and stops counting. Anything not wrapped still shows up as a DOM change, which also keeps
 // the page busy for another turn of the event loop.
 (() => {
-  if (Object.getOwnPropertyDescriptor(globalThis, '__ewerWork')) return;
+  if (Object.getOwnPropertyDescriptor(globalThis, '__zicWork')) return;
   const SHORT = 300, DEEP = 3;
   const now = () => performance.now();
   const later = globalThis.setTimeout, draw = globalThis.requestAnimationFrame;
@@ -91,7 +91,7 @@
     try { return original.apply(this, arguments); } catch (e) { end(key); throw e; }
   });
 
-  const ours = node => node.matches?.('[data-ewer-browser-cursor], [data-ewer-browser-control]');
+  const ours = node => node.matches?.('[data-zic-cursor], [data-zic-control]');
   new MutationObserver(records => {
     if (records.some(r => !(ours(r.target) || r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(ours)))) mutated = now();
   }).observe(document, {subtree: true, childList: true, attributes: true, characterData: true});
@@ -111,5 +111,5 @@
     later(tick, 0);
   });
   // `later` and `draw` are unwrapped, for the tools' own scripts that run in this world.
-  Object.defineProperty(globalThis, '__ewerWork', {value: {wait, later, draw, age: () => now() - mutated}});
+  Object.defineProperty(globalThis, '__zicWork', {value: {wait, later, draw, age: () => now() - mutated}});
 })();

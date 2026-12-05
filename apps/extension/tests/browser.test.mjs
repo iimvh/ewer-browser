@@ -1,6 +1,6 @@
 // Runs the real extension in a disposable headless Chromium against local pages.
 // Usage: node --test apps/extension/tests/browser.test.mjs
-// Set EWER_BROWSER_TEST_CHROMIUM if Chromium is not in the default Playwright location.
+// Set ZIC_TEST_CHROMIUM if Chromium is not in the default Playwright location.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
@@ -136,7 +136,7 @@ async function attachPage(path) {
 }
 
 before(async () => {
-  profile = await mkdtemp(join(tmpdir(), 'ewer-browser-test-'));
+  profile = await mkdtemp(join(tmpdir(), 'zic-test-'));
   const extension = join(profile, 'extension');
   await cp(fileURLToPath(new URL('../src', import.meta.url)), extension, {recursive: true});
   // One added line lets the test reach the worker's functions.

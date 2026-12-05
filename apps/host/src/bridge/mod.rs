@@ -4,10 +4,10 @@ pub(crate) mod tabs;
 pub(crate) mod wire;
 
 use self::wire::Result;
-use ewer_browser_engine::{engine::Engine, servo::ServoBackend};
-use ewer_cdp::{find_chrome, Browser};
-use ewer_kernel::{Component, Context, Scope};
-use ewer_servo_protocol::Request;
+use zic_engine::{engine::Engine, servo::ServoBackend};
+use zic_cdp::{find_chrome, Browser};
+use zic_kernel::{Component, Context, Scope};
+use zic_servo_protocol::Request;
 use tabs::Tabs;
 use serde_json::{json, Value};
 use std::{
@@ -26,7 +26,7 @@ use std::{
 /// Chrome starts the first time a tool needs it, so the application opens at once and a
 /// chat that never touches the browser never starts one.
 ///
-/// A front end that runs the browser itself can set `EWER_BROWSER_DELEGATE`. Tool calls then
+/// A front end that runs the browser itself can set `ZIC_DELEGATE`. Tool calls then
 /// go to it as `{id, session, name, args, turnId}` events, and its `{id, result}` messages
 /// answer them. The protocol tests use this to check agents' calls without a browser.
 pub struct Chrome {
@@ -54,15 +54,15 @@ enum Engines {
     Chrome(PathBuf),
 }
 
-/// `EWER_BROWSER_BACKEND` names the engine (`servo` or `chrome`). Without it Servo is used when
-/// ewer-servo is installed, since it is the engine Ewer is built around, and Chrome otherwise.
+/// `ZIC_BACKEND` names the engine (`servo` or `chrome`). Without it Servo is used when
+/// zic-servo is installed, since it is the engine Zic is built around, and Chrome otherwise.
 fn pick_engine(wanted: Option<&str>, servo: Option<PathBuf>, chrome: Option<PathBuf>) -> Result<Engines> {
-    let no_servo = "ewer-servo was not found. Build it with `npm run build:servo`, or set EWER_SERVO to its path.";
-    let no_chrome = "Google Chrome was not found. Install it, or set EWER_BROWSER_CHROME to its path.";
+    let no_servo = "zic-servo was not found. Build it with `npm run build:servo`, or set ZIC_SERVO to its path.";
+    let no_chrome = "Google Chrome was not found. Install it, or set ZIC_CHROME to its path.";
     match wanted {
         Some("servo") => Ok(Engines::Servo(servo.ok_or(no_servo)?)),
         Some("chrome") => Ok(Engines::Chrome(chrome.ok_or(no_chrome)?)),
-        Some(other) => Err(format!("EWER_BROWSER_BACKEND is {other}, but it must be servo or chrome.").into()),
+        Some(other) => Err(format!("ZIC_BACKEND is {other}, but it must be servo or chrome.").into()),
         None => match (servo, chrome) {
             (Some(servo), _) => Ok(Engines::Servo(servo)),
             (None, Some(chrome)) => Ok(Engines::Chrome(chrome)),
@@ -71,10 +71,10 @@ fn pick_engine(wanted: Option<&str>, servo: Option<PathBuf>, chrome: Option<Path
     }
 }
 
-/// ewer-servo from `EWER_SERVO`, next to this program, or in a development build.
+/// zic-servo from `ZIC_SERVO`, next to this program, or in a development build.
 fn find_servo() -> Option<PathBuf> {
-    let name = if cfg!(windows) { "ewer-servo.exe" } else { "ewer-servo" };
-    let mut places = vec![env::var_os("EWER_SERVO").map(PathBuf::from)];
+    let name = if cfg!(windows) { "zic-servo.exe" } else { "zic-servo" };
+    let mut places = vec![env::var_os("ZIC_SERVO").map(PathBuf::from)];
     places.push(env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join(name))));
     if cfg!(debug_assertions) {
         places.push(Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../servo/target/release").join(name)));
@@ -85,9 +85,9 @@ fn find_servo() -> Option<PathBuf> {
 impl Chrome {
     fn new() -> Chrome {
         let (ui, events) = mpsc::channel();
-        let delegate = env::var_os("EWER_BROWSER_DELEGATE").is_some();
-        let wanted = env::var("EWER_BROWSER_BACKEND").ok();
-        let windowed = env::var_os("EWER_BROWSER_HEADLESS").is_none();
+        let delegate = env::var_os("ZIC_DELEGATE").is_some();
+        let wanted = env::var("ZIC_BACKEND").ok();
+        let windowed = env::var_os("ZIC_HEADLESS").is_none();
         let embeds = !delegate
             && windowed
             && cfg!(windows)
@@ -113,8 +113,8 @@ impl Chrome {
         if let Some(engine) = slot.as_ref() {
             return Ok(Arc::clone(engine));
         }
-        let headless = env::var_os("EWER_BROWSER_HEADLESS").is_some();
-        let wanted = env::var("EWER_BROWSER_BACKEND").ok();
+        let headless = env::var_os("ZIC_HEADLESS").is_some();
+        let wanted = env::var("ZIC_BACKEND").ok();
         let engine = match pick_engine(wanted.as_deref(), find_servo(), find_chrome())? {
             Engines::Servo(exe) => {
                 let profile = location::servo();

@@ -14,10 +14,10 @@ export const repo = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const {chromium} = await import(pathToFileURL(join(repo, 'tools', 'lib', 'test-chromium.mjs')));
 const windows = process.platform === 'win32';
 const build = root => ({extension: join(root, 'apps', 'extension', 'src'),
-  exe: windows ? join(root, 'target', 'x86_64-pc-windows-gnu', 'release', 'ewer-browser.exe')
-    : join(root, 'target', 'release', 'ewer-browser')});
+  exe: windows ? join(root, 'target', 'x86_64-pc-windows-gnu', 'release', 'zic.exe')
+    : join(root, 'target', 'release', 'zic')});
 export const builds = {spike: build(repo),
-  ...(process.env.EWER_EVAL_BASE && {base: build(resolve(process.env.EWER_EVAL_BASE))})};
+  ...(process.env.ZIC_EVAL_BASE && {base: build(resolve(process.env.ZIC_EVAL_BASE))})};
 const registryParent = 'HKCU\\Software\\Chromium\\NativeMessagingHosts';
 const reg = (...args) => { try { execFileSync('reg.exe', args, {stdio: 'ignore'}); return true; } catch { return false; } };
 const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
@@ -39,7 +39,7 @@ async function until(probe, message, limit = 20000) {
 export const live = new Set();
 export async function startBrowser(slot, build = builds.spike, passwordChecks = false) {
   if (!windows && process.platform !== 'linux') throw Error('The browser harness supports Linux and Windows.');
-  const root = await mkdtemp(join(tmpdir(), 'ewer-session-'));
+  const root = await mkdtemp(join(tmpdir(), 'zic-session-'));
   const state = {root, slot, browser: null, socket: null,
     hostName: 'dev.hackid.ewer_browser_run_' + randomBytes(8).toString('hex')};
   live.add(state);
@@ -64,10 +64,10 @@ export async function startBrowser(slot, build = builds.spike, passwordChecks = 
     await mkdir(join(root, 'app'), {recursive: true});
     await mkdir(local, {recursive: true});
     await mkdir(home, {recursive: true});
-    const program = join(root, 'app', windows ? 'ewer-browser.exe' : 'ewer-browser');
+    const program = join(root, 'app', windows ? 'zic.exe' : 'zic');
     await copyFile(build.exe, program);
     const hostEnv = {...(windows ? {LOCALAPPDATA: local} : {XDG_DATA_HOME: local}),
-      EWER_BROWSER_PORT: String(await freePort()), EWER_BROWSER_TOKEN: randomBytes(32).toString('hex')};
+      ZIC_PORT: String(await freePort()), ZIC_TOKEN: randomBytes(32).toString('hex')};
     const launcher = join(root, windows ? 'host.cmd' : 'host.sh');
     if (windows) {
       await writeFile(launcher, ['@echo off', ...Object.entries(hostEnv).map(([k, v]) => 'set "' + k + '=' + v + '"'),
@@ -92,7 +92,7 @@ export async function startBrowser(slot, build = builds.spike, passwordChecks = 
         await writeFile(join(directory, state.hostName + '.json'), manifest);
       }
     }
-    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(EWER_|CLAUDE|ANTHROPIC)/i.test(k)));
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ZIC_|CLAUDE|ANTHROPIC)/i.test(k)));
     if (!windows) Object.assign(env, {HOME: home, XDG_CONFIG_HOME: config, CHROME_CONFIG_HOME: config, XDG_DATA_HOME: local});
     const profile = windows ? join(root, 'profile') : join(config, 'chromium');
     if (!passwordChecks) {
@@ -147,7 +147,7 @@ export async function startBrowser(slot, build = builds.spike, passwordChecks = 
     }, 'host did not connect');
     await cdp('Target.closeTarget', {targetId});
     const mcp = join(root, 'mcp.json');
-    await writeFile(mcp, JSON.stringify({mcpServers: {'ewer-browser': {command: program, args: ['mcp'], env: hostEnv}}}));
+    await writeFile(mcp, JSON.stringify({mcpServers: {'zic': {command: program, args: ['mcp'], env: hostEnv}}}));
     Object.assign(state, {mcp, program, hostEnv});
     return state;
   } catch (error) {

@@ -1,6 +1,6 @@
-//! The browser tools on Servo, through ewer-servo and a small local web server. Skipped when
-//! ewer-servo has not been built (`npm run build:servo`) and EWER_SERVO does not name it.
-use ewer_browser_engine::{engine::Engine, servo::ServoBackend};
+//! The browser tools on Servo, through zic-servo and a small local web server. Skipped when
+//! zic-servo has not been built (`npm run build:servo`) and ZIC_SERVO does not name it.
+use zic_engine::{engine::Engine, servo::ServoBackend};
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -39,10 +39,10 @@ fn serve() -> u16 {
 }
 
 pub fn servo_exe() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("EWER_SERVO") {
+    if let Some(path) = std::env::var_os("ZIC_SERVO") {
         return Some(PathBuf::from(path));
     }
-    let name = if cfg!(windows) { "ewer-servo.exe" } else { "ewer-servo" };
+    let name = if cfg!(windows) { "zic-servo.exe" } else { "zic-servo" };
     let built = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/servo/target/release").join(name);
     built.exists().then_some(built)
 }
@@ -67,7 +67,7 @@ fn uid(outline: &str, needle: &str) -> String {
 #[test]
 fn the_tools_work_on_servo() {
     let Some(exe) = servo_exe() else {
-        eprintln!("skipped: ewer-servo is not built");
+        eprintln!("skipped: zic-servo is not built");
         return;
     };
     let port = serve();

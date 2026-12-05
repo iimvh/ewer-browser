@@ -1,5 +1,5 @@
 [package]
-name = "ewer-cdp"
+name = "zic-cdp"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

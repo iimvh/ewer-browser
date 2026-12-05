@@ -23,7 +23,7 @@ const repo=fileURLToPath(new URL('../../',import.meta.url));
 const legacyRef=e.sources['records-variants.mjs'].match(/export const baseCommit = '([^']+)'/)?.[1];assert(legacyRef);
 const historical=execFileSync('git',['show',legacyRef+':tools/eval/fixtures.mjs'],{cwd:repo,encoding:'utf8'});
 assert.equal(historical.replaceAll('\r\n','\n'),e.sources['fixtures.mjs'].replaceAll('\r\n','\n'),'Historical oracle dependency');
-const root=await mkdtemp(join(tmpdir(),'ewer-controlled-verifier-'));
+const root=await mkdtemp(join(tmpdir(),'zic-controlled-verifier-'));
 try{
   const folder=join(root,'tools','eval');await mkdir(folder,{recursive:true});await mkdir(join(root,'tools','lib'));
   await copyFile(new URL('../lib/test-chromium.mjs',import.meta.url),join(root,'tools','lib','test-chromium.mjs'));

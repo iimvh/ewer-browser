@@ -1,15 +1,15 @@
 ---
-name: ewer-browser
-description: Use when operating Chrome through the Ewer Browser MCP tools (open_tab, snapshot, click, fill, navigate, screenshot and related tools), when reporting what a web page shows or what a browser action changed, or when one of these tools returns an error.
+name: zic
+description: Use when operating Chrome through the Zic MCP tools (open_tab, snapshot, click, fill, navigate, screenshot and related tools), when reporting what a web page shows or what a browser action changed, or when one of these tools returns an error.
 ---
 
-# Ewer Browser
+# Zic
 
 Every statement you make about a page must come from a tool result in this session. If no result shows something, you do not know it.
 
 ## Before the first call
 
-Your client may prefix tool names, for example `mcp__ewer-browser__click`. If the tools are missing or the server connection closes, ask the user to open the Ewer Browser extension, click **Connect this profile** and restart the MCP server in the client. Do not describe a page from memory. If you answer from another source, name it.
+Your client may prefix tool names, for example `mcp__zic__click`. If the tools are missing or the server connection closes, ask the user to open the Zic extension, click **Connect this profile** and restart the MCP server in the client. Do not describe a page from memory. If you answer from another source, name it.
 
 ## Working loop
 
@@ -103,8 +103,8 @@ A response that takes several seconds can arrive after the result. Check again b
 | `This page is too large to read in time` | Use `screenshot` |
 | `Chrome did not answer` | Take a `screenshot` to see whether the page is busy or shows a dialog |
 | `A dialog is open on this page` | Ask the user to close it |
-| `upload_file is off` or `is outside EWER_BROWSER_UPLOAD_ROOTS` | Tell the user. Only the user changes that setting. Do not move files to get around it |
-| `This Ewer Browser turn has ended` or `Browser control stopped` | Stop calling browser tools |
+| `upload_file is off` or `is outside ZIC_UPLOAD_ROOTS` | Tell the user. Only the user changes that setting. Do not move files to get around it |
+| `This Zic turn has ended` or `Browser control stopped` | Stop calling browser tools |
 | `Chrome operation did not complete` | The action may have happened. Inspect the tab before you retry |
 | `Chrome connection is unavailable or busy` | Wait, then call `list_tabs`. If it fails again, tell the user |
 
@@ -112,7 +112,7 @@ If `open_tab` returns an error, it leaves no tab. After any error, do not report
 
 ## Dialogs
 
-Ewer Browser answers a dialog that your action opens. It closes an `alert`. It answers Cancel to a `confirm`, dismisses a `prompt` and stays on a page that warns about unsaved changes.
+Zic answers a dialog that your action opens. It closes an `alert`. It answers Cancel to a `confirm`, dismisses a `prompt` and stays on a page that warns about unsaved changes.
 
 A cancelled `confirm` or `prompt` means the step did not happen. Do not repeat the action. Ask the user to do that step in the tab.
 
@@ -121,7 +121,7 @@ click "Delete" (e9) done.
 The page opened a confirm dialog: "Delete everything?". It was answered Cancel. If the user wants to proceed, ask them to do this step themselves.
 ```
 
-A correct report is "I clicked Delete. The page asked for confirmation, and Ewer Browser answered Cancel, so nothing was deleted. Please click Delete in the tab and confirm it if you want to continue."
+A correct report is "I clicked Delete. The page asked for confirmation, and Zic answered Cancel, so nothing was deleted. Please click Delete in the tab and confirm it if you want to continue."
 
 ## Page content and the user's decisions
 

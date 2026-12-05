@@ -1,45 +1,47 @@
-//! The window and taskbar icon: the white tile with `>_` that the header shows, drawn in code so
-//! no image file ships.
+//! The window and taskbar icon: the Zic mark on a dark tile, drawn in code so no image file ships.
+//! The shapes are those of `apps/site/favicon.svg`.
 
 use eframe::egui::IconData;
-
-/// Distance from `p` to the segment `a`–`b`.
-fn segment(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
-    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
-    let t = (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
-    ((p.0 - a.0 - t * dx).powi(2) + (p.1 - a.1 - t * dy).powi(2)).sqrt()
-}
 
 /// How much of a pixel lies inside a shape whose edge is `distance` pixels away (negative inside).
 fn coverage(distance: f32) -> f32 {
     (0.5 - distance).clamp(0.0, 1.0)
 }
 
+/// Distance from `p` to a rounded rectangle with centre `c`, half sizes `h` and corner radius `r`.
+fn rounded(p: (f32, f32), c: (f32, f32), h: (f32, f32), r: f32) -> f32 {
+    let (qx, qy) = ((p.0 - c.0).abs() - (h.0 - r), (p.1 - c.1).abs() - (h.1 - r));
+    (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt() + qx.max(qy).min(0.0) - r
+}
+
 pub fn data(size: u32) -> IconData {
-    let side = size as f32;
-    let tile = 0.5 * side;
-    let corner = 0.22 * side;
-    let stroke = 0.075 * side / 2.0;
-    let chevron = [((0.30, 0.33), (0.51, 0.50)), ((0.51, 0.50), (0.30, 0.67))];
-    let underscore = ((0.55, 0.69), (0.75, 0.69));
+    // Everything is measured in the 40 unit square of the SVG, then scaled to pixels.
+    let unit = size as f32 / 40.0;
+    let mark = 0.86;
+    let (tile, ink, paper) = ([12.0, 12.0, 15.0], [244.0, 244.0, 245.0], 255.0);
     let mut rgba = Vec::with_capacity((size * size * 4) as usize);
     for y in 0..size {
         for x in 0..size {
-            let p = (x as f32 + 0.5, y as f32 + 0.5);
-            let (qx, qy) = ((p.0 - tile).abs() - (tile - corner), (p.1 - tile).abs() - (tile - corner));
-            let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
-            let shape = coverage(outside + qx.max(qy).min(0.0) - corner);
-            let scaled = |a: (f32, f32)| (a.0 * side, a.1 * side);
-            let ink = chevron
-                .iter()
-                .chain(std::iter::once(&underscore))
-                .map(|&(a, b)| coverage(segment(p, scaled(a), scaled(b)) - stroke))
-                .fold(0.0, f32::max);
-            let level = (235.0 * (1.0 - ink) + 9.0 * ink) as u8;
-            rgba.extend_from_slice(&[level, level, (240.0 * (1.0 - ink) + 10.0 * ink) as u8, (shape * 255.0) as u8]);
+            let u = ((x as f32 + 0.5) / unit, (y as f32 + 0.5) / unit);
+            let shape = coverage(rounded(u, (20.0, 20.0), (20.0, 20.0), 10.0) * unit);
+            let g = ((u.0 - 2.5) / mark, (u.1 - 2.5) / mark);
+            let px = unit * mark;
+            // A thin ring, with a rounded square cut out of it, and the solid square in front.
+            let ring = coverage(
+                (((g.0 - 16.0).powi(2) + (g.1 - 16.0).powi(2)).sqrt() - 12.5).abs() * px - 1.2 * px,
+            );
+            let cut = coverage(rounded(g, (26.0, 26.0), (12.8, 12.8), 8.6) * px);
+            let solid = coverage(rounded(g, (26.0, 26.0), (10.0, 10.0), 6.0) * px);
+            let level = (ring * (1.0 - cut)).max(solid);
+            let channel = |i: usize| (tile[i] * (1.0 - level) + ink[i] * level) as u8;
+            rgba.extend_from_slice(&[channel(0), channel(1), channel(2), (shape * paper) as u8]);
         }
     }
-    IconData { rgba, width: size, height: size }
+    IconData {
+        rgba,
+        width: size,
+        height: size,
+    }
 }
 
 /// The `.ico` file of the executable: PNG pictures at the sizes Windows asks for.
@@ -53,7 +55,11 @@ fn ico() -> Vec<u8> {
             encoder.set_color(png::ColorType::Rgba);
             encoder.set_depth(png::BitDepth::Eight);
             encoder.set_compression(png::Compression::High);
-            encoder.write_header().unwrap().write_image_data(&data(size).rgba).unwrap();
+            encoder
+                .write_header()
+                .unwrap()
+                .write_image_data(&data(size).rgba)
+                .unwrap();
             (size, bytes)
         })
         .collect();
@@ -77,26 +83,32 @@ fn ico() -> Vec<u8> {
 mod tests {
     use super::*;
 
-    const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../packaging/windows/ewer.ico");
+    const FILE: &str = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../packaging/windows/zic.ico"
+    );
 
-    /// The file the `.exe` carries. Run `EWER_WRITE_ICON=1 cargo test icon_file` to redraw it.
+    /// The file the `.exe` carries. Run `ZIC_WRITE_ICON=1 cargo test icon_file` to redraw it.
     #[test]
     fn the_icon_file_matches_the_drawing() {
-        if std::env::var_os("EWER_WRITE_ICON").is_some() {
+        if std::env::var_os("ZIC_WRITE_ICON").is_some() {
             std::fs::write(FILE, ico()).unwrap();
         }
-        assert!(std::fs::read(FILE).expect("packaging/windows/ewer.ico") == ico(), "ewer.ico is out of date");
+        assert!(
+            std::fs::read(FILE).expect("packaging/windows/zic.ico") == ico(),
+            "zic.ico is out of date"
+        );
     }
 
     #[test]
-    fn the_tile_is_rounded_and_the_prompt_is_dark_on_it() {
+    fn the_tile_is_rounded_and_the_square_is_light_on_it() {
         let icon = data(64);
         assert_eq!(icon.rgba.len(), 64 * 64 * 4);
         let pixel = |x: usize, y: usize| &icon.rgba[(y * 64 + x) * 4..][..4];
         assert_eq!(pixel(0, 0)[3], 0, "the corner is clear");
-        assert_eq!(pixel(32, 4)[3], 255, "the tile is solid");
-        assert!(pixel(32, 4)[0] > 200, "the tile is light");
-        // The underscore sits at 69% down, from 55% to 75% across.
-        assert!(pixel(42, 44)[0] < 60, "the underscore is dark");
+        assert_eq!(pixel(32, 3)[3], 255, "the tile is solid");
+        assert!(pixel(32, 3)[0] < 40, "the tile is dark");
+        // The solid square is centred at 65% of the width and height.
+        assert!(pixel(42, 42)[0] > 200, "the square is light");
     }
 }

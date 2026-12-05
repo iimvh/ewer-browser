@@ -1,6 +1,6 @@
 [package]
-name = "ewer-servo-protocol"
-description = "Messages between the Ewer host and the ewer-servo browser process."
+name = "zic-servo-protocol"
+description = "Messages between the Zic host and the zic-servo browser process."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

@@ -599,7 +599,7 @@ fn expand(mut text: &str, secrets: &mut Secrets) -> String {
         let (name, default) = named.split_once(":-").map_or((named, None), |(name, default)| (name, Some(default)));
         result.push_str(&text[..start]);
         // The bridge token is not for other servers.
-        let value = (variable_name(name) && !name.eq_ignore_ascii_case("EWER_BROWSER_TOKEN"))
+        let value = (variable_name(name) && !name.eq_ignore_ascii_case("ZIC_TOKEN"))
             .then(|| env::var(name).ok()).flatten();
         match (value, default.filter(|_| variable_name(name))) {
             (Some(value), _) => {

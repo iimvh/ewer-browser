@@ -17,10 +17,10 @@ use std::{env, sync::Arc, thread};
 pub fn run() -> Result<()> {
     let backend = Arc::new(Backend::start()?);
     let events = backend.events().ok_or("The interface events were already taken")?;
-    let dir = auth::data_dir().unwrap_or_else(|| env::temp_dir().join("EwerBrowser"));
+    let dir = auth::data_dir().unwrap_or_else(|| env::temp_dir().join("Zic"));
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Ewer Browser")
+            .with_title("Zic")
             .with_icon(Arc::new(icon::data(256)))
             .with_inner_size(if backend.embeds() { [1280.0, 800.0] } else { [520.0, 760.0] })
             .with_min_inner_size(if backend.embeds() { [900.0, 560.0] } else { [360.0, 480.0] }),
@@ -28,7 +28,7 @@ pub fn run() -> Result<()> {
     };
     let shared = Arc::clone(&backend);
     let result = eframe::run_native(
-        "Ewer Browser",
+        "Zic",
         options,
         Box::new(move |cc| {
             theme::apply(&cc.egui_ctx);

@@ -1,8 +1,8 @@
 //! An action returns once its effects are on the page, however the page schedules them, and not
 //! later: a page that polls in the background does not hold it. Runs on Chrome and on Servo,
 //! each when it is available.
-use ewer_browser_engine::{engine::Engine, servo::ServoBackend};
-use ewer_cdp::{find_chrome, Browser};
+use zic_engine::{engine::Engine, servo::ServoBackend};
+use zic_cdp::{find_chrome, Browser};
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -99,14 +99,14 @@ fn check(engine: &Engine, port: u16, name: &str) {
 fn actions_wait_for_their_effects_and_no_longer() {
     let port = serve();
     if let Some(chrome) = find_chrome() {
-        let profile = std::env::temp_dir().join(format!("ewer-effects-{}", std::process::id()));
+        let profile = std::env::temp_dir().join(format!("zic-effects-{}", std::process::id()));
         let browser = Browser::launch(&chrome, &profile, true).expect("launch");
         check(&Engine::new(browser.clone()).expect("engine"), port, "Chrome");
         browser.close();
         let _ = std::fs::remove_dir_all(profile);
     }
-    let servo = std::env::var_os("EWER_SERVO").map(PathBuf::from).unwrap_or_else(|| {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/servo/target/release/ewer-servo.exe")
+    let servo = std::env::var_os("ZIC_SERVO").map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/servo/target/release/zic-servo.exe")
     });
     if servo.exists() {
         let backend = ServoBackend::launch(&servo, true, None).expect("launch");

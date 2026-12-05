@@ -4,11 +4,11 @@
 // Each function is serialized with toString(), so it must be self-contained.
 export function drawPointer(x, y, options) {
   const {pulse = false, caption = ''} = options || {};
-  let state = globalThis.__ewerCursor;
+  let state = globalThis.__zicCursor;
   if (!state?.host.isConnected) {
     const host = document.createElement('div');
     host.setAttribute('aria-hidden', 'true');
-    host.setAttribute('data-ewer-browser-cursor', '');
+    host.setAttribute('data-zic-cursor', '');
     const rules = {
       all: 'initial', position: 'fixed', inset: '0', display: 'block', visibility: 'visible', opacity: '1',
       overflow: 'visible', 'pointer-events': 'none', 'z-index': '2147483647', contain: 'strict',
@@ -54,7 +54,7 @@ export function drawPointer(x, y, options) {
     cursor.append(ripple, svg, tag);
     shadow.append(style, cursor);
     document.documentElement.append(host);
-    state = globalThis.__ewerCursor = {host, cursor, svg, ripple, tag, text,
+    state = globalThis.__zicCursor = {host, cursor, svg, ripple, tag, text,
       x: Math.max(0, x - 80), y: Math.max(0, y - 30)};
   }
   clearTimeout(state.timeout);
@@ -86,12 +86,12 @@ export function drawPointer(x, y, options) {
 
 // The page expires the indicator if Chrome cancels the debugger or the worker goes away.
 export function showControlIndicator(lifetime) {
-  let state = globalThis.__ewerControlIndicator;
+  let state = globalThis.__zicControlIndicator;
   if (!state?.host.isConnected) {
     if (!document.documentElement) return;
     const host = document.createElement('div');
     host.setAttribute('aria-hidden', 'true');
-    host.setAttribute('data-ewer-browser-control', '');
+    host.setAttribute('data-zic-control', '');
     const rules = {
       all: 'initial', position: 'fixed', inset: '0', display: 'block', visibility: 'visible', opacity: '1',
       'pointer-events': 'none', 'z-index': '2147483647', contain: 'strict',
@@ -100,21 +100,21 @@ export function showControlIndicator(lifetime) {
     };
     for (const [key, value] of Object.entries(rules)) host.style.setProperty(key, value, 'important');
     const badge = document.createElement('div');
-    badge.textContent = 'Ewer Browser is in control';
+    badge.textContent = 'Zic is in control';
     badge.style.cssText = `position:absolute; top:0; left:50%; transform:translateX(-50%);
       box-sizing:border-box; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
       padding:8px 16px; border:1px solid #fff; border-top:0; border-radius:0 0 12px 12px;
       background:#0b0b0d; color:#fff; font:600 13px/18px system-ui,sans-serif; pointer-events:none;`;
     host.attachShadow({mode: 'closed'}).append(badge);
     document.documentElement.append(host);
-    state = globalThis.__ewerControlIndicator = {host};
+    state = globalThis.__zicControlIndicator = {host};
   }
   clearTimeout(state.timeout);
   state.timeout = setTimeout(() => state.host.remove(), lifetime);
 }
 
 export function removeOverlays() {
-  for (const state of [globalThis.__ewerControlIndicator, globalThis.__ewerCursor]) {
+  for (const state of [globalThis.__zicControlIndicator, globalThis.__zicCursor]) {
     clearTimeout(state?.timeout);
     state?.host.remove();
   }
@@ -122,18 +122,18 @@ export function removeOverlays() {
 
 // Where a caption should appear when the action has no target of its own (keys, scrolling).
 export function cursorPosition() {
-  const state = globalThis.__ewerCursor;
+  const state = globalThis.__zicCursor;
   if (state?.host.isConnected) return {x: state.x, y: state.y};
   return {x: Math.floor(innerWidth * .52), y: Math.floor(innerHeight * .54)};
 }
 
 // Milliseconds since the DOM last changed; installs the observer on first call.
 export function mutationAge() {
-  let watch = globalThis.__ewerMutations;
+  let watch = globalThis.__zicMutations;
   if (!watch) {
-    watch = globalThis.__ewerMutations = {last: performance.now()};
+    watch = globalThis.__zicMutations = {last: performance.now()};
     new MutationObserver(records => {
-      const ours = n => n.matches?.('[data-ewer-browser-cursor], [data-ewer-browser-control]');
+      const ours = n => n.matches?.('[data-zic-cursor], [data-zic-control]');
       if (records.some(r => !(ours(r.target) || r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every(ours)))) watch.last = performance.now();
     })
       .observe(document, {subtree: true, childList: true, attributes: true, characterData: true});

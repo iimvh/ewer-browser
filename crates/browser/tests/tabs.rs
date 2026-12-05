@@ -1,7 +1,7 @@
 //! In a headless Chrome a tab that another tab hides gets no frames, so a screenshot of it stalls
 //! for seconds or fails. Every tab must stay drawable however many tabs are open.
-use ewer_browser_engine::engine::Engine;
-use ewer_cdp::{find_chrome, Browser};
+use zic_engine::engine::Engine;
+use zic_cdp::{find_chrome, Browser};
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -38,7 +38,7 @@ fn every_headless_tab_can_be_captured_quickly_while_others_are_open() {
         return;
     };
     let port = serve();
-    let profile = std::env::temp_dir().join(format!("ewer-tabs-test-{}", std::process::id()));
+    let profile = std::env::temp_dir().join(format!("zic-tabs-test-{}", std::process::id()));
     let browser = Browser::launch(&chrome, &profile, true).expect("launch");
     let engine = Engine::new(browser.clone()).expect("engine");
     let tabs: Vec<String> = (0..3)

@@ -244,7 +244,7 @@ async function open(s, args, check) {
 
 function requireTurn({session, turnId}) {
   if (turnId != null && (!session.startsWith('chat-') || !isActiveTurn(session.slice(5), turnId))) {
-    throw Error('This Ewer Browser turn has ended.');
+    throw Error('This Zic turn has ended.');
   }
 }
 

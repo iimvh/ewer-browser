@@ -1,5 +1,5 @@
 //! The tabs the window shows, kept from the events the browser sends.
-use ewer_servo_protocol::Event;
+use zic_servo_protocol::Event;
 use serde_json::{json, Value};
 
 #[derive(Clone, Debug, PartialEq)]

@@ -1,10 +1,10 @@
 [package]
-name = "ewer-browser-engine"
+name = "zic-engine"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [dependencies]
-ewer-cdp = { path = "../cdp" }
-ewer-servo-protocol = { path = "../servo-protocol" }
+zic-cdp = { path = "../cdp" }
+zic-servo-protocol = { path = "../servo-protocol" }
 serde_json = "=1.0.154"

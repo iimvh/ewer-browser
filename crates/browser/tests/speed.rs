@@ -1,7 +1,7 @@
 //! How long the tools take on Chrome and on Servo, on the same pages. Prints medians and checks
-//! nothing, so it only runs when asked: `cargo test -p ewer-browser-engine --test speed -- --ignored --nocapture`.
-use ewer_browser_engine::{engine::Engine, servo::ServoBackend};
-use ewer_cdp::{find_chrome, Browser};
+//! nothing, so it only runs when asked: `cargo test -p zic-engine --test speed -- --ignored --nocapture`.
+use zic_engine::{engine::Engine, servo::ServoBackend};
+use zic_cdp::{find_chrome, Browser};
 use serde_json::{json, Value};
 use std::{
     io::{Read, Write},
@@ -95,15 +95,15 @@ fn chrome_and_servo_side_by_side() {
     let port = serve();
     let mut columns: Vec<(&str, Vec<(&str, u128)>)> = Vec::new();
     if let Some(chrome) = find_chrome() {
-        let profile = std::env::temp_dir().join(format!("ewer-speed-{}", std::process::id()));
+        let profile = std::env::temp_dir().join(format!("zic-speed-{}", std::process::id()));
         let browser = Browser::launch(&chrome, &profile, true).expect("launch");
         let engine = Engine::new(browser.clone()).expect("engine");
         columns.push(("Chrome", measure(&engine, port)));
         browser.close();
         let _ = std::fs::remove_dir_all(profile);
     }
-    let servo = std::env::var_os("EWER_SERVO").map(PathBuf::from).unwrap_or_else(|| {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/servo/target/release/ewer-servo.exe")
+    let servo = std::env::var_os("ZIC_SERVO").map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/servo/target/release/zic-servo.exe")
     });
     if servo.exists() {
         let backend = ServoBackend::launch(&servo, true, None).expect("launch");

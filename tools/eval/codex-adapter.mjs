@@ -55,7 +55,7 @@ export async function invoke({cwd, prompt, server, prefix, timeout = 480000, ove
     '--json', '--color', 'never', '-m', model, '-C', cwd];
   for (const [key, value] of Object.entries(config)) args.push('-c', `${key}=${JSON.stringify(value)}`);
   args.push('-');
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(EWER_|CLAUDE|ANTHROPIC|CODEX_THREAD|CODEX_ROLLOUT|CODEX_INTERNAL)/.test(k)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(ZIC_|CLAUDE|ANTHROPIC|CODEX_THREAD|CODEX_ROLLOUT|CODEX_INTERNAL)/.test(k)));
   const started = performance.now();
   const child = spawn('codex', args, {env, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe']});
   const stdout = createWriteStream(prefix + '.jsonl'), stderr = createWriteStream(prefix + '.stderr');

@@ -12,14 +12,14 @@ import {once} from 'node:events';
 import {fileURLToPath} from 'node:url';
 import {chromium} from '../lib/test-chromium.mjs';
 
-const home = join(process.env.LOCALAPPDATA, 'EwerBrowser');
-const ext = resolve(process.argv[2] || fileURLToPath(new URL('../../apps/extension/src', import.meta.url))), exe = join(home, 'app', 'ewer-browser.exe');
-const profile = await mkdtemp(join(tmpdir(), 'ewer-bench-'));
+const home = join(process.env.LOCALAPPDATA, 'Zic');
+const ext = resolve(process.argv[2] || fileURLToPath(new URL('../../apps/extension/src', import.meta.url))), exe = join(home, 'app', 'zic.exe');
+const profile = await mkdtemp(join(tmpdir(), 'zic-bench-'));
 const {key} = JSON.parse(await readFile(join(ext,'manifest.json'),'utf8'));
 const extensionId = createHash('sha256').update(Buffer.from(key,'base64')).digest('hex').slice(0,32).replace(/[0-9a-f]/g,c=>String.fromCharCode(97+parseInt(c,16)));
 const popupUrl = 'chrome-extension://' + extensionId + '/popup/popup.html';
 const l = createServer().listen(0,'127.0.0.1'); await once(l,'listening'); const port=l.address().port; await new Promise(r=>l.close(r));
-const env = {...process.env, EWER_BROWSER_PORT:String(port), EWER_BROWSER_TOKEN:randomBytes(32).toString('hex')};
+const env = {...process.env, ZIC_PORT:String(port), ZIC_TOKEN:randomBytes(32).toString('hex')};
 const browser = spawn(chromium, ['--headless=new','--window-size=1280,800','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',
   '--user-data-dir='+profile, '--load-extension='+ext, '--lang=en-US', 'about:blank'], {env,stdio:'ignore'});
 async function until(fn, reason, timeout=20000) {

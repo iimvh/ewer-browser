@@ -79,7 +79,7 @@ async function main(){
     await writeFile(join(session,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
     for(let rep=1;rep<=5;rep++)for(const v of [...variants.slice((rep-1)%2),...variants.slice(0,(rep-1)%2)]){
       let state,client,trace,setupError=null,browserVersion=null;
-      const directory=await mkdtemp(join(tmpdir(),'ewer-ownership-'));
+      const directory=await mkdtemp(join(tmpdir(),'zic-ownership-'));
       try{
         const extension=join(directory,'extension');await cp(builds.spike.extension,extension,{recursive:true});
         const s=sources(v);for(const f of ['collect','actions'])await writeFile(join(extension,'background',f+'.js'),s[f]);
