@@ -58,13 +58,13 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.private
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: target/dist/ewer-browser-windows-x64-*.zip
+          subject-path: target/dist/zic-windows-x64-*.zip
       - uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: |
-            target/dist/ewer-browser-windows-x64-*.zip
-            target/dist/ewer-browser-windows-x64-*.zip.sha256
+            target/dist/zic-windows-x64-*.zip
+            target/dist/zic-windows-x64-*.zip.sha256
           if-no-files-found: error
 
   linux:
@@ -90,7 +90,7 @@ jobs:
         run: packaging/linux/package.sh
       - name: Installs and removes itself
         run: |
-          archive=$(ls target/dist/ewer-browser-linux-x64-*.tar.gz)
+          archive=$(ls target/dist/zic-linux-x64-*.tar.gz)
           mkdir check && tar -xzf "$archive" -C check
           export HOME="$PWD/home" XDG_DATA_HOME="$PWD/home/data"
           mkdir -p "$HOME"
@@ -107,13 +107,13 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') && !github.event.repository.private
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: target/dist/ewer-browser-linux-x64-*.tar.gz
+          subject-path: target/dist/zic-linux-x64-*.tar.gz
       - uses: actions/upload-artifact@v7
         with:
           name: release-linux
           path: |
-            target/dist/ewer-browser-linux-x64-*.tar.gz
-            target/dist/ewer-browser-linux-x64-*.tar.gz.sha256
+            target/dist/zic-linux-x64-*.tar.gz
+            target/dist/zic-linux-x64-*.tar.gz.sha256
           if-no-files-found: error
 
   release:

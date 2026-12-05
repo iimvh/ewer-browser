@@ -44,7 +44,7 @@ try {
     if (!(Test-Path -LiteralPath $binary)) { throw "Missing $binary." }
     $dist = Join-Path $targetRoot 'dist'
     [IO.Directory]::CreateDirectory($dist) | Out-Null
-    $name = "ewer-browser-windows-x64-$version"
+    $name = "zic-windows-x64-$version"
     $release = Join-Path $dist $name
     if (Test-Path -LiteralPath $release) { Remove-Item -LiteralPath $release -Recurse -Force }
     [IO.Directory]::CreateDirectory($release) | Out-Null

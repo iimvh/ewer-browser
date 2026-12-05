@@ -131,14 +131,14 @@ async function main(args) {
     console.log('PASS no local names in', files.length, 'file(s)');
     return;
   }
-  const windows = args[0] ? resolve(args[0]) : await newestRelease(/^ewer-browser-windows-x64-.+\.zip$/, 'packaging/windows/package.ps1');
+  const windows = args[0] ? resolve(args[0]) : await newestRelease(/^zic-windows-x64-.+\.zip$/, 'packaging/windows/package.ps1');
   const zip = await verified(windows);
   const entries = unzip(zip);
   // The release is one folder named after its version.
   const top = entries[0]?.name.split('/')[0] ?? '';
-  const version = /^ewer-browser-windows-x64-(\d+\.\d+\.\d+)$/.exec(top)?.[1];
+  const version = /^zic-windows-x64-(\d+\.\d+\.\d+)$/.exec(top)?.[1];
   if (!version || !entries.some(e => e.name === top + '/ewer-browser.exe')) throw Error(windows + ' is not a complete release.');
-  const downloads = {windows: ['ewer-browser-windows-x64.zip', zip]};
+  const downloads = {windows: ['zic-windows-x64.zip', zip]};
   report(Object.values(downloads).flatMap(([name, bytes]) => scan(name, bytes)));
 
   await mkdir(join(site, 'downloads'), {recursive: true});

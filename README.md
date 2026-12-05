@@ -14,8 +14,8 @@ You do not need Rust, Node or Chrome.
 
 ## Install
 
-1. Download `ewer-browser-windows-x64.zip` and the `SHA256SUMS.txt` next to it.
-2. Check the file. In PowerShell, run `Get-FileHash .\ewer-browser-windows-x64.zip` and compare the result with `SHA256SUMS.txt`.
+1. Download `zic-windows-x64.zip` and the `SHA256SUMS.txt` next to it.
+2. Check the file. In PowerShell, run `Get-FileHash .\zic-windows-x64.zip` and compare the result with `SHA256SUMS.txt`.
 3. Extract the whole zip into a folder.
 4. Run `Install.cmd`. It copies Ewer to `%LOCALAPPDATA%\Programs\EwerBrowser` and adds a Start menu entry. It needs no administrator rights.
 5. Open **Ewer Browser** from the Start menu. On the first run, choose the folder for your profile. The default is `%LOCALAPPDATA%\EwerBrowser`.

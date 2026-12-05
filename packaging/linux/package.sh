@@ -26,7 +26,7 @@ mkdir -p "$dist"
 stage="$dist/.package-$$"
 trap 'rm -rf -- "$stage"' EXIT
 rm -rf -- "$stage"
-name="ewer-browser-linux-x64-$version"
+name="zic-linux-x64-$version"
 payload="$stage/$name"
 mkdir -p "$payload"
 cp -- "$target_dir/release/ewer-browser" README.md "$payload/"
